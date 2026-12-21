@@ -32,6 +32,7 @@ layout and values. Results from the two can be compared directly.
 | Missing years left out of sector correlations, with a 95% interval for each | [Comparing with sector data](guide:sector#missing-years) |
 | Trends, base-period means and grid means for gridded data | [Gridded data](guide:gridded#output-files), `trends.nc` |
 | A PDF report for each station | The station's Files |
+| Spreadsheets and CSV exports turned into station files | [`climpact convert`](guide:command-line#convert) |
 | Checks and indices added by other packages | [Plugins](guide:command-line#plugins) |
 
 Name this software and its version when you report results from any of these. A reader

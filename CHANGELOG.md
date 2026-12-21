@@ -26,6 +26,11 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   the breaks it finds, with the station history near them, to `homogeneity/`. It reports
   breaks only and leaves the data unchanged. Climpact R has no homogeneity check; the
   tests match R's `trend` package and RHtestsV4 on the 14 reference stations.
+- `climpact convert` (#395) turns spreadsheets and CSV exports into station files: columns in
+  any order, decimal commas, inches, °F or tenths, one date column, a row per month, one
+  file per variable. It shows how it read the file, and asks when it can't know, such as
+  day/month or month/day. `climpact.tabular` does the same from Python. `.xlsx` files need
+  `pip install 'climpact[excel]'`.
 - The PDF report's cover says "Climpact for Python" and that the project is independent
   (#376).
 

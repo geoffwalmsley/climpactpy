@@ -51,7 +51,7 @@ appears twice, the indices use the last row and the quality checks list the repe
 | --- | --- |
 | A line without six values | Write -99.9 in place of the missing value. |
 | A value that is not a number | It has letters, or a comma as the decimal mark. Fix that line. |
-| The file is not text | Save the spreadsheet as tab-delimited text or CSV first. |
+| The file is not text | Save the spreadsheet as tab-delimited text or CSV first. Or turn it into a station file with [`climpact convert`](guide:command-line#convert). |
 | Write missing values as -99.9 | The file uses another code, such as `na` or `N/A`. |
 
 Each problem is shown with its line number in your file.

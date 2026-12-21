@@ -12,6 +12,7 @@ endorsed by WMO, ET-SCI or the authors of Climpact for R.
 ```sh
 pip install climpact            # the core: indices, quality control, CSV and netCDF outputs
 pip install 'climpact[plots]'   # with matplotlib, for the plots and the PDF report
+pip install 'climpact[excel]'   # with openpyxl, to read .xlsx files
 ```
 
 Python 3.12 or later. The package is imported as `climpact` and installs the `climpact`
@@ -19,6 +20,7 @@ command:
 
 ```sh
 climpact --version
+climpact convert station.xlsx --out stations   # a spreadsheet or CSV export to a station file
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21
 climpact --help
 ```

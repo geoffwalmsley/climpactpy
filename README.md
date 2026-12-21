@@ -105,6 +105,9 @@ climpact run station.txt --out outputs --lat -33.86 --lon 151.21
 # ...with R-style plots, a zip of the results and a PDF report
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --plots --zip --report
 
+# A spreadsheet or CSV export turned into a station file (.xlsx: pip install 'climpact[excel]')
+climpact convert station.xlsx --out station_files/
+
 # Every station of a Climpact R batch metadata file, one per CPU core
 climpact batch metadata.txt station_files/ --out outputs
 

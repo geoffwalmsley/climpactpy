@@ -125,6 +125,12 @@ four questions:
 
 Screens are organised around these questions, not around the stages of the calculation.
 
+**Later, people who act on a threshold** (epic #374): heat-health and flood planners, and
+designers of parametric insurance. They bring one place and an event ("three days above
+38 °C") and may not know ET-SCI. Their question is: if we act when this happens, how often
+would we have acted, when, and is that changing? Nothing is built for them yet. Until it
+is, don't change a screen made for the first audience to suit them.
+
 ## Visual theme
 
 **Calm, dense, precise: a scientific instrument.** Neutral surfaces, ink for actions and

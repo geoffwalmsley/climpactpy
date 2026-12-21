@@ -141,6 +141,18 @@ work or a result that looks wrong, open an
 [issue](https://github.com/geoffwalmsley/climpactpy/issues/new/choose). To change the code or
 add a plugin, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Citing
+
+Give the name, the version you used and the address, or its DOI when the release has one.
+GitHub's *Cite this repository* button gives the reference from
+[CITATION.cff](CITATION.cff):
+
+> Walmsley, G. Climpact for Python (version X.Y.Z). https://github.com/geoffwalmsley/climpactpy
+
+Please also cite [Climpact for R](https://github.com/ARCCSS-extremes/climpact) and the paper
+that defines the indices you use, such as
+[Zhang et al. (2011)](https://doi.org/10.1002/wcc.147).
+
 ## Repository layout
 
 The repository holds two Python packages, released together with one version number:

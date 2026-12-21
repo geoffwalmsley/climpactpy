@@ -4541,12 +4541,17 @@ page), the guide `about` (`/help/about/`) and on the PDF report's cover;
 have: **add a row when a feature with no R counterpart is added.** The index CSVs carry no
 name, since they stay text-identical to R's.
 
+**Citing** (#378). `CITATION.cff` holds the reference (GitHub shows it, and Zenodo reads it
+once it is switched on; RELEASING.md). `io.output_files.CITE_URL` is where a citation
+points: the repository until a release has a DOI, then the DOI of all versions. The index
+page's "Copy citation" and the Files' "Copy methods text" use it.
+
 **Versions.** One version number for both, SemVer in its PEP 440 form, starting at
 `0.1.0`; tags are `vX.Y.Z`. The version is in three places: `climpact.__version__`,
 `climpact_web.__version__` (hatch reads each package's version from it) and climpact-web's
 dependency `climpact[plots]==X.Y.Z`. The pin is written in `pyproject.toml` rather than
 generated at build time; `[tool.uv.sources]` still resolves it to the workspace member in
-development. `scripts/set_version.py X.Y.Z` sets all three, `packages/climpact-web/tests/test_packaging.py`
+development. `scripts/set_version.py X.Y.Z` sets all three and `CITATION.cff` (#378), `packages/climpact-web/tests/test_packaging.py`
 checks they agree, and `release.yml` checks the tag against them. A release is a bump pull
 request (`set_version.py`, `uv lock`, a `CHANGELOG.md` entry), then a GitHub Release
 `vX.Y.Z` from `main`. `a`/`b`/`rc` versions are pre-releases: GitHub's pre-release box must

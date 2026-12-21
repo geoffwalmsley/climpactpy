@@ -1,0 +1,63 @@
+cff-version: 1.2.0
+message: If you use this software, please cite it. Give the version you used, and cite Climpact for R and the indices too.
+title: Climpact for Python
+abstract: >-
+  Calculates the ET-SCI and ETCCDI indices of daily climate extremes from station records
+  and gridded data, with quality control, trends and sector correlation, on the command
+  line, in Python or in the browser. An independent Python port of Climpact for R.
+type: software
+authors:
+  - family-names: Walmsley
+    given-names: Geoff
+version: 0.2.0
+date-released: 2026-11-23
+license: GPL-3.0-or-later
+repository-code: https://github.com/geoffwalmsley/climpactpy
+url: https://climpact.app
+keywords:
+  - climate extremes
+  - climate indices
+  - ETCCDI
+  - ET-SCI
+  - heatwaves
+references:
+  - type: software
+    title: Climpact
+    authors:
+      - name: The Climpact developers
+    version: 3.4.3
+    url: https://github.com/ARCCSS-extremes/climpact
+    notes: The R software that Climpact for Python is a port of.
+  - type: software
+    title: "climdex.pcic: PCIC Implementation of Climdex Routines"
+    authors:
+      - family-names: Bronaugh
+        given-names: David
+      - name: Pacific Climate Impacts Consortium
+    url: https://github.com/pacificclimate/climdex.pcic
+    notes: The R package Climpact calculates most indices with.
+  - type: article
+    title: Indices for monitoring changes in extremes based on daily temperature and precipitation data
+    authors:
+      - family-names: Zhang
+        given-names: Xuebin
+      - family-names: Alexander
+        given-names: Lisa
+      - family-names: Hegerl
+        given-names: Gabriele C.
+      - family-names: Jones
+        given-names: Philip
+      - family-names: Klein Tank
+        given-names: Albert
+      - family-names: Peterson
+        given-names: Thomas C.
+      - family-names: Trewin
+        given-names: Blair
+      - family-names: Zwiers
+        given-names: Francis W.
+    journal: WIREs Climate Change
+    volume: 2
+    start: 851
+    end: 870
+    year: 2011
+    doi: 10.1002/wcc.147

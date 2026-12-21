@@ -72,6 +72,10 @@ CLIMPACT_VERSION = "3.4.3"
 # Never plain "Climpact", so its outputs are told apart from R Climpact's (#131).
 SOFTWARE_NAME = "Climpact for Python"
 
+# Where a citation of the software points (#378): its DOI once a release has one
+# (RELEASING.md, "The DOI").
+CITE_URL = "https://github.com/geoffwalmsley/climpactpy"
+
 
 def software_credit() -> str:
     """``Climpact for Python X.Y.Z (port of Climpact 3.4.3)``: this package's version and

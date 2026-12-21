@@ -106,6 +106,20 @@ Optionally, a tag ruleset (*Settings → Rules → Rulesets → New tag ruleset*
 `v*`, restrict creations, updates and deletions, bypass for yourself) stops anyone else
 from creating release tags.
 
+### 4. Zenodo: a DOI for each release
+
+[Zenodo](https://zenodo.org/) archives every GitHub Release and gives it a DOI, so that a
+paper can cite the exact version (#378). It has to be on **before** a release: it doesn't
+pick up earlier ones.
+
+1. Sign in at <https://zenodo.org/> with GitHub.
+2. Open <https://zenodo.org/account/settings/github/>, press *Sync now* and switch on
+   `geoffwalmsley/climpactpy`.
+
+Zenodo takes the title, author and licence from `CITATION.cff` (don't add a
+`.zenodo.json`: Zenodo would then ignore `CITATION.cff`). It may archive pre-releases too, and
+a DOI can't be deleted, so switch it on after the last `rc` if you don't want one for it.
+
 ## Cutting a release
 
 The same steps for every version; the first two are below.
@@ -114,7 +128,7 @@ The same steps for every version; the first two are below.
 
    ```sh
    git switch -c release-0.1.0rc1 main
-   uv run python scripts/set_version.py 0.1.0rc1   # both __version__ values and the pin
+   uv run python scripts/set_version.py 0.1.0rc1   # both __version__ values, the pin and CITATION.cff
    uv lock
    ```
 
@@ -168,6 +182,16 @@ The same steps for every version; the first two are below.
    After the very first image, open the package on GitHub (*your profile → Packages →
    climpact-web → Package settings*) and make it **public** if it isn't, so the Droplet
    can pull it without credentials (TECHNICAL.md › "Image in CI and on ghcr.io").
+
+5. **The DOI.** On Zenodo, open the new record and check its title, author and version. It has
+   two DOIs: one for this version, and one for *all versions*, which always leads to the
+   latest. After the **first** release with a DOI, open a pull request that puts the
+   all-versions one:
+   - in `CITE_URL` (`packages/climpact/src/climpact/io/output_files.py`), as
+     `https://doi.org/10.5281/zenodo.N`: "Copy citation" and "Copy methods text" use it;
+   - in `CITATION.cff`, as `doi: 10.5281/zenodo.N`;
+   - in `README.md` ("Citing") and the help's "How to cite it" (`about.md`), in place of the
+     repository's address.
 
 ### The first two releases
 

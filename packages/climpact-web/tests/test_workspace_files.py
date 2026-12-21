@@ -15,6 +15,7 @@ from test_batch_workspace import OPTIONS, finished_batch, queued_batch
 from test_downloads import complete
 from test_indices_results import STATION, finished_analysis
 
+from climpact.io.output_files import CITE_URL
 from climpact_web.jobs.models import Status
 from climpact_web.stations import workspace_files as model
 from climpact_web.stations.models import RESERVED_SLUGS, Station, Workspace
@@ -92,7 +93,8 @@ def test_the_files_tab_shows_the_workspace_files_and_each_stations(client):
     assert "climpact_run.json</span> into every zip" in html
     assert "&quot;base_period&quot;: [\n    2000,\n    2001\n  ]" in html
     assert "Copy methods text" in html and "data-copy-text" in html
-    assert "Climate indices for 2 stations were calculated with climpact " in html
+    assert "Climate indices for 2 stations were calculated with Climpact for Python " in html
+    assert f"({CITE_URL}), a port of Climpact 3.4.3" in html
     assert "Keeping the files" in html and "provenance file lets you rerun" in html
 
 

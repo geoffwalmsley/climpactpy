@@ -3,14 +3,16 @@
     uv run python scripts/set_version.py 0.1.0rc1
     uv lock
 
-climpact and climpact-web share one version number. This writes it to the three places
-that hold it: both `__version__` values (hatch reads the package versions from them) and
-climpact-web's pin `climpact[plots]==X.Y.Z`. Then run `uv lock` so uv.lock records the
+climpact and climpact-web share one version number. This writes it to the four places
+that hold it: both `__version__` values (hatch reads the package versions from them),
+climpact-web's pin `climpact[plots]==X.Y.Z` and CITATION.cff, whose release date it sets
+to today (#378). Then run `uv lock` so uv.lock records the
 new versions, and add the CHANGELOG.md entry.
 """
 
 from __future__ import annotations
 
+import datetime
 import re
 import sys
 from pathlib import Path
@@ -33,6 +35,11 @@ FILES = [
         ROOT / "packages/climpact-web/pyproject.toml",
         re.compile(r'"climpact\[plots\]==[^"]*"'),
         '"climpact[plots]=={}"',
+    ),
+    (
+        ROOT / "CITATION.cff",
+        re.compile(r"^version: .*\ndate-released: .*$", re.MULTILINE),
+        f"version: {{}}\ndate-released: {datetime.date.today().isoformat()}",
     ),
 ]
 

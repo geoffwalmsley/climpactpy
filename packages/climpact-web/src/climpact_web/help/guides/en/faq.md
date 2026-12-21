@@ -6,7 +6,8 @@ summary: Answers to common questions, and what to do when something does not wor
 Climpact lists each problem with the line of your file. The usual causes are a value
 missing from a line, a blank or a code such as `N/A` instead of -99.9 (`NA` is accepted),
 a comma used as the decimal mark, or a spreadsheet loaded instead of text. See
-[Common problems](guide:station-file#common-problems).
+[Common problems](guide:station-file#common-problems). If the file looks right and is still
+refused, [tell us](guide:about#get-help): it may be a layout Climpact should read.
 
 ## Some years have no index value {#years-missing}
 
@@ -64,7 +65,8 @@ are only visible in your browser session; you can delete them at any time.
 
 A station takes about 10 seconds with plots. The station's page shows the progress as it
 goes. You can leave it and come back from [Workspaces](url:stations:workspaces). If a calculation stops
-unexpectedly, the page says so and offers to try again.
+unexpectedly, the page says so and offers to try again. If it stops again, see
+[Getting help](guide:about#get-help).
 
 ## Can I add my own indices? {#own-indices}
 

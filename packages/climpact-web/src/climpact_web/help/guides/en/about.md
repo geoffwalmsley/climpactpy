@@ -1,5 +1,5 @@
 title: About Climpact for Python
-summary: Who makes this software, how it relates to Climpact for R, and what it does that Climpact for R does not.
+summary: Who makes this software, how it relates to Climpact for R, what Climpact for R does not have, and where to get help.
 
 ## An independent project {#independent}
 
@@ -48,3 +48,16 @@ software wrote them. These do:
 - the plots, under the chart;
 - the gridded thresholds and trends (`trends.nc`), in their attributes. The netCDF files of
   the indices have the attributes Climpact for R gives them, so keep `run.json` with them.
+
+## Getting help {#get-help}
+
+Look in [Questions and troubleshooting](guide:faq) first. If that does not solve it, open
+an issue on
+[GitHub](https://github.com/geoffwalmsley/climpactpy/issues/new/choose) (you need a free
+account). There is a form for each case: a file that does not work, a result that looks
+wrong, and an idea.
+
+Issues are public, so do not attach data you are not allowed to share. A few lines with
+made-up values, in the same layout as your file, are usually enough.
+
+This is a small project, and replies can take a while. Wrong results come first.

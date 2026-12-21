@@ -134,6 +134,13 @@ annual PRCP with the Pettitt, SNHT and RHtests (PMF, PMT) tests, and writes them
 `homogeneity/` without changing the data (see
 [Homogeneity break detection](TECHNICAL.md#homogeneity-break-detection)).
 
+## Getting help and contributing
+
+[SUPPORT.md](SUPPORT.md) says where to ask and what to expect. To report a file that doesn't
+work or a result that looks wrong, open an
+[issue](https://github.com/geoffwalmsley/climpactpy/issues/new/choose). To change the code or
+add a plugin, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Repository layout
 
 The repository holds two Python packages, released together with one version number:

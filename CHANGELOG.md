@@ -35,6 +35,8 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   for R and what Climpact for R does not have. Every page's footer says that the project is
   independent, not affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact
   for R.
+- Getting help (#377): the help says how to report a file that doesn't work or a result that
+  looks wrong, and the "Something went wrong" page links to the form.
 
 ## 0.2.0 - 2026-11-23
 

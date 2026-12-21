@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 
 import made
 import pytest
+import yaml
 from django.template import Context, Template
 from django.template.loader import render_to_string
 from django.test import RequestFactory, override_settings
@@ -565,3 +566,28 @@ def test_every_place_says_the_project_is_independent(client):
     root = Path(__file__).resolve().parents[3]
     for readme in ("README.md", "packages/climpact/README.md", "packages/climpact-web/README.md"):
         assert INDEPENDENCE in flat((root / readme).read_text()), readme
+
+
+def test_help_says_where_to_report_a_problem(client):
+    """#377: the About page's Getting help, linked from the questions, and the error page."""
+    report = "https://github.com/geoffwalmsley/climpactpy/issues/new/choose"
+    about = client.get("/help/about/").content.decode()
+    assert 'id="get-help"' in about and f'href="{report}"' in about
+    assert get_guide("faq").html.count("/help/about/#get-help") == 2
+    assert f'href="{report}"' in render_to_string("500.html")
+
+
+def test_issue_forms_are_valid():
+    """#377: GitHub shows nothing for a form it cannot read, so check what it requires."""
+    forms = Path(__file__).resolve().parents[3] / ".github" / "ISSUE_TEMPLATE"
+    names = []
+    for path in sorted(forms.glob("[0-9]*.yml")):
+        form = yaml.safe_load(path.read_text())
+        names.append(form["name"])
+        assert form["description"] and form["labels"]
+        ids = [item["id"] for item in form["body"] if item["type"] != "markdown"]
+        assert len(ids) == len(set(ids)) > 0
+        for item in form["body"]:
+            assert item["type"] in {"markdown", "input", "textarea", "dropdown", "checkboxes"}
+            assert item["attributes"].get("value" if item["type"] == "markdown" else "label")
+    assert names == ["My file does not work", "A result looks wrong", "Idea"]

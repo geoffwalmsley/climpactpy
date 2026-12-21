@@ -21,6 +21,7 @@ command:
 ```sh
 climpact --version
 climpact convert station.xlsx --out stations   # a spreadsheet or CSV export to a station file
+climpact stations search oxford                # public records to download (GHCN-Daily)
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21
 climpact --help
 ```

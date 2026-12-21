@@ -124,7 +124,7 @@ def test_the_command_line_guide_covers_every_command_and_option(client):
     assert command_line.markers(source) == set(text)
     html = unescape(client.get("/help/command-line/").content.decode())
     for name in text:
-        assert f'id="{name}"' in html, name
+        assert f'id="{command_line.anchor(name)}"' in html, name
         for option in command_line.options(name):
             assert option in html, (name, option)
     assert "climpact run [options] --out OUT station_file" in html

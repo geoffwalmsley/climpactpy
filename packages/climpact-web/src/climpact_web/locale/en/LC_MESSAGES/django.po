@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 22:23+0000\n"
+"POT-Creation-Date: 2026-12-21 23:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -6034,35 +6034,35 @@ msgstr ""
 msgid "Dot: the 95% interval excludes zero"
 msgstr ""
 
-#: help/command_line.py:102
+#: help/command_line.py:117
 msgid "required"
 msgstr ""
 
-#: help/command_line.py:104
+#: help/command_line.py:119
 msgid "off"
 msgstr ""
 
-#: help/command_line.py:166
+#: help/command_line.py:181
 msgid "Argument"
 msgstr ""
 
-#: help/command_line.py:166
+#: help/command_line.py:181
 msgid "What it is"
 msgstr ""
 
-#: help/command_line.py:168
+#: help/command_line.py:183
 msgid "Option"
 msgstr ""
 
-#: help/command_line.py:168
+#: help/command_line.py:183
 msgid "Default"
 msgstr ""
 
-#: help/command_line.py:168 help/command_line.py:199
+#: help/command_line.py:183 help/command_line.py:214
 msgid "What it does"
 msgstr ""
 
-#: help/command_line.py:199
+#: help/command_line.py:214
 msgid "Command"
 msgstr ""
 

@@ -41,7 +41,7 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Drought | SPI, SPEI (3, 6, 12 months and the custom scale `spei_months`) | |
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
 | Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
-| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)) | |
+| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
 | Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page, Get started and Workspaces (#242: real output and the parity suite's facts on the landing page, every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics, search and a first-run tour (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
 
@@ -63,8 +63,8 @@ virtualenv with both installed editable (see [Development](#development); #68, #
 packages/
   climpact/          the core package: distribution `climpact` (`climpactpy` until #131),
                      imported as `climpact`.
-                     Its dependencies are the scientific stack only (xclim, xarray, numpy,
-                     pandas, scipy, dask, netCDF4); extras `plots` and `excel`
+                     Its dependencies are the scientific stack (xclim, xarray, numpy,
+                     pandas, scipy, dask, netCDF4) and platformdirs; extras `plots` and `excel`
                      (openpyxl, #395), dependency group `dev`
   climpact-web/      the web front end, `climpact_web` (src/climpact_web, tests/): a Django
                      project, depends on the core with its `plots` extra (matplotlib, for
@@ -116,10 +116,13 @@ src/climpact/
                      grid; `--trends` also writes trends.nc), `climpact modules` (list the modules available
                      and their options),
                      `climpact sector-correlation` (sector data against a station already run),
-                     `climpact convert` (spreadsheets and CSV exports to station files)
+                     `climpact convert` (spreadsheets and CSV exports to station files),
+                     `climpact stations search` and `climpact stations get` (GHCN-Daily)
   tabular/           reading spreadsheets and CSV exports (#395, not in R; see Spreadsheets
                      and CSV exports): table.py, rows.py, mapping.py, guess.py, cells.py,
                      convert.py, command.py
+  sources/           public archives (#397, not in R; see Public station records):
+                     ghcn.py (the list, search, records), command.py
   modules.py         QCModule, HomogeneityModule, IndexModule; plugin discovery (entry
                      points); module options (Option); run_pipeline(): QC ->
                      homogeneity -> indices
@@ -451,6 +454,30 @@ counts the same against a threshold.
 equal. Checked by hand on 22 December 2026 against files of the German, Dutch, Swedish and
 Canadian weather services and NOAA; for the German and Dutch ones, every value was compared
 with an independent pandas read. Formulas without a saved result read as blank (openpyxl).
+
+## Public station records
+
+`climpact.sources.ghcn` (#397, `climpact stations`; not in R) finds and downloads stations of
+GHCN-Daily, NOAA's archive.
+
+- **The list.** `get_station_list()` joins NOAA's `ghcnd-stations.txt`, `ghcnd-inventory.txt`
+  and `ghcnd-countries.txt` (48 MB) into one table of the stations with PRCP, TMAX or TMIN,
+  kept for 30 days. The inventory has only the first and last year of each element, so a
+  search can't show gaps; `climpact stations get` counts the days once a record is downloaded.
+- **Search.** `search()` goes by the years that all the wanted variables reach: the latest first
+  year to the earliest last year. A country's exact name or code wins over names that hold it;
+  several matches are an error that lists them.
+- **A record.** `get_record()` downloads NOAA's CSV by station, kept for a day. `read_record()`
+  divides by 10 and reads a value with a QFLAG as missing. `station_lines()` writes a row for
+  every day, tab-separated, -99.9 for missing.
+- **Where files are kept.** The user's cache folder (platformdirs), or `$CLIMPACT_CACHE`. When
+  a newer copy can't be downloaded, the kept one is used and `problem` says why. A download
+  replaces the kept copy only when it is complete.
+
+`reference/fetch_ghcn.py` makes the parity inputs with the same functions. On 22 December 2026
+it downloaded the 13 GHCN stations again and gave the committed files byte for byte.
+`tests/test_sources.py` uses no network: it has one real year of Oxford, with 20 days that
+failed NOAA's checks, compared with the reference input.
 
 ## Modules and plugins
 
@@ -1721,7 +1748,8 @@ the C maths library are text-identical to R's, and the SPI/SPEI files and rows d
 macOS only in the last digits, as on the other runs. This confirms that R's index
 calculations use the last row of a duplicated date, as Python does.
 
-GHCN inputs are converted by `reference/fetch_ghcn.py`: values divided by 10, `-99.9` for
+GHCN inputs are converted by `reference/fetch_ghcn.py`, with the code of `climpact stations
+get` ([Public station records](#public-station-records)): values divided by 10, `-99.9` for
 missing, and values with a GHCN QC flag set to missing. Sydney keeps Climpact's own sample
 file. A GHCN conversion of the same station (ASN00066062) has every shared value identical,
 but GHCN has 89 more temperature days and QC-flags 96 values Climpact's file keeps, so it

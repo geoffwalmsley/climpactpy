@@ -375,10 +375,15 @@ SECTIONS = (
         ["sector.correlation"],
         [
             _(
-                "Missing index values are correlated as the number -99.9, as in Climpact "
-                "for R. This can distort the correlation of an index with missing years."
+                "Each correlation uses the years that have both a value of the index and one "
+                "of your data. Climpact for R counts a missing index value as the number "
+                "-99.9 instead, so its correlations can differ."
             ),
-            _("NA means no correlation: a value is missing or does not vary."),
+            _(
+                "The 95% interval shows how sure the correlation is. When it includes zero, "
+                "the years do not show a link either way."
+            ),
+            _("NA means no correlation: fewer than 10 years, or a value that does not vary."),
         ],
     ),
     S("sector.scatter", _("Your data against the station's temperatures"), ["sector.regression"]),

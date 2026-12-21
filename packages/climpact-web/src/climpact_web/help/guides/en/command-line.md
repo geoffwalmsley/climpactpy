@@ -88,7 +88,9 @@ cdd_ANN_climpact_historical_NA_1991-2010.nc  csdi_ANN_climpact_historical_NA_199
 Correlates yearly sector data, such as crop yields, with the yearly temperatures and
 indices of a station already calculated with `climpact run`, and writes the correlation
 files of Climpact for R to `OUT/NAME/corr/`. The sector file is described in
-[Sector data file](guide:format-sector-data).
+[Sector data file](guide:format-sector-data). Years without a value are left out of an
+index's correlation; `--r-compatible` counts a missing index value as -99.9 instead, as
+Climpact for R does (see [Missing years](guide:sector#missing-years)).
 
 [[cli-command:sector-correlation]]
 

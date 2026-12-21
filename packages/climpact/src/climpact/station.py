@@ -10,7 +10,7 @@ import pandas as pd
 import xarray as xr
 
 from climpact.config import IndexParams, QCParams, StationMetadata
-from climpact.io.station import merged_rows, read_station_file, station_dataset
+from climpact.io.station import merged_rows, read_station_file, station_dataset, station_frame
 from climpact.thresholds import Thresholds, compute_thresholds
 
 
@@ -53,13 +53,14 @@ class StationRun:
 
 
 def load_station(
-    path: str | Path,
+    data: str | Path | pd.DataFrame,
     metadata: StationMetadata,
     params: IndexParams | None = None,
     qc: QCParams | None = None,
 ) -> StationRun:
-    """Read a station text file and prepare it for index calculation."""
-    df = read_station_file(path)
+    """Read a station text file, or a DataFrame of daily data
+    (:func:`~climpact.io.station.station_frame`), and prepare it for index calculation."""
+    df = station_frame(data) if isinstance(data, pd.DataFrame) else read_station_file(data)
     return StationRun(
         data=station_dataset(df, metadata),
         metadata=metadata,

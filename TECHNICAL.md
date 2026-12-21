@@ -74,6 +74,8 @@ pyproject.toml       the uv workspace (members: both packages) and the developme
                      dependency group; not a package itself
 uv.lock              the locked versions for every supported Python (`uv lock`)
 .python-version      the Python used for development (3.12)
+docs/python.md       the guide to the public Python API (see [Python API](#python-api))
+notebooks/           four example notebooks, saved with their results
 reference/           the R reference outputs and the scripts that make them, shared at the root
 ruff.toml            ruff settings for the whole repository (each package's pyproject.toml
                      extends it)
@@ -145,6 +147,7 @@ src/climpact/
   progress.py        progress callbacks: Progress, BatchProgress, Steps (see Progress reporting)
   sector.py          sector correlation (R's step 4): sector_correlation(),
                      write_sector_correlation(), run_sector_correlation()
+  api.py             the public Python API: calculate() and Results (#384)
   config.py          StationMetadata, IndexParams, CustomIndex, QCParams (Climpact app defaults)
   station.py         StationRun (with cached base-period thresholds) and load_station()
   thresholds.py      base-period percentile thresholds; climdex and R type-7/8 quantiles,
@@ -259,6 +262,37 @@ without its suffix. `climpact batch` runs the same chain for every station of an
 metadata file (see [Batch processing](#batch-processing)).
 `climpact sector-correlation` then correlates annual sector data with a station already
 run, reading the index files the run wrote (see [Sector correlation](#sector-correlation)).
+
+### Python API
+
+`climpact.calculate` and the other names in `climpact.__all__` are the public API (#384),
+listed for users in [docs/python.md](docs/python.md); every other module is internal.
+`climpact/__init__.py` loads them on first use (`__getattr__`), so `import climpact` does not
+import the index modules. A name may be added in any release. Changing or removing one needs
+a changelog entry and a new minor version, and `test_api.py` fixes the list.
+
+`calculate` runs the chain above without writing files. `io.station.station_frame` turns a
+user's DataFrame into what `read_station_file` returns for a file, so both follow the same
+path from there, and the same data give identical tables. It is stricter than a file where
+a DataFrame makes a mistake easy: several times in a day and temperatures in kelvin are
+errors. `Results` keeps the tables as they are written and derives from them:
+
+- `annual` and `monthly`: the value column of each `indices/*_ANN` and `*_MON` table;
+- `trends`: `trends.plot_trend`, the trend the web app shows, per decade. The slopes and
+  bounds are ten times those of the trend file, which are per year;
+- `to_xarray`: a dataset with a `station` dimension of length 1. It is a dimension from the
+  start because xarray is changing how `concat` joins scalar coordinates.
+
+`calculate(indices=[...])` runs index modules without an entry point, with their options at
+their defaults (see [Modules and plugins](#modules-and-plugins)).
+
+The notebooks are saved with their results, which GitHub shows. `test_notebooks.py` runs
+their code cells as plain Python, so CI needs no Jupyter. After changing one, run it and save
+the results from `notebooks/`:
+
+```sh
+uv run --with nbconvert --with ipykernel jupyter nbconvert --to notebook --execute --inplace *.ipynb
+```
 
 ### Station data model
 

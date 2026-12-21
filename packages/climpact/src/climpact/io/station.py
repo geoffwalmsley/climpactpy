@@ -79,6 +79,87 @@ def read_station_file(path: str | Path) -> pd.DataFrame:
     return df[["date", "prcp", "tmax", "tmin"]].reset_index(drop=True)
 
 
+# The names of each variable's column in a DataFrame, in lower case (#384).
+_NAMES = {
+    "prcp": ("prcp", "pr", "prec", "precip", "precipitation", "rain"),
+    "tmax": ("tmax", "tx", "tasmax"),
+    "tmin": ("tmin", "tn", "tasmin"),
+}
+_DATES = ("date", "time")
+_KELVIN = 150  # no daily mean on Earth reaches it in °C, and none in K is below it
+
+
+def station_frame(data: pd.DataFrame) -> pd.DataFrame:
+    """A user's DataFrame of daily data as :func:`read_station_file` returns a file: ``date``,
+    ``prcp``, ``tmax``, ``tmin``, in the order given, with invalid dates removed.
+
+    The date is the index, a ``date`` or ``time`` column, or ``year``, ``month`` and ``day``
+    columns; the variables go by the names in ``_NAMES``, in any case. A variable without a
+    column is missing throughout. Raises ``ValueError`` for what cannot be daily data in mm
+    and °C: no variable, two columns of one, several times in a day, temperatures in kelvin.
+    """
+    names = {str(c).strip().lower(): c for c in reversed(data.columns)}
+    dates = _frame_dates(data, names)
+    out = {"date": dates}
+    for variable, known in _NAMES.items():
+        found = [names[n] for n in known if n in names]
+        if len(found) > 1:
+            raise ValueError(
+                f"the data have both {found[0]!r} and {found[1]!r}: keep one column of {variable}"
+            )
+        if not found:
+            out[variable] = np.full(len(data), np.nan)
+            continue
+        try:
+            values = pd.to_numeric(data[found[0]]).to_numpy(dtype=float, na_value=np.nan).copy()
+        except (ValueError, TypeError) as exc:
+            raise ValueError(
+                f"column {found[0]!r} has a value that is not a number: {exc}"
+            ) from None
+        values[values == MISSING_VALUE] = np.nan
+        out[variable] = values
+    if not any(n in names for known in _NAMES.values() for n in known):
+        raise ValueError(
+            "the data have no column of precipitation (prcp, pr) or temperature (tmax, tx, "
+            f"tasmax, tmin, tn, tasmin); the columns are {', '.join(map(str, data.columns))}"
+        )
+    df = pd.DataFrame(out)
+    for variable in ("tmax", "tmin"):
+        if df[variable].median() > _KELVIN:
+            raise ValueError(f"{variable} looks like kelvin: subtract 273.15 to give °C")
+    df = df.dropna(subset=["date"])
+    days = df["date"].dt.normalize()
+    if (df["date"] != days).any():
+        if days.duplicated().any():
+            raise ValueError(
+                "the data have several times in one day: give one row per day (for example "
+                "data.resample('D') with the maximum, minimum or sum)"
+            )
+        df["date"] = days
+    return df.reset_index(drop=True)
+
+
+def _frame_dates(data: pd.DataFrame, names: dict) -> pd.DatetimeIndex:
+    if all(n in names for n in ("year", "month", "day")):
+        parts = {n: pd.to_numeric(data[names[n]]).to_numpy() for n in ("year", "month", "day")}
+        return pd.DatetimeIndex(pd.to_datetime(pd.DataFrame(parts), errors="coerce"))
+    column = next((names[n] for n in _DATES if n in names), None)
+    dates = data.index if column is None else data[column]
+    if isinstance(dates.dtype, pd.PeriodDtype):
+        dates = pd.PeriodIndex(dates).to_timestamp()
+    if pd.api.types.is_numeric_dtype(dates.dtype):
+        raise ValueError(
+            "the data have no dates: give a date index, a 'date' column, or 'year', 'month' "
+            "and 'day' columns"
+        )
+    if not isinstance(dates.dtype, pd.DatetimeTZDtype) and dates.dtype.kind != "M":
+        try:
+            dates = pd.to_datetime(dates, format="ISO8601")
+        except (ValueError, TypeError) as exc:
+            raise ValueError(f"the dates must be ISO 8601, such as 1961-01-31: {exc}") from None
+    return pd.DatetimeIndex(dates).tz_localize(None)
+
+
 VARIABLES = ("prcp", "tmax", "tmin")
 
 

@@ -26,6 +26,19 @@ climpact run station.txt --out outputs --lat -33.86 --lon 151.21
 climpact --help
 ```
 
+From Python, with a station file or a pandas DataFrame:
+
+```python
+import climpact
+
+oxford = climpact.calculate("oxford.txt", latitude=51.77, longitude=-1.27)
+oxford.annual["txx"]  # the hottest day of each year
+oxford.trends  # Sen's slope per decade of every annual index
+```
+
+[Using Climpact from Python](https://github.com/geoffwalmsley/climpactpy/blob/main/docs/python.md)
+has the API and four notebooks.
+
 The browser app is a separate package, [climpact-web](https://pypi.org/project/climpact-web/).
 
 See the [repository](https://github.com/geoffwalmsley/climpactpy) for usage, and the

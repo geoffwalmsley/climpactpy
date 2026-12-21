@@ -26,15 +26,19 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   the breaks it finds, with the station history near them, to `homogeneity/`. It reports
   breaks only and leaves the data unchanged. Climpact R has no homogeneity check; the
   tests match R's `trend` package and RHtestsV4 on the 14 reference stations.
+- Python API (#384): `climpact.calculate` takes a station file or a pandas DataFrame and gives
+  the indices, their trends and the tables of the files. `climpact.__all__` is the public API,
+  which stays stable from one minor version to the next. See
+  [Using Climpact from Python](docs/python.md) and its four notebooks.
 - `climpact convert` (#395) turns spreadsheets and CSV exports into station files: columns in
   any order, decimal commas, inches, °F or tenths, one date column, a row per month, one
   file per variable. It shows how it read the file, and asks when it can't know, such as
-  day/month or month/day. `climpact.tabular` does the same from Python. `.xlsx` files need
-  `pip install 'climpact[excel]'`.
+  day/month or month/day. `.xlsx` files need `pip install
+  'climpact[excel]'`.
 - `climpact stations search` and `climpact stations get` (#397) find public daily records in
   GHCN-Daily, NOAA's archive, by name, country, distance, variables and years, show how
   complete they are, and write them as station files with their source and citation.
-  `climpact.sources` does the same from Python. New dependency: platformdirs.
+  New dependency: platformdirs.
 - The PDF report of a station that measures only rain, or only temperature, no longer counts
   the other variables as missing days or lists checks that could not run, and says what the
   file does not have (#400).

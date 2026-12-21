@@ -18,13 +18,18 @@ annual sector data, ``Year,<value>`` (Climpact's sample is
 first ``..``: ``wheat.yield`` for ``Wheat yield (t/ha)``, ``detrended.wheat.yield`` when the
 series is detrended (the app's default). The download is ``<out>/<station>_corr.zip``.
 
-R's behaviour is reproduced, including its quirks (see TECHNICAL.md, "Sector
+**Missing years are left out** of each index's correlation (#404), which is then given with
+the number of years it uses and its 95% interval. R reads the indices back from their CSV
+files and correlates a missing value as the number ``-99.9`` it is written as, which can
+make a correlation out of nothing but the missing years. ``r_compatible=True``
+(``--r-compatible``) does what R does and writes R's table.
+
+The rest of R's behaviour is reproduced, including its quirks (see TECHNICAL.md, "Sector
 correlation"): the temperature summaries come from the raw station file, not the QC'd
-data; the indices are read back from their CSV files, so a missing index value is
-correlated as the number ``-99.9`` it is written as; detrending subtracts the
-regression slope times the *row number* from the middle row; and the indices correlated
-are a fixed list of file names (``hddheat18``, ``tx2tn2``, ``wsdi``, ...), so those written
-under other names (another base temperature, ``wsdi3``) are left out.
+data; detrending subtracts the regression slope times the *row number* from the middle
+row; and the indices correlated are a fixed list of file names (``hddheat18``,
+``tx2tn2``, ``wsdi``, ...), so those written under other names (another base temperature,
+``wsdi3``) are left out.
 
 :func:`sector_correlation` is the calculation, on a station's daily rows and index tables
 in memory; :func:`write_sector_correlation` writes its files; and
@@ -49,6 +54,7 @@ import pandas as pd
 from climpact.io.climpact_csv import MISSING_VALUE, format_r_number, read_climpact_csv
 from climpact.io.output_files import is_all_missing, software_credit
 from climpact.progress import Progress, Steps
+from climpact.rdist import qnorm
 from climpact.rnumerics import r_mean, r_round
 
 # R's message when the station and the sector data have fewer than 10 years in common
@@ -320,7 +326,9 @@ class SectorCorrelation:
     station: str
     sector_column: str  # the series correlated: the sector column or its detrended one
     scatters: tuple[Scatter, ...]
-    correlations: pd.DataFrame  # indice, cor, category: one row per index found
+    # indice, cor, category, years, lower, upper: one row per index found. Only the first
+    # three, R's, when r_compatible.
+    correlations: pd.DataFrame
 
     @property
     def detrended(self) -> bool:
@@ -339,11 +347,11 @@ class SectorCorrelation:
         return f"{self.station}_corr_{name}_{self.file_part}"
 
 
-def _as_written(values: np.ndarray) -> np.ndarray:
-    """Index values as R reads them back from the CSV file: 15 significant digits, and
-    a missing value as the number -99.9."""
+def _as_written(values: np.ndarray, missing: float) -> np.ndarray:
+    """Index values as read back from the CSV file, to 15 significant digits, with
+    ``missing`` for a missing value (R reads the number -99.9)."""
     return np.array(
-        [MISSING_VALUE if math.isnan(v) else float(format_r_number(v)) for v in values.tolist()]
+        [missing if math.isnan(v) else float(format_r_number(v)) for v in values.tolist()]
     )
 
 
@@ -362,6 +370,26 @@ def _r_cor(x: np.ndarray, y: np.ndarray) -> float:
     return max(-1.0, min(1.0, r))
 
 
+def correlation_interval(r: float, n: int, level: float = 0.95) -> tuple[float, float]:
+    """The confidence interval of a correlation ``r`` over ``n`` years (Fisher's z
+    transform, as R's ``cor.test``). It takes the years as independent of each other."""
+    if math.isnan(r) or n < 4:
+        return math.nan, math.nan
+    if abs(r) == 1:
+        return r, r
+    half = qnorm((1 + level) / 2) / math.sqrt(n - 3)
+    z = math.atanh(r)
+    return math.tanh(z - half), math.tanh(z + half)
+
+
+def _complete_cor(x: np.ndarray, y: np.ndarray) -> tuple[float, int]:
+    """The correlation over the years with both values, and how many there are. NaN with
+    fewer than :data:`MIN_COMMON_YEARS` of them, or when either does not vary."""
+    ok = ~(np.isnan(x) | np.isnan(y))
+    n = int(np.count_nonzero(ok))
+    return (_r_cor(x[ok], y[ok]) if n >= MIN_COMMON_YEARS else math.nan), n
+
+
 def regression(x: np.ndarray, y: np.ndarray) -> Regression | None:
     """``lm(y ~ x)`` on the years with both values, rounded to 2 decimals as R annotates
     the scatter plots; ``None`` with fewer than two such years or no variation in x."""
@@ -378,12 +406,12 @@ def regression(x: np.ndarray, y: np.ndarray) -> Regression | None:
     return Regression(slope, intercept, r2)
 
 
-def _index_values(table: pd.DataFrame, index: str) -> tuple[np.ndarray, np.ndarray]:
+def _index_values(table: pd.DataFrame, index: str, missing: float) -> tuple[np.ndarray, np.ndarray]:
     column = _VALUE_COLUMNS.get(index, index)
     if "time" not in table or column not in table:
         raise SectorCorrelationError(f"the {index} table has no time or {column} column")
     years = pd.to_numeric(table["time"]).to_numpy(dtype=float)
-    return years, _as_written(table[column].to_numpy(dtype=float))
+    return years, _as_written(table[column].to_numpy(dtype=float), missing)
 
 
 def sector_correlation(
@@ -392,6 +420,7 @@ def sector_correlation(
     sector: SectorData,
     station: str,
     detrend_sector: bool = True,
+    r_compatible: bool = False,
 ) -> SectorCorrelation:
     """Correlate annual sector data with a station's temperatures and indices, as R's
     ``create.correlation.plots``.
@@ -402,8 +431,16 @@ def sector_correlation(
     back from the files). Tables missing in every year are left out, as R writes no file
     for them. ``detrend_sector`` correlates the detrended series, the app's default.
 
+    Each index's correlation is over the years that have both values, at least
+    :data:`MIN_COMMON_YEARS` of them (else it is missing), with that number of years
+    (``years``) and its 95% interval (``lower``, ``upper``; :func:`correlation_interval`).
+    ``r_compatible`` gives R's table instead: a missing index value correlated as the
+    number -99.9, a missing sector value making every correlation missing, and neither
+    the years nor the interval.
+
     Raises :class:`SectorCorrelationError` with R's message when the station and the
-    sector data have fewer than 10 years in common, or an index has none.
+    sector data have fewer than 10 years in common, or no index has any (R: or one index
+    has none).
     """
     temperature = annual_temperature(rows)
     common = np.intersect1d(temperature["year"].to_numpy(), sector.years)
@@ -426,21 +463,37 @@ def sector_correlation(
         scatters.append(Scatter(name, x_label, table, regression(x.astype(float), series)))
 
     rows_out = []
+    any_common = False
     for index, category in SECTOR_INDICES:
         table = index_tables.get(f"indices/{index}_ANN")
         if table is None or is_all_missing(table):
             continue  # R: "File does not exist"
-        index_years, values = _index_values(table, index)
+        missing = MISSING_VALUE if r_compatible else math.nan
+        index_years, values = _index_values(table, index, missing)
         both = np.intersect1d(index_years, years)
-        if len(both) == 0:
+        if len(both) == 0 and r_compatible:
             raise SectorCorrelationError(NO_COMMON_DATA)
+        any_common = any_common or len(both) > 0
         values = values[np.isin(index_years, both)]
         chosen = series[np.isin(years, both)]
         if len(values) != len(chosen):
             raise SectorCorrelationError(f"the {index} table has a year more than once")
-        cor = float(r_round(np.array([_r_cor(chosen, values)]), 2)[0])
-        rows_out.append({"indice": index, "cor": cor, "category": category})
-    correlations = pd.DataFrame(rows_out, columns=["indice", "cor", "category"])
+        row = {"indice": index, "category": category}
+        if r_compatible:
+            row["cor"] = _r_cor(chosen, values)
+        else:
+            row["cor"], row["years"] = _complete_cor(chosen, values)
+            row["lower"], row["upper"] = correlation_interval(row["cor"], row["years"])
+        rows_out.append(row)
+    if rows_out and not any_common:
+        raise SectorCorrelationError(NO_COMMON_DATA)
+    columns = ["indice", "cor", "category"]
+    if not r_compatible:
+        columns += ["years", "lower", "upper"]
+    correlations = pd.DataFrame(rows_out, columns=columns)
+    for name in ("cor", "lower", "upper"):
+        if name in columns:
+            correlations[name] = r_round(correlations[name].to_numpy(dtype=float), 2)
     return SectorCorrelation(station, column, tuple(scatters), correlations)
 
 
@@ -547,6 +600,7 @@ def run_sector_correlation(
     plots: bool = False,
     zip: bool = False,
     progress: Progress | None = None,
+    r_compatible: bool = False,
 ) -> dict[str, Path]:
     """Sector correlation for a station already run, as the app's step 4.
 
@@ -557,6 +611,8 @@ def run_sector_correlation(
     ``<out_dir>/<station>_corr.zip`` (under ``"zip"`` in the result). ``title`` defaults
     to the station name and ``y_label`` to :func:`default_y_label`, as in the app.
     ``progress(stage, step, total)`` is called after each stage of :func:`sector_steps`.
+    ``r_compatible`` correlates missing index values as -99.9, as R does (see
+    :func:`sector_correlation`).
 
     Raises :class:`SectorCorrelationError` when R would show an error instead.
     """
@@ -572,7 +628,7 @@ def run_sector_correlation(
     if index_tables is None:
         index_tables = read_index_tables(Path(out_dir) / station / "indices", station)
     steps.done("read")
-    result = sector_correlation(rows, index_tables, sector, station, detrend_sector)
+    result = sector_correlation(rows, index_tables, sector, station, detrend_sector, r_compatible)
     steps.done("correlate")
     label = default_y_label(sector_file) if y_label is None else y_label
     folder = corr_dir(out_dir, station)
@@ -735,6 +791,7 @@ __all__ = [
     "annual_temperature",
     "corr_dir",
     "corr_zip",
+    "correlation_interval",
     "default_y_label",
     "detrend",
     "file_part",

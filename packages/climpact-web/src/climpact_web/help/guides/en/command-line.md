@@ -71,7 +71,8 @@ $ climpact gridded-thresholds 'historical/tasmax_*.nc' 'historical/tasmin_*.nc' 
 
 Calculates the indices of every cell of a grid of daily TX, TN and precipitation, and
 writes one netCDF file per index and frequency, in the layout of Climpact for R's netCDF
-wrapper. With `--trends` it also writes `trends.nc`, the trend of every cell.
+wrapper. With `--trends` it also writes `trends.nc`, the trend of every cell, which
+Climpact for R does not have.
 
 [[cli-command:gridded-indices]]
 
@@ -106,7 +107,8 @@ $ climpact sector-correlation sydney.txt wheat_yield_nsw_1922-1999.csv --out res
 Lists the quality-control, homogeneity and index modules installed, built in or added by
 a plugin, with the options each takes.
 
-Besides `none`, the default, one homogeneity module is built in: `detect` looks for
+Climpact for R has no homogeneity check. Here, besides `none`, the default, one
+homogeneity module is built in: `detect` looks for
 breaks in a station's annual and monthly mean TX and TN and its annual precipitation with
 Pettitt's test, the SNHT and RHtests' PMF and PMT, and writes them to the station's
 `homogeneity` folder. It reports breaks only: the indices are calculated from the data as

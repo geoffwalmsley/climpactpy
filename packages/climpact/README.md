@@ -3,8 +3,11 @@
 Climpact for Python: a Python port of [Climpact](https://github.com/ARCCSS-extremes/climpact),
 the R software for calculating indices of daily climate extremes (the ETCCDI and ET-SCI
 indices) for station and gridded data. It reproduces the R Climpact output files, checked
-against R reference runs. It is not the R Climpact itself: its outputs and plots name
-themselves "Climpact for Python" with the version of R Climpact they port.
+against R reference runs. Its plots and reports name themselves "Climpact for Python"
+with the version of R Climpact they port.
+
+Climpact for Python is an independent open-source project. It is not affiliated with or
+endorsed by WMO, ET-SCI or the authors of Climpact for R.
 
 ```sh
 pip install climpact            # the core: indices, quality control, CSV and netCDF outputs

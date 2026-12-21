@@ -61,6 +61,7 @@ def index(request):
         "reference_cards": reference_cards(),
         "questions": common_questions(),
         "faq": get_guide("faq"),
+        "about": get_guide("about"),
         "page_meta": page_meta(request, HOME_LEAD),
         **sample_data(),
     }

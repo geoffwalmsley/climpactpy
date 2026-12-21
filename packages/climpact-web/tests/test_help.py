@@ -17,6 +17,7 @@ from django.utils.html import escape
 
 import climpact_web
 from climpact_web.help import contents, guides, sections, topics
+from climpact_web.help.contents import MORE_GUIDES
 from climpact_web.help.guides import GUIDE_ORDER, get_guide
 from climpact_web.help.topics import UnknownTopic, get_topic
 from climpact_web.stations import forms as station_forms
@@ -111,7 +112,7 @@ def test_help_index_lists_guides_and_sample_data(client):
     html = client.get("/help/").content.decode()
     main = html[html.index('<div class="help-home">') :]
     guides = re.findall(r'<span><a href="(/help/[^/]+/)">', main)
-    assert guides == [get_guide(s).url for s in GUIDE_ORDER if s not in ("faq", "accessibility")]
+    assert guides == [get_guide(s).url for s in GUIDE_ORDER if s not in MORE_GUIDES]
     assert 'class="help-guide-list__number" aria-hidden="true">1</span>' in main
     # The Reference cards lead to the Reference pages (#319).
     cards = re.findall(r'<h3 class="card__title help-card__title"><a href="([^"]+)">([^<]+)', main)
@@ -160,7 +161,7 @@ def test_every_help_page_has_the_help_contents(client, url):
     labels = re.findall(r'<p class="group-label help-contents__label"[^>]*>([^<]+)</p>', nav)
     assert labels == ["Guides", "Reference", "More"]
     links = re.findall(r'href="(/help/[^"]*)"', nav)
-    guides = [get_guide(s).url for s in GUIDE_ORDER if s not in ("faq", "accessibility")]
+    guides = [get_guide(s).url for s in GUIDE_ORDER if s not in MORE_GUIDES]
     formats = [f"/help/formats/{f}/" for f in REFERENCE_FORMATS]
     reference = ["/help/indices/", "/help/command-line/", "/help/formats/", *formats]
     assert links == [
@@ -169,6 +170,7 @@ def test_every_help_page_has_the_help_contents(client, url):
         *reference,
         "/help/faq/",
         "/help/topics/",
+        "/help/about/",
         "/help/accessibility/",
     ]
     assert '<details class="disclosure help-contents-disclosure">' in html
@@ -544,3 +546,22 @@ def test_accessibility_statement_is_linked_from_every_footer(client):
     html = client.get("/help/accessibility/").content.decode()
     for text in ("WCAG 2.1", "partially conforms", "Known limitations", "Reporting a problem"):
         assert text in html
+
+
+def test_every_place_says_the_project_is_independent(client):
+    """#376: the same words in the footer of every page, the help home, the About page, the
+    READMEs and the PDF report's cover."""
+    from climpact.report import INDEPENDENCE
+
+    def flat(text):
+        return " ".join(text.replace("\n> ", " ").split())
+
+    for url in ("/", "/help/", "/help/about/", "/workspaces/"):
+        page = flat(client.get(url).content.decode())
+        footer = page[page.index('<footer class="site-footer') :]
+        assert INDEPENDENCE in footer and 'href="/help/about/"' in footer, url
+    assert str(get_guide("about").summary) in flat(client.get("/help/").content.decode())
+    assert INDEPENDENCE in flat(get_guide("about").html)
+    root = Path(__file__).resolve().parents[3]
+    for readme in ("README.md", "packages/climpact/README.md", "packages/climpact-web/README.md"):
+        assert INDEPENDENCE in flat((root / readme).read_text()), readme

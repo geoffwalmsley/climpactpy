@@ -24,6 +24,9 @@ defined by the WMO Expert Team on Sector-specific Climate Indices (ET-SCI). It k
 science and the output files of Climpact v3.4.3, so results can be compared with existing
 Climpact work, and adds a modern web app and a scriptable command line.
 
+> Climpact for Python is an independent open-source project. It is not affiliated with or
+> endorsed by WMO, ET-SCI or the authors of Climpact for R.
+
 ## Highlights
 
 - **The same results as Climpact for R.** Every output file of 15 reference stations is
@@ -171,6 +174,7 @@ between the Python and R implementations.
 
 [Climpact](https://github.com/ARCCSS-extremes/climpact) (R) builds on the climdex.pcic and
 climdex.pcic.ncdf packages of the [Pacific Climate Impacts Consortium](https://www.pacificclimate.org/).
-The index definitions are on the [Climpact website](https://climpact-sci.org/indices/).
+The indices were defined by the WMO Expert Team on Sector-specific Climate Indices (ET-SCI);
+their definitions are on the [Climpact website](https://climpact-sci.org/indices/).
 Climpact for Python is released under the
 [GNU General Public License v3.0 or later](LICENSE).

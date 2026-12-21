@@ -87,10 +87,7 @@
   {% block footer %}
   <footer class="site-footer print:hidden">
     <div class="mx-auto w-full max-w-content px-4 sm:px-6 site-footer__inner">
-      <p>{% blocktranslate trimmed %}
-        Climpact calculates the climate indices defined by the WMO Expert Team on
-        Sector-specific Climate Indices (ET-SCI).
-      {% endblocktranslate %}</p>
+      <p class="site-footer__about">{% translate "Climpact for Python is an independent open-source project. It is not affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact for R." %}{% url 'help:guide' 'about' as about_url %}{% if about_url %} <a href="{{ about_url }}">{% translate "About" %}</a>{% endif %}</p>
       <p>{% blocktranslate with version=climpact_web_version %}Climpact web, version {{ version }}{% endblocktranslate %}</p>
       {% url 'help:guide' 'accessibility' as accessibility_url %}{% if accessibility_url %}<p><a href="{{ accessibility_url }}">{% translate "Accessibility" %}</a></p>{% endif %}
     </div>

@@ -56,6 +56,7 @@ GUIDE_ORDER = (
     "sector",
     "gridded",
     "faq",
+    "about",  # who makes it, and what Climpact for R does not have (#376)
     "accessibility",  # the accessibility statement (#83), linked from every page's footer
 )
 

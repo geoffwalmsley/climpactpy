@@ -390,10 +390,17 @@ def _qc_rows(qc: QCParams) -> list[tuple[str, str]]:
     ]
 
 
+# On the cover (#376): the same words as the README and the web app's footer.
+INDEPENDENCE = (
+    "Climpact for Python is an independent open-source project. It is not affiliated with or "
+    "endorsed by WMO, ET-SCI or the authors of Climpact for R."
+)
+
+
 def _cover(report: _Report, summary: QCSummary, n_indices: int) -> None:
     m = report.metadata
     page = report.new_page("cover")
-    page.text(_LEFT, _H - 0.9, "CLIMPACT REPORT", size=10, color=_INK_2, weight="bold")
+    page.text(_LEFT, _H - 0.9, "CLIMPACT FOR PYTHON REPORT", size=10, color=_INK_2, weight="bold")
     page.text(_LEFT, _H - 1.55, m.name, size=26, weight="bold")
     page.text(_LEFT, _H - 1.95, station_title(m).split("  ·  ", 1)[-1], size=13, color=_INK_2)
     if report.title:
@@ -414,6 +421,7 @@ def _cover(report: _Report, summary: QCSummary, n_indices: int) -> None:
         page.text(_LEFT, y, label, size=10, color=_INK_2)
         page.text(_LEFT + 1.6, y, value, size=10.5)
         y -= 0.28
+    page.text(_LEFT + 1.6, y + 0.06, INDEPENDENCE, size=8.5, color=_INK_2)
 
     col = _W / 2 + 0.2
     page.text(_LEFT, 3.05, "Index parameters", size=12, weight="bold")

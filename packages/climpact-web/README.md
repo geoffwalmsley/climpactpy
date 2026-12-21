@@ -8,6 +8,9 @@ check the data quality, compare the trends across stations and download the resu
 and report. A Django + htmx app. It depends on
 `climpact` at exactly the same version; the core never imports it.
 
+Climpact for Python is an independent open-source project. It is not affiliated with or
+endorsed by WMO, ET-SCI or the authors of Climpact for R.
+
 ## Running it on your computer
 
 ```sh

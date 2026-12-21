@@ -33,7 +33,7 @@ import logging
 import math
 import re
 import textwrap
-from collections.abc import Callable, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -42,6 +42,7 @@ import numpy as np
 from climpact.config import IndexParams, QCParams, StationMetadata
 from climpact.io.climpact_csv import format_r_number, read_climpact_csv
 from climpact.io.output_files import SOFTWARE_NAME, software_credit
+from climpact.io.station import VARIABLES
 from climpact.plots import (
     _INK,
     _INK_2,
@@ -247,6 +248,19 @@ def _qc_checks(qc: QCParams) -> list[tuple[str, str, str]]:
     ]
 
 
+_NAMES = {"prcp": "precipitation", "tmax": "TX", "tmin": "TN"}
+
+
+def _and(items: list[str], word: str = "and") -> str:
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} {word} {items[-1]}"
+
+
+def _absent(recorded: Sequence[str]) -> str:
+    """What the file does not have: "TX or TN"; "" when it has everything."""
+    names = [_NAMES[v] for v in VARIABLES if v not in recorded]
+    return _and(names, "or") if names else ""
+
+
 @dataclass(frozen=True)
 class QCSummary:
     checks: list[tuple[str, str, int | None]]  # (check, what it looks for, rows; None: no file)
@@ -254,13 +268,24 @@ class QCSummary:
     first_year: int | None
     last_year: int | None
     totals: tuple[int, int, int] | None  # missing days of prec, tx, tn
+    recorded: tuple[str, ...] = VARIABLES  # those the station measures
 
 
-def qc_summary(station_dir: Path, station: str, qc: QCParams) -> QCSummary:
-    """What the ``qc/`` files of a run list."""
+# The checks that need a variable: what the file does not have is not checked.
+_CHECKS_OF = {"tmaxmin": {"tmax", "tmin"}, "tx_jumps": {"tmax"}, "tx_flatline": {"tmax"},
+              "tn_jumps": {"tmin"}, "tn_flatline": {"tmin"}}  # fmt: skip
+
+
+def qc_summary(
+    station_dir: Path, station: str, qc: QCParams, recorded: Sequence[str] = VARIABLES
+) -> QCSummary:
+    """What the ``qc/`` files of a run list, for the variables the station measures."""
+    recorded = tuple(v for v in VARIABLES if v in recorded) or VARIABLES
     folder = station_dir / "qc"
     checks = []
     for name, check, what in _qc_checks(qc):
+        if not _CHECKS_OF.get(name, set()) <= set(recorded):
+            continue
         path = folder / f"{station}_{name}.csv"
         rows = len(read_climpact_csv(path).data) if path.is_file() else None
         checks.append((check, what, rows))
@@ -270,13 +295,14 @@ def qc_summary(station_dir: Path, station: str, qc: QCParams) -> QCSummary:
         table = read_climpact_csv(path).data
         if len(table):
             years = table["Year"].to_numpy(dtype=int)
-            values = table[["Prec", "TX", "TN"]].fillna(0).to_numpy(dtype=int)
+            values = table[["Prec", "TX", "TN"]].fillna(0).to_numpy(dtype=int, copy=True)
             first, last = int(years.min()), int(years.max())
+            values[:, [v not in recorded for v in VARIABLES]] = 0
             totals = tuple(int(v) for v in values.sum(axis=0))
             missing = [
                 (int(y), *map(int, v)) for y, v in zip(years, values, strict=True) if v.any()
             ]
-    return QCSummary(checks, missing, first, last, totals)
+    return QCSummary(checks, missing, first, last, totals, recorded)
 
 
 # ---------------------------------------------------------------------------- drawing
@@ -493,13 +519,19 @@ def _qc_page(report: _Report, summary: QCSummary) -> None:
     if summary.totals is None:
         page.text(_LEFT, y, f"No file qc/{station}_nastatistics.csv.", size=9.5)
         return
-    prec, tx, tn = summary.totals
+    columns = [i for i, v in enumerate(VARIABLES) if v in summary.recorded]
+    days = [
+        f"{summary.totals[i]} {'days ' if n == 0 else ''}without {_NAMES[VARIABLES[i]]}"
+        for n, i in enumerate(columns)
+    ]
     years = len(summary.missing)
     text = (
-        f"{summary.first_year} to {summary.last_year}: {prec} days without precipitation, "
-        f"{tx} without TX and {tn} without TN; {years} years have missing days. A year with "
-        "more than 15 missing days, or a month with more than 3, gets no annual value."
+        f"{summary.first_year} to {summary.last_year}: {_and(days)}; {years} years have "
+        "missing days. A year with more than 15 missing days, or a month with more than 3, "
+        "gets no annual value."
     )
+    if absent := _absent(summary.recorded):
+        text += f" The file has no {absent}."
     lines = textwrap.wrap(text, 150)
     page.text(_LEFT, y, "\n".join(lines), size=9.5, color=_INK_2, va="top", linespacing=1.4)
     y -= 0.2 * len(lines) + 0.3
@@ -515,12 +547,15 @@ def _qc_page(report: _Report, summary: QCSummary) -> None:
             break
         x = _LEFT + b * block_width
         yy = y
-        for header, dx in (("Year", 0), ("Prec", 0.9), ("TX", 1.45), ("TN", 2.0)):
+        page.text(x, yy, "Year", size=8.5, color=_INK_2, weight="bold", ha="left")
+        for i in columns:
+            header, dx = (("Prec", 0.9), ("TX", 1.45), ("TN", 2.0))[i]
             page.text(x + dx, yy, header, size=8.5, color=_INK_2, weight="bold", ha="left")
         yy -= 0.2
         for year, *values in part:
             page.text(x, yy, str(year), size=8.5)
-            for dx, v in zip((0.9, 1.45, 2.0), values, strict=True):
+            for i in columns:
+                dx, v = (0.9, 1.45, 2.0)[i], values[i]
                 page.text(x + dx, yy, str(v), size=8.5, color=_INK if v else _INK_3)
             yy -= 0.18
     if len(summary.missing) > len(shown):
@@ -611,15 +646,25 @@ def _index_page(report: _Report, index: _Index, canvas_factory, trend_table) -> 
     )
 
 
-def _empty_page(report: _Report, empty: list[str]) -> None:
+def _empty_page(report: _Report, empty: list[str], recorded: Sequence[str]) -> None:
     page = report.new_page("empty")
     page.heading("Plots not drawn", "Indices")
+    if absent := _absent(recorded):
+        why = (
+            f"The file has no {absent}, so the indices that need it are left out. Any others "
+            "have too little data in the base period for the percentiles, or in each year "
+            "under the missing-data rules."
+        )
+    else:
+        why = (
+            "Every value of these is missing, so Climpact draws no plot (and writes no table "
+            "for most of them): too little data in the base period for the percentiles, or "
+            "the missing-data rules."
+        )
     page.text(
         _LEFT,
         _H - 1.4,
-        "Every value of these is missing, so Climpact draws no plot (and writes no table for "
-        "most of them): a variable the file does not have, too little data in the base "
-        "period for the percentiles, or the missing-data rules.",
+        why,
         size=9.5,
         color=_INK_2,
         wrap=True,
@@ -709,6 +754,7 @@ def write_report(
     title: str | None = None,
     date: dt.date | None = None,
     progress: Callable[[str], None] | None = None,
+    recorded: Sequence[str] = VARIABLES,
 ) -> Path:
     """Write the PDF report of the run in ``<out_dir>/<metadata.name>/``.
 
@@ -717,6 +763,8 @@ def write_report(
     ``qc`` its quality-control thresholds (default: R's), which the report states.
     ``title`` is R's "Plot title", printed on the plots and the cover. Writes to ``path``,
     by default :func:`report_file` (``<out_dir>/<station>_report.pdf``), and returns it.
+    ``recorded`` are the variables the station measures (:func:`climpact.io.station.recorded`):
+    the report does not count the others as missing data.
     ``progress(stage)`` is called once, with ``"report"``, when it is written. Needs
     matplotlib.
     """
@@ -734,7 +782,7 @@ def write_report(
 
     tables = _FolderTables(station_dir, station)
     indices, empty = _indices(tables, params)
-    summary = qc_summary(station_dir, station, qc)
+    summary = qc_summary(station_dir, station, qc, recorded)
     trend_path = station_dir / "trend" / f"{station}_trend.csv"
     trend_table = read_climpact_csv(trend_path).data if trend_path.is_file() else None
 
@@ -775,7 +823,7 @@ def write_report(
         for index in indices:
             _index_page(report, index, canvas, trend_table)
         if empty:
-            _empty_page(report, empty)
+            _empty_page(report, empty, summary.recorded)
 
         outline = [("Cover", "cover", []), ("Contents", "contents", [])]
         outline.append(("Quality control", "qc", []))

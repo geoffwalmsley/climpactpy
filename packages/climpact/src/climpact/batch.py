@@ -247,10 +247,18 @@ def run_station(
         drawn = write_plots(tables, metadata, params, out_dir, steps.done, title=plot_title)
         written.update({f"plots/{name}": path for name, path in drawn.items()})
     if report:
+        from climpact.io.station import read_station_file, recorded
         from climpact.report import write_report
 
         written["report"] = write_report(
-            out_dir, metadata, params, report_path, qc=qc, title=plot_title, date=date
+            out_dir,
+            metadata,
+            params,
+            report_path,
+            qc=qc,
+            title=plot_title,
+            date=date,
+            recorded=recorded(read_station_file(station_file)),
         )
         steps.done("report")
     if zip:

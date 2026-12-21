@@ -245,6 +245,16 @@ def _out_of_date(station: _Station, label: str) -> str:
     return label
 
 
+def why_not(station: _Station, choice: Choice) -> str:
+    """Why a station with results has none of this index: "no TX in the file" when it does
+    not measure it (#400), else "not calculated"."""
+    from climpact_web.stations.results import not_measured
+
+    if without := not_measured(getattr(station.entry.station, "summary", None), choice.key):
+        return _("no %(variables)s in the file") % {"variables": without}
+    return _("not calculated")
+
+
 def _cell(station: _Station, choice: Choice, scale: float) -> Cell:
     entry = station.entry
     if station.failed:
@@ -256,7 +266,7 @@ def _cell(station: _Station, choice: Choice, scale: float) -> Cell:
     card = station.cards.get(choice.code)
     url = entry.station.url("result", card.key) if card is not None else ""
     if card is None:
-        return Cell("invalid", "–", _("%(code)s: not calculated") % {"code": choice.code})
+        return Cell("invalid", "–", f"{choice.code}: {why_not(station, choice)}")
     trend = card.trend
     if not trend.get("valid"):
         label = _("%(code)s: too few values for a trend") % {"code": choice.code}
@@ -315,7 +325,7 @@ def interval_plot(stations: list[_Station], choice: Choice) -> IntervalPlot:
             left_out.append(_("%(name)s: no results") % {"name": entry.name})
             continue
         if card is None:
-            left_out.append(_("%(name)s: not calculated") % {"name": entry.name})
+            left_out.append(f"{entry.name}: {why_not(s, choice)}")
             continue
         trend = card.trend
         if not trend.get("valid"):

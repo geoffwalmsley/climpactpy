@@ -75,6 +75,9 @@ will have index values: a month with **more than 3** missing days, or a year wit
 than 15**, gets no value, and a year with a missing month gets no yearly value either. See
 [Missing data](guide:indices#missing-data).
 
+A variable the station does not measure, with no value in the whole file, is left out of
+these counts and of the verdict.
+
 ## Decimal values {#decimal-values}
 
 How often each decimal, from .0 to .9, occurs. With careful readings they should be about

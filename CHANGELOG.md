@@ -35,6 +35,9 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   GHCN-Daily, NOAA's archive, by name, country, distance, variables and years, show how
   complete they are, and write them as station files with their source and citation.
   `climpact.sources` does the same from Python. New dependency: platformdirs.
+- The PDF report of a station that measures only rain, or only temperature, no longer counts
+  the other variables as missing days or lists checks that could not run, and says what the
+  file does not have (#400).
 - The PDF report's cover says "Climpact for Python" and that the project is independent
   (#376).
 
@@ -49,6 +52,10 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 - Citing (#378): "Copy citation" and "Copy methods text" name Climpact for Python, its
   version and its address, and the help says how to cite it. `CITATION.cff` gives the
   reference on GitHub.
+- Rain-only stations (#400): a station that measures only rain, or only temperature, is judged
+  on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
+  first" with 66.7% missing, and the indices that need the other variables are one closed line
+  instead of a warning.
 
 ## 0.2.0 - 2026-11-23
 

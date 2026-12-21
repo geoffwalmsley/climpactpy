@@ -37,6 +37,7 @@ from climpact_web.charts import data as chart_data
 from climpact_web.core import numbers
 from climpact_web.help import indices as catalogue
 from climpact_web.stations import themes
+from climpact_web.stations.station_file import absent, codes_or
 
 # Sparklines: drawn in a 240 x 60 box (stretched to the card's width with
 # vector-effect: non-scaling-stroke); longer series are averaged into 240 columns.
@@ -478,7 +479,16 @@ def _definition(description: str, key: str) -> str:
 class RunResults:
     cards: list[Card]
     plots: dict  # series name -> climpact.plots.IndexPlot
-    skipped: list[dict]
+    skipped: list[dict]  # the indices with no value: skipped_tables
+    # Those the station does not measure the variables of (#400): their codes, by what is
+    # missing ("TX or TN").
+    not_measured: list[str] = field(default_factory=list)
+    absent: str = ""
+
+    @property
+    def spi_only(self) -> bool:
+        """SPI without SPEI, which also needs temperature."""
+        return bool(self.absent) and any(_SPI in c.key for c in self.cards)
 
     def card(self, key: str) -> Card | None:
         return next((c for c in self.cards if c.key == key), None)
@@ -600,7 +610,22 @@ def build(
             card.missing = card.daily["missing"]
             cards[name] = card
     skipped = skipped_tables(source.skipped, summary, base)
-    return RunResults(sorted(cards.values(), key=lambda c: c.order), plots, skipped)
+    not_measured = []
+    if without := absent(summary):
+        not_measured = [s["name"] for s in skipped if s["not_measured"]]
+        # R writes no file for these either, and the core does not list them as skipped.
+        for short in ("hw", "hwEHF", "spei"):
+            info = catalogue.by_short()[short]
+            if set(needs(info)) & set(without):
+                not_measured.append(info.name)
+        skipped = [s for s in skipped if not s["not_measured"]]
+    return RunResults(
+        sorted(cards.values(), key=lambda c: c.order),
+        plots,
+        skipped,
+        not_measured,
+        codes_or(without),
+    )
 
 
 def daily_summary(table) -> dict:
@@ -628,23 +653,43 @@ def daily_summary(table) -> dict:
 
 # The variables each family of indices needs (for the reason an index is missing).
 _TEMPERATURE = ("tmax", "tmin")
+_SPI = "month_spi"
+_TX_ONLY = ("id", "su", "txx", "txn", "txm", "txge30", "txge35", "txgt50p", "tx10p", "tx90p",
+            "tx95t", "wsdi", "wsdid")  # fmt: skip
+_TN_ONLY = ("fd", "tr", "tnx", "tnn", "tnm", "tnlt2", "tnltm2", "tnltm20", "tn10p", "tn90p",
+            "csdi", "csdid")  # fmt: skip
+# The user's own index is named after its variable: TNgt0, PRge10.
+_CUSTOM_NEEDS = {"TX": ("tmax",), "TN": ("tmin",), "TM": _TEMPERATURE, "DTR": _TEMPERATURE,
+           "PR": ("prcp",)}  # fmt: skip
 
 
-def _needs(info) -> tuple[str, ...]:
+def needs(info, key: str = "") -> tuple[str, ...]:
+    """The variables an index is made from; ``key`` for one of the user's own."""
     if info is None:
-        return ()
+        return next((v for name, v in _CUSTOM_NEEDS.items() if key.startswith(name)), ())
     if info.group == "precipitation" or info.short == "spi":
         return ("prcp",)
     if info.short == "spei":
         return ("prcp", "tmax", "tmin")
+    if info.short in _TX_ONLY:
+        return ("tmax",)
+    if info.short in _TN_ONLY:
+        return ("tmin",)
     return _TEMPERATURE
+
+
+def not_measured(summary: dict | None, key: str) -> str:
+    """What an index (its card's key) needs and the station does not measure, "TX or TN";
+    "" when it has all."""
+    without = absent(summary)
+    return codes_or([v for v in needs(_info_for(key), key) if v in without])
 
 
 def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> list[dict]:
     """The index tables the core did not write (every value missing, as R's
     ``write.index.csv``), one entry per index with its tables and the likely reason."""
     from climpact_web.stations.forms import MIN_BASE_DAYS
-    from climpact_web.stations.station_file import base_period_days, variable_label
+    from climpact_web.stations.station_file import base_period_days
 
     by_key: dict[str, dict] = {}
     for output in keys:
@@ -665,10 +710,12 @@ def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> 
         base_days = base_period_days(summary, *base)
     for entry in by_key.values():
         info = entry.pop("info")
-        absent = [v for v in _needs(info) if present.get(v) == 0]
-        if absent:
-            entry["reason"] = _("The file has no %(variable)s values.") % {
-                "variable": ", ".join(str(variable_label(v)).lower() for v in absent)
+        none_of = [v for v in needs(info, entry["key"]) if present.get(v) == 0]
+        # In a file without any value, nothing says what the station measures.
+        entry["not_measured"] = bool(none_of) and any(present.values())
+        if none_of:
+            entry["reason"] = _("The file has no %(variables)s values.") % {
+                "variables": codes_or(none_of)
             }
         elif (
             info is not None

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import csv
 import math
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -66,6 +67,16 @@ def _float(text: str) -> float | None:
 def _read(path: Path) -> list[list[str]]:
     with path.open(newline="") as f:
         return list(csv.reader(f))
+
+
+# The variables each scatter plot's temperature is made from. R draws all four whatever the
+# file has: for a station without TX, "days above 30 °C" is 0 every year (#400).
+_NEEDS = {"tmin": {"tmin"}, "tmax": {"tmax"}, "t": {"tmax", "tmin"}, "above30": {"tmax"}}
+
+
+def measured(scatters: list[Scatter], recorded: Collection[str]) -> list[Scatter]:
+    """The scatter plots whose variables the station measures."""
+    return [s for s in scatters if _NEEDS.get(s.name, set()) <= set(recorded)]
 
 
 def number(value: float | None) -> str:

@@ -29,8 +29,8 @@ Climpact work, and adds a modern web app and a scriptable command line.
 
 ## Highlights
 
-- **The same results as Climpact for R.** Every output file of 15 reference stations is
-  text-identical to R's (1,791 of 1,791), and every variable of R's gridded thresholds and
+- **The same results as Climpact for R.** Every output file of 18 reference runs is
+  text-identical to R's (1,921 of 1,921), and every variable of R's gridded thresholds and
   index netCDF files is bit-identical on eight reference grids (1,024 of 1,024), checked on
   every pull request. See [Parity testing](TECHNICAL.md#parity-testing).
 - **All the indices.** 80 ET-SCI indices per station, including Tx90/Tn90 and EHF heatwaves,

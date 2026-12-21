@@ -34,9 +34,15 @@ Do not leave a value blank: a blank moves the other values into the wrong column
 the file is refused. Other codes, such as `na`, `N/A` or `-`, are refused too.
 
 A day missing from the file altogether is treated as missing for all three variables, so
-you do not need to add rows for days with no observations. A whole column can be -99.9
-if the station does not measure that variable; the indices that need it are then not
-calculated.
+you do not need to add rows for days with no observations.
+
+### Stations that measure only rain {#rain-only}
+
+Fill the whole column with -99.9 if the station does not measure that variable. Many
+stations measure only rain. Climpact then judges the station on what it does measure: a
+complete rain record is "Ready", with no missing data. The indices that need the other
+variables are left out, and the Indices page names them. For drought, a rain-only station has
+[SPI](index:spi) but not [SPEI](index:spei), which also needs temperature.
 
 How much missing data the indices accept is described in
 [The indices](guide:indices#missing-data).

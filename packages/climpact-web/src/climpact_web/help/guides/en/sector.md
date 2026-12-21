@@ -69,7 +69,8 @@ yourself.
   bar chart gives the coefficient of each index, with temperature and precipitation
   indices told apart.
 - **R²** in the scatter plots is the share of the year-to-year variation in your data that
-  the fitted line explains.
+  the fitted line explains. A plot is left out when the station does not measure its
+  temperature; for a rain-only station that is all four.
 - Each correlation has a **95% interval** and the number of years it uses. When the
   interval includes zero (a dashed bar), the data do not show a link either way.
 - With few years, quite large correlations arise by chance: with 20 years, a correlation

@@ -1,0 +1,17 @@
+"Description: ","Outliers shown in *boxes.png. IQR thresholds of 5 and 3 were used for precipitation and temperature variables, respectively."
+"Station: ","oxford_temp_1961-2020"
+"Latitude: ","51.77"
+"Longitude: ","-1.27"
+"Base_period: ","1971-2000"
+"Climpact_version: ","3.4.3"
+"Date_of_calculation: ","2026-12-21"
+Date,Prec,TX,TN,DTR
+"TX up"
+2011-10-1,NA,28.9,9.3,19.6
+"TX low"
+"TN up"
+"TN low"
+1982-1-14,NA,4.7,-16.6,21.3
+"DTR up"
+1982-1-15,NA,7.3,-15.5,22.8
+"DTR low"

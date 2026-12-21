@@ -10,6 +10,7 @@ from climpact.batch import BatchStation, run_batch, run_station
 from climpact.cli import main
 from climpact.config import IndexParams, QCParams, StationMetadata
 from climpact.io.climpact_csv import read_climpact_csv
+from climpact.io.station import read_station_file, recorded
 from climpact.report import _Index, _trend_rows, index_key, qc_summary, report_file, write_report
 from tests.parity.catalogue import REFERENCE_DIR
 from tests.test_batch import write_station
@@ -126,6 +127,33 @@ def test_qc_summary_from_r_files():
     assert summary.totals == tuple(int(nastats[c].sum()) for c in ("Prec", "TX", "TN"))
     assert all(any(v) for _y, *v in summary.missing)
     assert "200 mm" in dict((c, w) for c, w, _ in summary.checks)["Values too large"]
+
+
+def test_a_station_is_not_judged_on_what_it_does_not_measure(tmp_path):
+    """#400: TX and TN are missing on every day of a rain-only station: not its missing data."""
+    source = write_station(tmp_path / "all.txt").read_text().splitlines()
+    rows = [line.split() for line in source]
+    rain = tmp_path / "rain.txt"
+    rain.write_text("".join(" ".join([*r[:4], "-99.9", "-99.9"]) + "\n" for r in rows))
+    assert recorded(read_station_file(rain)) == ("prcp",)
+    meta = StationMetadata("rain", latitude=-10, longitude=20, base_start=2000, base_end=2001)
+    written, _ = run_station(rain, meta, PARAMS, tmp_path / "out", report=True)
+    assert written["report"].is_file()
+    folder = tmp_path / "out" / "rain"
+    everything = qc_summary(folder, "rain", QCParams())
+    summary = qc_summary(folder, "rain", QCParams(), ("prcp",))
+    assert everything.totals[1] == everything.totals[2] > 700
+    assert summary.totals == (everything.totals[0], 0, 0) and summary.recorded == ("prcp",)
+    assert summary.missing == [(y, p, 0, 0) for y, p, _tx, _tn in everything.missing if p]
+    checks = {check for check, _what, _rows in summary.checks}
+    assert {"Repeated dates", "Values too large", "Outliers"} <= checks
+    assert not checks & {"TX at or below TN", "TX jumps", "TN jumps"}
+
+
+def test_a_file_without_values_measures_everything(tmp_path):
+    empty = tmp_path / "empty.txt"
+    empty.write_text("".join(f"2000 1 {d} -99.9 -99.9 -99.9\n" for d in range(1, 9)))
+    assert recorded(read_station_file(empty)) == ("prcp", "tmax", "tmin")
 
 
 def test_qc_summary_without_files(tmp_path):

@@ -55,8 +55,10 @@ from climpact_web.stations.forms import (
 from climpact_web.stations.forms_indices import IndexParamsForm
 from climpact_web.stations.models import Source, Station, Step
 from climpact_web.stations.station_file import (
+    VARIABLES,
     Inspection,
     inspect_station_bytes,
+    recorded,
     variable_label,
 )
 
@@ -148,9 +150,11 @@ def year_strip(summary: dict) -> dict:
     emptiest variable's share of the year's days, amber when that variable misses more
     than :data:`MAX_MISSING_YEAR_DAYS` days; and its text alternative, which names those
     years."""
+    # What the station does not measure is not a gap (#400).
+    has = recorded(summary) or VARIABLES
     bars, gaps = [], []
     for year in summary.get("years", []):
-        present = min(year[k] for k in ("prcp", "tmax", "tmin"))
+        present = min(year[k] for k in has)
         percent = round(100 * present / year["days"]) if year["days"] else 0
         gap = year["days"] - present > MAX_MISSING_YEAR_DAYS
         if gap:
@@ -403,6 +407,7 @@ def summary_context(analysis: Station) -> dict:
     summary = analysis.summary or {}
     if not summary:
         return {}
+    has = recorded(summary)  # what the station does not measure is not missing (#400)
     variables = [
         {
             **v,
@@ -411,14 +416,12 @@ def summary_context(analysis: Station) -> dict:
             "token": f"--chart-{v['key']}",
         }
         for v in summary["variables"]
+        if v["key"] in has
     ]
     years = [
         {
             **y,
-            "cells": [
-                {"value": y[k], "percent": round(100 * y[k] / y["days"])}
-                for k in ("prcp", "tmax", "tmin")
-            ],
+            "cells": [{"value": y[k], "percent": round(100 * y[k] / y["days"])} for k in has],
         }
         for y in summary["years"]
     ]
@@ -617,6 +620,10 @@ def qc_context(request, analysis: Station, **extra) -> dict:
             }
             for s in found.items
         ]
+
+        def measured(plots: list[dict]) -> list[dict]:
+            return [p for p in plots if p["key"] in review.has]
+
         target = found.first_with_breaks or next(iter(found.items), None)
         context.update(
             review=review,
@@ -641,11 +648,14 @@ def qc_context(request, analysis: Station, **extra) -> dict:
                     "label": qc_review.variable_labels()[v],
                 }
                 for v in qc_review.CHART_VARIABLES
+                if v in review.has
             ],
-            monthly=qc_plots.monthly_boxes(review.rows, review.params),
-            annual=qc_plots.annual_boxes(review.rows),
-            decimals=qc_plots.decimals(review.rows),
-            histogram=qc_plots.precipitation_histogram(review.rows),
+            monthly=measured(qc_plots.monthly_boxes(review.rows, review.params)),
+            annual=measured(qc_plots.annual_boxes(review.rows)),
+            decimals=measured(qc_plots.decimals(review.rows)),
+            histogram=qc_plots.precipitation_histogram(review.rows)
+            if "prcp" in review.has
+            else None,
         )
     context.update(extra)
     return context

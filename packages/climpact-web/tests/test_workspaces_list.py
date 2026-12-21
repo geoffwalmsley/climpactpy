@@ -187,8 +187,8 @@ def test_the_landing_page(client):
     assert "+5.15" in html and "3.79 to 6.54" in html
     assert 'role="img" aria-label="Annual TXx from 1936 to 2015.' in html
     # The facts.
-    assert ">16</dt>" in html and "14 stations from Yakutsk to Darwin, and 2 test cases" in html
-    assert "of the 1,791 files written for them identical to Climpact for R 3.4.3" in html
+    assert ">18</dt>" in html and "14 stations from Yakutsk to Darwin, and 4 test cases" in html
+    assert "of the 1,921 files written for them identical to Climpact for R 3.4.3" in html
     for title in ("How it works", "What you get", "What you need", "Try it with your own stations"):
         assert title in html
     assert "Welcome back" not in html
@@ -214,8 +214,9 @@ def test_preview_rows_use_percentage_points():
 def test_the_facts_match_the_reference_runs():
     with (REPOSITORY / "reference" / "stations.csv").open() as f:
         runs = list(csv.DictReader(f))
-    # The test cases: the Sydney file at latitude 0 and the synthetic quality-check file.
-    cases = [r for r in runs if r["run"] == "lat0" or r["source"] == "synthetic"]
+    # The test cases: the Sydney file at latitude 0, the synthetic quality-check file and
+    # Oxford's file with only some of its variables.
+    cases = [r for r in runs if r["run"] == "lat0" or r["source"] in ("synthetic", "derived")]
     assert len(runs) == landing.REFERENCE_RUNS
     assert len(cases) == landing.REFERENCE_TEST_CASES
     names = {r["run"] for r in runs}

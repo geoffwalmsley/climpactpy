@@ -2,7 +2,7 @@
 The distribution plots (#77) that replace the plots of R's quality-control step: monthly
 box plots (fourboxes), box plots by year (boxseries), decimal values (roundcheck) and
 the precipitation histogram. Drawn on the server (qc_plots.py), each with its table.
-Context: monthly, annual, decimals, histogram.
+Context: monthly, annual, decimals, histogram (none without rain in the file).
 {% endcomment %}
 <section class="stack" id="distributions" aria-labelledby="distributions-title">
   <div class="section-header"><p class="section-header__note" id="distributions-title">{% translate "Look for values or years that stand out, rounding, and changes in how rain was measured." %}</p>{% section_help "quality.distributions" %}</div>
@@ -11,7 +11,7 @@ Context: monthly, annual, decimals, histogram.
       <li><a class="tabs__tab" href="#dist-monthly" id="dist-monthly-tab">{% translate "By month" %}</a></li>
       <li><a class="tabs__tab" href="#dist-annual" id="dist-annual-tab">{% translate "By year" %}</a></li>
       <li><a class="tabs__tab" href="#dist-decimals" id="dist-decimals-tab">{% translate "Decimal values" %}</a></li>
-      <li><a class="tabs__tab" href="#dist-precipitation" id="dist-precipitation-tab">{% translate "Precipitation amounts" %}</a></li>
+      {% if histogram %}<li><a class="tabs__tab" href="#dist-precipitation" id="dist-precipitation-tab">{% translate "Precipitation amounts" %}</a></li>{% endif %}
     </ul>
 
     <section class="tabs__panel stack" id="dist-monthly">
@@ -49,7 +49,7 @@ Context: monthly, annual, decimals, histogram.
       </div>
     </section>
 
-    <section class="tabs__panel stack" id="dist-precipitation">
+    {% if histogram %}<section class="tabs__panel stack" id="dist-precipitation">
       <h3 class="tabs__panel-heading">{% translate "Precipitation amounts" %}</h3>
       <figure class="stack stack--sm m-0 min-w-0" aria-labelledby="dist-hist-title">
         <figcaption id="dist-hist-title" class="font-semibold">{{ histogram.title }}</figcaption>
@@ -67,6 +67,6 @@ Context: monthly, annual, decimals, histogram.
           </div>
         </details>
       </figure>
-    </section>
+    </section>{% endif %}
   </div>
 </section>

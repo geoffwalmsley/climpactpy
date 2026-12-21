@@ -385,7 +385,9 @@ def test_na_is_read_as_missing_as_r_does():
 def test_a_variable_with_no_values_is_reported():
     text = "".join(f"2000 1 {d} -99.9 20 10\n" for d in range(1, 10))
     inspection = inspect_station_bytes(text.encode())
-    assert inspection.warnings == ["The file has no precipitation values: every value is missing."]
+    assert inspection.warnings == [
+        "The file has no PR values. The indices that need them are left out."
+    ]
 
 
 @pytest.mark.django_db

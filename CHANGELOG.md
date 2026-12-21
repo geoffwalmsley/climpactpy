@@ -7,7 +7,18 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+**Sector correlations change** (#404). An index's correlation now leaves out the years
+without a value. Until 0.2.0 a missing index value was correlated as the number -99.9, as
+Climpact R does, which could create a correlation from the missing years alone or hide a
+real one: for Sydney and its sample wheat yields, frost days (0 in every year) correlated
+at -0.25. **Calculate again any sector correlation of a station with missing years.**
+
 ### climpact
+
+- Sector correlation (#404): missing years are left out, and the correlation table has the
+  number of years used and the 95% interval (`years`, `lower`, `upper`) after R's columns.
+  An index with fewer than 10 years, or that does not vary, has no correlation.
+  `--r-compatible` gives R's numbers and R's table.
 
 - Homogeneity break detection (#34): the built-in homogeneity module `detect`
   (`--homogeneity detect`) tests the annual and monthly mean TX and TN and the annual PRCP

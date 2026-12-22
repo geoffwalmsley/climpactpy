@@ -7,3 +7,7 @@ grid_filled_future,grid_filled_future_tas.nc;grid_filled_future_pr.nc,tasmax,tas
 grid_filled_noleap,grid_filled_noleap_tas.nc;grid_filled_noleap_pr.nc,tasmax,tasmin,pr,1971,2000,yes,,,
 grid_filled_360day,grid_filled_360day_tas.nc;grid_filled_360day_pr.nc,tasmax,tasmin,pr,1971,2000,yes,,,
 grid_sample_360day,grid_sample_360day.nc,tmax,tmin,precip,1991,2010,yes,,,
+grid_sample_pr,grid_sample.nc,,,precip,1991,2010,no,,,
+grid_sample_temp,grid_sample.nc,tmax,tmin,,1991,2010,no,,,
+grid_sample_tmax,grid_sample.nc,tmax,,,1991,2010,no,,,
+grid_future_pr,grid_future_pr.nc,,,pr,1971,2000,no,grid_stations,,

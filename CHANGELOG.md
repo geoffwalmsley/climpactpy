@@ -44,6 +44,12 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   semicolons. -999, -9999 and similar values are still used as data, as in Climpact R, but now
   with a warning. `climpact gridded-thresholds` makes the output folder, and a wrong variable
   name lists the variables the files have.
+- `climpact gridded-indices` and `climpact gridded-thresholds` work on a grid with one or two
+  of maximum temperature, minimum temperature and precipitation (#443): they calculate what
+  the variables allow, and list what they leave out. Climpact R does so for the indices
+  (all four new reference runs match it), but its thresholds script needs all three.
+  `--prec ''` leaves a variable out. In Python, `GriddedInput.files` and `names` hold only
+  the variables there are (`GriddedInput.variables`).
 - The PDF report of a station that measures only rain, or only temperature, no longer counts
   the other variables as missing days or lists checks that could not run, and says what the
   file does not have (#400).

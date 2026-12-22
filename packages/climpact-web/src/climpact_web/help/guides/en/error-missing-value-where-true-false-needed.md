@@ -30,5 +30,7 @@ A different message, `rows.per.slice >= 1 is not TRUE`, is about the size of the
 ## In this app {#here}
 
 An unknown name in `climpact gridded-indices --indices` stops with that name and the list of
-names you can use. On the Gridded pages you choose the indices from a list. All three variables
-are needed for now: see [this page](guide:error-no-such-index-at-level-1#here).
+names you can use. An index that needs a variable you do not have stops with both names:
+`spei needs maximum temperature and minimum temperature, which these data do not have`. Without
+`--indices`, the command calculates the indices your variables allow. On the Gridded pages you
+choose the indices from a list, and need all three variables.

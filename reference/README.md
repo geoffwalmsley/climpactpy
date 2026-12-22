@@ -74,7 +74,8 @@ uv run python reference/gridded/make_grids.py   # make the input grids (determin
 
 `make_grids.py` needs the original repo for the sample grid (`--climpact`, or `CLIMPACT_DIR`,
 default `../climpact`). Each row of [`gridded/runs.csv`](gridded/runs.csv) is one run: its
-input files in `gridded/input/` (`;`-separated), the netCDF names of TX, TN and precipitation,
+input files in `gridded/input/` (`;`-separated), the netCDF names of TX, TN and precipitation
+(empty: the run is without that variable),
 the base period, whether to compute a thresholds file (`thresholds`), the run whose
 thresholds file the indices use (`indices_thresholds`; empty: R computes the thresholds
 itself), the indices left out of R's index run (`indices_exclude`, `;`-separated) and the
@@ -105,6 +106,10 @@ wrapper's `thresholds.name.map`), and author data `climpactpy reference` / `CPY`
 | `grid_filled_noleap` | `grid_filled` relabelled to the `noleap` calendar: the same series without 29 February | 1966-2005, base 1971-2000; thresholds and all 88 index files | A 365-day calendar on the grid with missing data, including leap years of the labels (R's `%Y-%j` threshold dates, `day_of_` numbers read as standard dates) |
 | `grid_filled_360day` | `grid_filled` relabelled to `360_day`: the first 360 days of every year as twelve 30-day months | 1966-2005, base 1971-2000; thresholds and all 88 index files | `dpy = 360`: 360 thresholds, years ending on 30 December, 29 and 30 February, `climdex.hw`'s threshold lookup by month and day in 2001 |
 | `grid_sample_360day` | `grid_sample` relabelled to `360_day` the same way, its storage kept | 1991-2010, base 1991-2010; thresholds and all 88 index files | `360_day` with time in hours since 1800 and `time_bnds` |
+| `grid_sample_pr` | `grid_sample`, its precipitation only | 1991-2010, base 1991-2010; 22 index files, no thresholds file | The indices R writes without temperatures (#443): no SPEI, although it is in R's list for precipitation |
+| `grid_sample_temp` | `grid_sample`, its TX and TN only | as above; 65 index files | A grid without precipitation |
+| `grid_sample_tmax` | `grid_sample`, its TX only | as above; 23 index files | One temperature: none of the indices made from both |
+| `grid_future_pr` | `grid_future`, its precipitation only | 2001-2020; 22 index files, with `grid_stations`' thresholds file (base 1971-2000) | R's thresholds-file path without temperatures |
 
 R stops in `write.climdex.results` on the `hw` and `hwEHF` files of any grid with an
 all-missing cell, so `grid_stations` and `grid_future` leave those two indices out (86 index
@@ -112,7 +117,7 @@ files each; `grid_sample` has all 88). It also stops on `hwEHF` when a cell has 
 than half of the base period (`climdex.hwEHF` returns `NULL`), which is why `grid_filled`
 does not keep `grid_stations`' sparse cell.
 
-The inputs (6.6 MB) and outputs (7.3 MB of thresholds, 19.5 MB of index files) are committed.
+The inputs (6.6 MB) and outputs (7.3 MB of thresholds, 24 MB of index files) are committed.
 R writes uncompressed files with one chunk per time step; `run_r_gridded.sh` repacks them with
 `nccopy -d 9 -s` and larger chunks, which changes neither the variables, values nor attributes.
 Re-running changes the `file_created` and `history` attributes, so only commit a re-run when

@@ -47,6 +47,8 @@ def pytest_collection_modifyitems(items):
     for item in items:
         if item.path.name in MODULE_GROUPS and item.path.parent == HERE:
             item.add_marker(pytest.mark.xdist_group(f"core-{item.path.stem}"))
+        elif "whole_grid" in item.fixturenames and item.path.parent == HERE:
+            item.add_marker(pytest.mark.xdist_group("core-whole-grid"))
 
 
 def pytest_terminal_summary(terminalreporter, config):

@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load i18n l10n static ui %}
+{% comment %}
+Find a station (#399, board FindStation.dc.html): the search, the list with the opened
+station's record under it, and the map. One form: every button sends what is ticked with it,
+and views_find answers with the address of what it shows, so the page works without JavaScript.
+js/find-station.js adds a click on the map and keeps the last line in step with the ticks.
+Context from stations/views_find.page_context.
+{% endcomment %}
+{% block title %}{% translate "Find a station" %}{% endblock %}
+{% block head %}<script src="{% static 'climpact_web/js/find-station.js' %}" defer></script>{% endblock %}
+{% block content %}
+{% url 'help:guide' 'station-file' as guide %}
+<div class="add-stations find">
+  <header class="add-stations__head">
+    <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="add-stations__crumbs">{% if space %}<li><a href="{{ space.get_absolute_url }}">{{ space.display_name }}</a></li>{% endif %}<li><a href="{{ place.back }}">{% if place.space %}{% translate "Add stations" %}{% else %}{% translate "Start a workspace" %}{% endif %}</a></li><li aria-current="page">{% translate "Find a station" %}</li></ol></nav>
+    <h1>{% translate "Find a station" %}</h1>
+    <p class="find__lead">{% blocktranslate with back=place.back trimmed %}Public daily records from GHCN-Daily, NOAA's archive. Some countries have hundreds of stations and others very few. If your weather service gave you files, <a href="{{ back }}">add those</a> instead.{% endblocktranslate %}</p>
+  </header>
+
+  {% if down %}
+  <div class="alert alert--warning" role="status">
+    {% icon "warning" %}
+    <div class="alert__body"><p><strong>{% translate "NOAA's server can't be reached." %}</strong> {% if list.table is None %}{% translate "Try again in a few minutes." %}{% else %}{% blocktranslate with day=list.downloaded|date:"j F" trimmed %}You can search the list of {{ day }}, but new records can't be fetched now. Try again in a few minutes.{% endblocktranslate %}{% endif %} {% translate "Files of your own can be added as usual." %}</p></div>
+  </div>
+  {% endif %}
+
+  {% if list_job %}
+  <section class="find-box find-first" id="find-list" aria-labelledby="find-list-title" hx-get="{{ address }}" hx-trigger="load delay:{{ list_progress.delay }}s, climpact:visible from:document" data-poll-hidden hx-sync="this:replace" hx-select="#find-list" hx-swap="outerHTML">
+    <h2 id="find-list-title" data-announce>{% translate "Downloading the list of stations" %}</h2>
+    <progress class="meter" max="100"{% if list_job.total %} value="{{ list_job.percent }}"{% endif %} aria-labelledby="find-list-title"></progress>
+    <p>{% if list.table is None %}{% translate "This takes about a minute. You can search as soon as it is here." %}{% else %}{% translate "You can search the old list meanwhile." %}{% endif %}</p>
+    {% if list_progress.worker_missing %}{% translate "No calculation worker is running, so the download cannot start yet. If you run Climpact yourself, restart it with the climpact-web command." as worker_message %}{% include "components/alert.html" with kind="warning" message=worker_message title="" %}{% endif %}
+    <noscript><p><a href="{{ address }}">{% translate "Show how far it is" %}</a></p></noscript>
+  </section>
+  {% elif list.table is None and not is_hosted %}
+  <section class="find-box find-first" aria-labelledby="find-first-title">
+    <h2 id="find-first-title">{% translate "Download the list of stations first" %}</h2>
+    <p>{% blocktranslate %}The list is {{ list_mb }} MB. It is kept on this computer, so searching then works offline. Climpact asks again when it is a month old.{% endblocktranslate %}</p>
+    <form method="post" action="{{ place.get }}" class="find-buttons">{% csrf_token %}<input type="hidden" name="state" value="{{ state }}">
+      <button type="submit" name="intent" value="list" class="button">{% blocktranslate %}Download the list ({{ list_mb }} MB){% endblocktranslate %}</button>
+      <a href="{{ place.back }}" class="button button--secondary">{% translate "Cancel" %}</a>
+    </form>
+  </section>
+  {% elif list.table is None %}
+  <section class="find-box find-first" aria-labelledby="find-first-title">
+    <h2 id="find-first-title">{% translate "The list of stations is not here yet" %}</h2>
+    <p>{% translate "This site downloads it from NOAA by itself. Try again in a few minutes, or add files of your own." %}</p>
+    <div class="find-buttons"><a href="{{ address }}" class="button button--secondary">{% translate "Try again" %}</a><a href="{{ place.back }}" class="button button--secondary">{% translate "Add a file instead" %}</a></div>
+  </section>
+  {% elif list_old %}
+  <form method="post" action="{{ place.get }}" class="find-old">{% csrf_token %}<input type="hidden" name="state" value="{{ state }}">
+    <p>{% blocktranslate with day=list.downloaded|date:"j F Y" %}The list of stations is of {{ day }}.{% endblocktranslate %} <button type="submit" name="intent" value="list" class="link-button">{% blocktranslate %}Download a new one ({{ list_mb }} MB){% endblocktranslate %}</button></p>
+  </form>
+  {% endif %}
+
+  {% if list.table is not None %}
+  <form method="post" action="{{ place.find }}" id="find-form" class="find__form" data-most="{{ most }}">
+    {% csrf_token %}
+    <input type="hidden" name="state" value="{{ state }}">
+    <div class="find-box find-search" role="search" aria-label="{% translate 'Find stations' %}">
+      <div class="field find-search__text"><label class="field__label" for="find-q">{% translate "Place, station or coordinates" %}</label><input type="search" id="find-q" name="q" value="{{ query.q }}" maxlength="100" placeholder="{% translate 'Coffs Harbour, ASN00059040 or −30.30, 153.11' %}" autocomplete="off"></div>
+      <div class="field"><label class="field__label" for="find-within">{% translate "Within" context "distance" %}</label><select id="find-within" name="within">{% for w in within %}<option value="{{ w.km }}"{% if w.km == query.within %} selected{% endif %}>{{ w.text }}</option>{% endfor %}</select></div>
+      <div class="field"><label class="field__label" for="find-country">{% translate "Country" %}</label><select id="find-country" name="country"><option value="">{% translate "Any" context "country" %}</option>{% for code, name in countries.items %}<option value="{{ code }}"{% if code == query.country %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></div>
+      <fieldset class="field find-search__must"><legend>{% translate "Must have" %}</legend><span class="find-search__checks">{% for v in variables %}<label><input type="checkbox" name="must" value="{{ v.key }}"{% if v.on %} checked{% endif %}>{{ v.code }}</label>{% endfor %}</span></fieldset>
+      <div class="field"><label class="field__label" for="find-years">{% translate "For at least" %}</label><span class="find-search__years"><input type="text" id="find-years" name="years" value="{{ query.years }}" inputmode="numeric" maxlength="3" aria-describedby="find-years-unit"><span id="find-years-unit">{% translate "years" %}</span></span></div>
+      <button type="submit" class="button button--secondary" data-find-search>{% translate "Search" %}</button>
+      {% if page.target.others %}<p class="find-search__others">{% blocktranslate with name=page.target.centre.name %}Other places called {{ name }}:{% endblocktranslate %} {% for o in page.target.others %}<button type="submit" name="set" value="q={{ o.full_name|urlencode }}" class="link-button">{{ o.full_name }}</button>{% if not forloop.last %} {{ "·" }} {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+
+    {% if not page %}
+    <section class="find-box" id="map" aria-labelledby="find-world-title">
+      <h2 class="find-box__title" id="find-world-title">{% translate "Where the long records are" %} <span class="find-note">{{ "·" }} {% blocktranslate count counter=world.count with n=world.count|count what=filter_text trimmed %}{{ n }} station has {{ what }}{% plural %}{{ n }} stations have {{ what }}{% endblocktranslate %}</span></h2>
+      {% localize off %}<svg class="find-map" viewBox="0 0 1000 400" role="img" aria-label="{% if query.is_default_filter %}{% translate 'World map of these stations. Most are in North America, Europe, Russia, China and Australia; few are in Africa, South America and southern Asia.' %}{% else %}{% translate 'World map of these stations.' %}{% endif %}" data-find-map data-west="-180" data-north="84" data-per-x="0.36" data-per-y="0.36"><path class="find-map__square" d="{{ world.squares }}"/><path class="find-map__coast" d="{{ world.coast }}"/></svg>{% endlocalize %}
+      <p class="find-box__foot"><span data-find-click hidden>{% translate "Click the map to search near that point, or use the form." %}</span> {% translate "A grey square has at least one of these stations." %}</p>
+    </section>
+    {% else %}
+    <div class="find__layout">
+      <div class="find__main">
+        {% if page.nothing %}
+        <section class="find-box find-none" aria-labelledby="find-none-title">
+          <h2 id="find-none-title">{{ page.nothing.title }}</h2>
+          <p>{{ page.nothing.text }}</p>
+          {% if page.also %}<p class="find-also">{% translate "There are:" %} {% include "stations/_find_also.html" %}</p>{% endif %}
+          <div class="find-buttons"><a href="{{ place.back }}" class="button button--secondary">{% translate "Add a file instead" %}</a>{% if page.nothing.wider %}<button type="submit" name="set" value="within={{ page.nothing.wider }}" class="button button--secondary">{% blocktranslate with km=page.nothing.wider %}Search within {{ km }} km{% endblocktranslate %}</button>{% endif %}</div>
+        </section>
+        {% endif %}
+        {% if page.rows %}{% include "stations/_find_table.html" %}{% endif %}
+        {% if opened %}
+        <section class="find-box find-record" id="record" aria-labelledby="record-title" tabindex="-1">{% include "stations/_find_record.html" %}</section>
+        {% endif %}
+      </div>
+      {% if page.map %}{% include "stations/_find_map.html" with map=page.map %}{% endif %}
+    </div>
+    {% endif %}
+
+    {% if page.rows or chosen %}
+    {% if elsewhere %}
+    <fieldset class="find-elsewhere"><legend>{% if page %}{% translate "Also chosen, not on this page of the list:" %}{% else %}{% translate "Chosen:" %}{% endif %}</legend>{% for c in elsewhere %}<label><input type="checkbox" name="choose" value="{{ c.id }}" checked data-name="{{ c.name }}">{{ c.name }} <span class="code">{{ c.id }}</span></label>{% endfor %}</fieldset>
+    {% endif %}
+    <div class="add-stations__foot">
+      <p class="add-stations__summary" aria-live="polite" data-find-line{% for kind, text in foot.lines.items %} data-{{ kind }}="{{ text }}"{% endfor %}>{{ foot.line }}</p>
+      <div class="add-stations__buttons">
+        <a href="{{ place.back }}" class="button button--secondary">{% translate "Cancel" %}</a>
+        <button type="submit" name="intent" value="get" formaction="{{ place.get }}" class="button" data-find-get{% for kind, text in foot.buttons.items %} data-{{ kind }}="{{ text }}"{% endfor %}>{{ foot.button }}</button>
+      </div>
+    </div>
+    {% endif %}
+  </form>
+  {% endif %}
+
+  <p class="find-source">{% if list.table is not None %}{% blocktranslate with day=list.downloaded|date:"j F Y" %}Source: GHCN-Daily, NOAA. List of {{ day }}.{% endblocktranslate %}{% else %}{% translate "Source: GHCN-Daily, NOAA." %}{% endif %} {% translate "NOAA's data are free to use. Records that other countries gave to NOAA may be for research, education and other non-commercial use only." %} <a href="{{ guide }}#stations-from-noaa">{% translate "How to cite it" %}</a>{{ "." }} {% blocktranslate trimmed %}Places: <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.{% endblocktranslate %}</p>
+</div>
+{% endblock %}

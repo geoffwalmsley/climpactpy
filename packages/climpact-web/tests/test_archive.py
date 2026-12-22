@@ -3,11 +3,9 @@ the functions that the pages use. NOAA is a server on this computer; no test use
 
 import datetime as dt
 import errno
-import http.server
 import json
 import os
 import shutil
-import threading
 import time
 from pathlib import Path
 
@@ -15,6 +13,7 @@ import pytest
 from django.contrib.sessions.backends.db import SessionStore
 from django.test import Client
 from django.utils import timezone
+from noaa_server import IDS, OXFORD, forget, keep_list, record, run_next, serve
 
 from climpact.sources import ghcn
 from climpact_web.archive import cache, runners, service
@@ -25,73 +24,11 @@ from climpact_web.jobs.retention import purge_expired
 from climpact_web.jobs.views import OWNER_KEY
 from climpact_web.jobs.worker import JobWorker, claim, run_job
 
-IDS = [f"UKE000000{n:02d}" for n in range(12)]
-OXFORD = "UK000056225"
-OXFORD_CSV = Path(__file__).parents[2] / "climpact" / "tests" / "data" / "ghcn_oxford.csv"
-
-
-def record(station_id: str) -> str:
-    """Ten days of January 1990 without the third day's rain."""
-    rows = [
-        f'"{station_id}","1990-01-{day:02d}","51.7","-1.2","63.0","TOWN {station_id[-2:]}, UK",'
-        f'"{"" if day == 3 else 12}",",,E","{100 + day}",",,E","{50 - day}",",,E"'
-        for day in range(1, 11)
-    ]
-    header = "STATION,DATE,LATITUDE,LONGITUDE,ELEVATION,NAME"
-    for element in ("PRCP", "TMAX", "TMIN"):
-        header += f",{element},{element}_ATTRIBUTES"
-    return "\n".join([header, *rows]) + "\n"
-
-
-def lists() -> dict[str, str]:
-    names = {i: f"TOWN {i[-2:]}" for i in IDS} | {OXFORD: "OXFORD"}
-    stations = "".join(
-        f"{i:11s} {51.7:8.4f} {-1.2:9.4f} {63.0:6.1f}    {name:30s}\n" for i, name in names.items()
-    )
-    inventory = "".join(
-        f"{i:11s} {51.7:8.4f} {-1.2:9.4f} {element} 1950 2020\n"
-        for i in names
-        for element in ("PRCP", "TMAX", "TMIN")
-    )
-    return {
-        "ghcnd-stations.txt": stations,
-        "ghcnd-inventory.txt": inventory,
-        "ghcnd-countries.txt": "UK United Kingdom\n",
-    }
-
 
 @pytest.fixture
 def noaa(monkeypatch):
-    """The archive's server: ``files``, the names ``asked`` for, and ``down`` (answers 503)."""
-
-    class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self):
-            name = self.path.rpartition("/")[2]
-            server.asked.append(name)
-            server.open.wait(10)
-            if server.down or name not in server.files:
-                return self.send_error(503 if server.down else 404)
-            body = server.files[name].encode()
-            self.send_response(200)
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-
-        def log_message(self, *args):
-            pass
-
-    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        server.files = lists() | {f"{i}.csv": record(i) for i in IDS}
-        server.files[f"{OXFORD}.csv"] = OXFORD_CSV.read_text()
-        server.asked, server.down, server.open = [], False, threading.Event()
-        server.open.set()
-        threading.Thread(target=server.serve_forever, daemon=True).start()
-        address = f"http://127.0.0.1:{server.server_port}"
-        monkeypatch.setattr(ghcn, "LIST_URL", address + "/{name}")
-        monkeypatch.setattr(ghcn, "RECORD_URL", address + "/{id}.csv")
+    with serve(monkeypatch) as server:
         yield server
-        server.open.set()
-        server.shutdown()
 
 
 @pytest.fixture(autouse=True)
@@ -99,8 +36,7 @@ def fresh(settings, tmp_path, monkeypatch):
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.RUNS_DIR = tmp_path / "media" / "runs"
     settings.JOB_PROGRESS_INTERVAL = 0
-    monkeypatch.setattr(runners, "_paused_until", float("-inf"))
-    monkeypatch.setattr(service, "_loaded", None)
+    forget(monkeypatch)
 
 
 @pytest.fixture
@@ -125,14 +61,6 @@ def visitor(rf):
         return request
 
     return make
-
-
-def run_next() -> Job:
-    return run_job(claim("w", downloads=True))
-
-
-def keep_list() -> None:
-    ghcn.get_station_list(how=ghcn.Download(folder=cache.folder()))
 
 
 def age(path: Path, days: float) -> None:

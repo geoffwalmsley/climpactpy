@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 18:57+0000\n"
+"POT-Creation-Date: 2026-12-22 19:47+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -50,22 +50,22 @@ msgstr ""
 msgid "NOAA's file for station %(station)s can't be read."
 msgstr ""
 
-#: archive/service.py:102
+#: archive/service.py:106
 msgid "NOAA's list of stations"
 msgstr ""
 
-#: archive/service.py:130
+#: archive/service.py:154
 msgid "Choose at least one station."
 msgstr ""
 
-#: archive/service.py:134
+#: archive/service.py:158
 #, python-format
 msgid "Choose at most %(count)d station at a time."
 msgid_plural "Choose at most %(count)d stations at a time."
 msgstr[0] ""
 msgstr[1] ""
 
-#: archive/service.py:171
+#: archive/service.py:187
 #, python-format
 msgid "Station data from NOAA: %(stations)s"
 msgstr ""
@@ -228,11 +228,11 @@ msgstr ""
 msgid "It is %(value)s."
 msgstr ""
 
-#: batch/fill.py:295
+#: batch/fill.py:296
 msgid "The station file was not found."
 msgstr ""
 
-#: batch/fill.py:363
+#: batch/fill.py:364
 msgid "The run was cancelled."
 msgstr ""
 
@@ -315,7 +315,7 @@ msgstr ""
 
 #: charts/data.py:86 core/views.py:376 gridded/setup_page.py:37
 #: stations/qc_review.py:75 stations/station_file.py:85
-#: stations/workspace.py:845
+#: stations/templates/stations/_find_table.html:35 stations/workspace.py:860
 msgid "TX"
 msgstr ""
 
@@ -326,7 +326,8 @@ msgstr ""
 
 #: charts/data.py:93 core/templates/core/patterns.html:300 core/views.py:377
 #: gridded/setup_page.py:38 stations/qc_review.py:75
-#: stations/station_file.py:85 stations/workspace.py:845
+#: stations/station_file.py:85 stations/templates/stations/_find_table.html:35
+#: stations/workspace.py:860
 msgid "TN"
 msgstr ""
 
@@ -340,7 +341,7 @@ msgstr ""
 #: charts/data.py:100 core/templates/core/patterns.html:299
 #: core/templates/core/patterns.html:305 core/views.py:375
 #: stations/qc_review.py:75 stations/station_file.py:85
-#: stations/workspace.py:845
+#: stations/templates/stations/_find_table.html:35 stations/workspace.py:860
 msgid "PR"
 msgstr ""
 
@@ -1008,10 +1009,12 @@ msgid "Chart controls"
 msgstr ""
 
 #: core/templates/components/chart_toolbar.html:7
+#: stations/templates/stations/_find_map.html:17
 msgid "Zoom in"
 msgstr ""
 
 #: core/templates/components/chart_toolbar.html:8
+#: stations/templates/stations/_find_map.html:18
 msgid "Zoom out"
 msgstr ""
 
@@ -1040,6 +1043,7 @@ msgstr ""
 #: gridded/templates/gridded/_breadcrumb.html:5
 #: help/templates/help/_crumbs.html:4 help/templates/help/frame.html:23
 #: stations/templates/stations/add.html:19
+#: stations/templates/stations/find.html:16
 #: stations/templates/stations/import.html:14
 #: stations/templates/stations/workspace_breaks.html:18
 #: stations/templates/stations/workspace_open.html:13
@@ -1087,8 +1091,11 @@ msgstr ""
 #: stations/templates/stations/_input_form.html:46
 #: stations/templates/stations/_results_progress.html:36
 #: stations/templates/stations/_sector_progress.html:34
-#: stations/templates/stations/add.html:102
+#: stations/templates/stations/add.html:106
+#: stations/templates/stations/add.html:111
 #: stations/templates/stations/copy.html:21
+#: stations/templates/stations/find.html:42
+#: stations/templates/stations/find.html:104
 #: stations/templates/stations/workspace_breaks.html:82
 #: stations/templates/stations/workspace_delete.html:17
 #: stations/templates/stations/workspace_open.html:23
@@ -1242,7 +1249,7 @@ msgid_plural "(%(counter)s stations, updated %(updated)s)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/templates/core/home.html:26 stations/templates/stations/add.html:180
+#: core/templates/core/home.html:26 stations/templates/stations/add.html:191
 msgid "All workspaces"
 msgstr ""
 
@@ -1593,7 +1600,7 @@ msgid "Language"
 msgstr ""
 
 #: core/templates/core/language_switcher.html:11 stations/qc_review.py:684
-#: stations/qc_review.py:1704 stations/templates/stations/add.html:73
+#: stations/qc_review.py:1704 stations/templates/stations/add.html:76
 msgid "Change"
 msgstr ""
 
@@ -2093,7 +2100,7 @@ msgstr ""
 #: stations/templates/stations/_breaks_detail.html:92
 #: stations/templates/stations/_qc_box_plot.html:14
 #: stations/templates/stations/_qc_values.html:19
-#: stations/templates/stations/add.html:70 stations/views_indices.py:719
+#: stations/templates/stations/add.html:73 stations/views_indices.py:719
 msgid "Values"
 msgstr ""
 
@@ -2381,7 +2388,7 @@ msgid ""
 msgstr ""
 
 #: core/templates/core/patterns.html:413 core/views.py:759
-#: stations/templates/stations/results.html:39 stations/workspace.py:1071
+#: stations/templates/stations/results.html:39 stations/workspace.py:1086
 msgid "Recalculating"
 msgstr ""
 
@@ -2547,7 +2554,7 @@ msgid "22 of 80 indices changed significantly since 1936."
 msgstr ""
 
 #: core/templates/core/patterns.html:513 jobs/stages.py:16
-#: stations/workspace.py:1071
+#: stations/workspace.py:1086
 msgid "Calculating the indices"
 msgstr ""
 
@@ -2726,7 +2733,9 @@ msgid ""
 msgstr ""
 
 #: core/templatetags/ui.py:129 jobs/templates/jobs/_progress.html:75
+#: stations/templates/stations/_find_record.html:40
 #: stations/templates/stations/_results_progress.html:61
+#: stations/templates/stations/find.html:49
 msgid "Try again"
 msgstr ""
 
@@ -2849,7 +2858,7 @@ msgstr ""
 
 #: core/views.py:174 core/views.py:748 core/views.py:749 core/views.py:750
 #: core/views.py:751 stations/templates/stations/_inputs_bar.html:13
-#: stations/views_workspace.py:446 stations/workspace.py:1058
+#: stations/views_workspace.py:446 stations/workspace.py:1073
 msgid "Edit"
 msgstr ""
 
@@ -2861,24 +2870,24 @@ msgstr ""
 #: help/templates/help/index_reference.html:39
 #: stations/templates/stations/_unit.html:18
 #: stations/templates/stations/_workspaces_table.html:17 stations/views.py:832
-#: stations/views_add.py:107 stations/workspace.py:863
+#: stations/views_add.py:107 stations/workspace.py:878
 msgid "Base period"
 msgstr ""
 
 #: core/views.py:178 core/views.py:750 stations/views.py:836
-#: stations/views_add.py:111 stations/workspace.py:864
+#: stations/views_add.py:111 stations/workspace.py:879
 msgid "Quality thresholds"
 msgstr ""
 
-#: core/views.py:178 core/views.py:179 stations/add_stations.py:310
-#: stations/add_stations.py:318 stations/views_add.py:111
-#: stations/workspace.py:995
+#: core/views.py:178 core/views.py:179 stations/add_stations.py:314
+#: stations/add_stations.py:322 stations/views_add.py:111
+#: stations/workspace.py:1010
 msgid "Defaults"
 msgstr ""
 
 #: core/views.py:179 core/views.py:751 core/views.py:776 help/topics.py:74
 #: stations/templates/stations/_add_table.html:20 stations/views.py:842
-#: stations/views_add.py:112 stations/workspace.py:865
+#: stations/views_add.py:112 stations/workspace.py:880
 msgid "Index settings"
 msgstr ""
 
@@ -3083,12 +3092,12 @@ msgid "Station 1 of 6"
 msgstr ""
 
 #: core/views.py:395 gridded/runs.py:425 stations/views_workspace.py:87
-#: stations/workspace.py:777
+#: stations/workspace.py:780
 #, python-format
 msgid "base %(start)s–%(end)s"
 msgstr ""
 
-#: core/views.py:396 stations/views_add.py:112 stations/workspace.py:789
+#: core/views.py:396 stations/views_add.py:112 stations/workspace.py:792
 #: stations/workspace_files.py:244
 msgid "ET-SCI defaults"
 msgstr ""
@@ -3137,11 +3146,12 @@ msgstr ""
 #: stations/imports_page.py:104 stations/imports_page.py:1073
 #: stations/imports_page.py:1726
 #: stations/templates/stations/_breaks_history.html:30
+#: stations/templates/stations/_find_table.html:14
 #: stations/templates/stations/_import_body.html:105
 #: stations/templates/stations/_overview.html:42
 #: stations/templates/stations/_trends.html:66
 #: stations/templates/stations/workspace_files.html:65 stations/views.py:825
-#: stations/workspace.py:862
+#: stations/workspace.py:877
 msgid "Station"
 msgstr ""
 
@@ -3264,7 +3274,7 @@ msgstr ""
 #: stations/templates/stations/downloads.html:74
 #: stations/templates/stations/downloads.html:92
 #: stations/templates/stations/downloads.html:117
-#: stations/templates/stations/downloads.html:158 stations/workspace.py:861
+#: stations/templates/stations/downloads.html:158 stations/workspace.py:876
 msgid "File"
 msgstr ""
 
@@ -3273,7 +3283,7 @@ msgid "29,220 days · 3 variables"
 msgstr ""
 
 #: core/views.py:747 stations/templates/stations/_breaks_history.html:22
-#: stations/templates/stations/_file_card.html:14 stations/workspace.py:1058
+#: stations/templates/stations/_file_card.html:14 stations/workspace.py:1073
 msgid "Replace"
 msgstr ""
 
@@ -4209,7 +4219,7 @@ msgid "calculating"
 msgstr ""
 
 #: gridded/runs.py:435 gridded/setup_page.py:623 gridded/setup_page.py:864
-#: gridded/stages.py:746 stations/workspace_files.py:663
+#: gridded/stages.py:746 stations/workspace_files.py:676
 #, python-format
 msgid "%(count)s file"
 msgid_plural "%(count)s files"
@@ -4551,7 +4561,7 @@ msgid "Wrote"
 msgstr ""
 
 #: gridded/setup_page.py:876 help/reference.py:429
-#: stations/templates/stations/add.html:171
+#: stations/templates/stations/add.html:182
 msgid "Settings"
 msgstr ""
 
@@ -4701,7 +4711,8 @@ msgstr ""
 
 #: gridded/stages.py:261 gridded/stages.py:270
 #: jobs/templates/jobs/_progress.html:15 jobs/templates/jobs/_progress.html:17
-#: stations/qc_review.py:819 stations/qc_review.py:824
+#: stations/find_page.py:695 stations/qc_review.py:819
+#: stations/qc_review.py:824
 #: stations/templates/stations/_qc_distributions.html:42
 #: stations/templates/stations/_qc_progress.html:16
 #: stations/templates/stations/_qc_progress.html:18
@@ -5023,7 +5034,7 @@ msgstr ""
 #: gridded/stages.py:726 gridded/templates/gridded/setup.html:36
 #: gridded/views.py:819 help/sections.py:262 help/sections.py:323
 #: stations/templates/stations/_settings_fields.html:56
-#: stations/templates/stations/add.html:70 stations/views_workspace.py:114
+#: stations/templates/stations/add.html:73 stations/views_workspace.py:114
 #: stations/workspace.py:498
 msgid "Files"
 msgstr ""
@@ -5303,7 +5314,7 @@ msgstr ""
 #: gridded/templates/gridded/_listing.html:44
 #: help/templates/help/index_reference.html:39
 #: stations/templates/stations/_workspaces_table.html:14
-#: stations/templates/stations/add.html:184
+#: stations/templates/stations/add.html:195
 msgid "Name"
 msgstr ""
 
@@ -5317,6 +5328,7 @@ msgid "%(name)s/"
 msgstr ""
 
 #: gridded/templates/gridded/_listing.html:62
+#: stations/templates/stations/_find_table.html:13
 msgid "Choose"
 msgstr ""
 
@@ -5341,6 +5353,7 @@ msgstr ""
 #: gridded/templates/gridded/_map.html:21
 #: help/templates/help/index_reference.html:23
 #: stations/templates/stations/_indices.html:25
+#: stations/templates/stations/add.html:172
 msgid "Find"
 msgstr ""
 
@@ -6138,7 +6151,7 @@ msgstr ""
 msgid "The run is now called %(name)s."
 msgstr ""
 
-#: gridded/views.py:818
+#: gridded/views.py:818 stations/templates/stations/_find_map.html:5
 msgid "Map"
 msgstr ""
 
@@ -6195,7 +6208,7 @@ msgid "Command line"
 msgstr ""
 
 #: help/contents.py:63 help/views.py:306 help/views.py:329
-#: stations/templates/stations/add.html:168
+#: stations/templates/stations/add.html:179
 msgid "File formats"
 msgstr ""
 
@@ -7849,6 +7862,7 @@ msgid "For example: base period, outliers, TX90p"
 msgstr ""
 
 #: help/templates/help/_search_form.html:14
+#: stations/templates/stations/find.html:67
 msgid "Search"
 msgstr ""
 
@@ -7883,6 +7897,7 @@ msgid "No thanks"
 msgstr ""
 
 #: help/templates/help/_tour.html:15 help/templates/help/guide.html:34
+#: stations/templates/stations/_find_table.html:39
 msgid "Next"
 msgstr ""
 
@@ -7908,6 +7923,7 @@ msgid "Other guides"
 msgstr ""
 
 #: help/templates/help/guide.html:33
+#: stations/templates/stations/_find_table.html:39
 msgid "Previous"
 msgstr ""
 
@@ -9141,140 +9157,140 @@ msgstr ""
 msgid "English"
 msgstr ""
 
-#: stations/add_stations.py:166
+#: stations/add_stations.py:170
 #, python-format
 msgid "%(count)d metadata files were added (%(names)s); the last one is used."
 msgstr ""
 
-#: stations/add_stations.py:266
+#: stations/add_stations.py:270
 #, python-format
 msgid "%(count)d station read"
 msgid_plural "%(count)d stations read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:271
+#: stations/add_stations.py:275
 #, python-format
 msgid "%(read)s, %(waiting)s"
 msgstr ""
 
-#: stations/add_stations.py:273
+#: stations/add_stations.py:277
 #, python-format
 msgid "%(count)d file waiting"
 msgid_plural "%(count)d files waiting"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:282
+#: stations/add_stations.py:286
 #, python-format
 msgid "%(count)d file is left out until its columns are set."
 msgid_plural "%(count)d files are left out until their columns are set."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:320
+#: stations/add_stations.py:324
 #, python-format
 msgid "Custom (%(values)s)"
 msgstr ""
 
-#: stations/add_stations.py:321
+#: stations/add_stations.py:325
 #, python-format
 msgid "Custom (%(count)d value)"
 msgid_plural "Custom (%(count)d values)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:337
+#: stations/add_stations.py:341
 #, python-format
 msgid "Read · %(count)d repeated date; checks will list it"
 msgid_plural "Read · %(count)d repeated dates; checks will list them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:342
+#: stations/add_stations.py:346
 msgid "Read · under a year in the base period"
 msgstr ""
 
-#: stations/add_stations.py:347
+#: stations/add_stations.py:351
 #, python-format
 msgid "Read · %(variables)s only · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:353
+#: stations/add_stations.py:357
 #, python-format
 msgid "Read · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:360
+#: stations/add_stations.py:364
 #, python-format
 msgid "%(count)d thing to check"
 msgid_plural "%(count)d things to check"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:394
+#: stations/add_stations.py:398
 msgid "Columns needed"
 msgstr ""
 
-#: stations/add_stations.py:445
+#: stations/add_stations.py:453
 #, python-format
 msgid "Not read: %(problem)s"
 msgstr ""
 
-#: stations/add_stations.py:450
+#: stations/add_stations.py:458
 #, python-format
 msgid "(and %(count)d more)"
 msgid_plural "(and %(count)d more)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:509
+#: stations/add_stations.py:517
 #, python-format
 msgid "Not added: the metadata names this file, but %(similar)s came"
 msgstr ""
 
-#: stations/add_stations.py:513
+#: stations/add_stations.py:521
 msgid "Not added: the metadata names this file, and it did not come"
 msgstr ""
 
-#: stations/add_stations.py:534
+#: stations/add_stations.py:542
 msgid "Station name needed"
 msgstr ""
 
-#: stations/add_stations.py:536
+#: stations/add_stations.py:544
 msgid "Latitude and longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:538
+#: stations/add_stations.py:546
 msgid "Latitude needed"
 msgstr ""
 
-#: stations/add_stations.py:540
+#: stations/add_stations.py:548
 msgid "Longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:562
+#: stations/add_stations.py:570
 msgid "Another file has this station name."
 msgstr ""
 
-#: stations/add_stations.py:563
+#: stations/add_stations.py:571
 msgid "Two files have this station name"
 msgstr ""
 
-#: stations/add_stations.py:576
+#: stations/add_stations.py:584
 #, python-format
 msgid "%(count)d station is ready to add."
 msgid_plural "%(count)d stations are ready to add."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:585 stations/imports_page.py:31
+#: stations/add_stations.py:593 stations/imports_page.py:31
 #: stations/qc_review.py:1529
 #, python-format
 msgid "%(first)s and %(last)s"
 msgstr ""
 
-#: stations/add_stations.py:589
+#: stations/add_stations.py:597
 #, python-format
 msgid ""
 "%(count)d problem to fix before these stations can be added: %(list)s. The "
@@ -9285,7 +9301,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:596
+#: stations/add_stations.py:604
 #, python-format
 msgid "%(count)d problem to fix before these stations can be added: %(list)s."
 msgid_plural ""
@@ -9293,87 +9309,111 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:604
+#: stations/add_stations.py:612
 #, python-format
 msgid "an unreadable file"
 msgid_plural "%(count)d unreadable files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:605
+#: stations/add_stations.py:613
 #, python-format
 msgid "a missing file"
 msgid_plural "%(count)d missing files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:606
+#: stations/add_stations.py:614
 #, python-format
 msgid "a missing latitude"
 msgid_plural "%(count)d missing latitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:607
+#: stations/add_stations.py:615
 #, python-format
 msgid "a missing longitude"
 msgid_plural "%(count)d missing longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:609
+#: stations/add_stations.py:617
 #, python-format
 msgid "a missing latitude and longitude"
 msgid_plural "%(count)d missing latitudes and longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:611
+#: stations/add_stations.py:619
 #, python-format
 msgid "a coordinate out of range"
 msgid_plural "%(count)d coordinates out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:612
+#: stations/add_stations.py:620
 #, python-format
 msgid "a missing station name"
 msgid_plural "%(count)d missing station names"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:614
+#: stations/add_stations.py:622
 #, python-format
 msgid "a station name given twice"
 msgid_plural "%(count)d station names given twice"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:617
+#: stations/add_stations.py:625
 #, python-format
 msgid "a metadata value out of range"
 msgid_plural "%(count)d metadata values out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:620
+#: stations/add_stations.py:628
 #, python-format
 msgid "a file outside the base period"
 msgid_plural "%(count)d files outside the base period"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:623
+#: stations/add_stations.py:631
 #, python-format
 msgid "a problem"
 msgid_plural "%(count)d problems"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:628
+#: stations/add_stations.py:636
 #, python-format
 msgid "Add %(count)d station and check it"
 msgid_plural "Add %(count)d stations and check them"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/archive_files.py:51
+#, python-format
+msgid "Getting %(count)d record from NOAA"
+msgid_plural "Getting %(count)d records from NOAA"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/archive_files.py:76
+msgid "The records from NOAA are no longer here. Get them again."
+msgstr ""
+
+#: stations/archive_files.py:95
+#, python-format
+msgid ""
+"NOAA's server could not be reached: this is the record as it was on %(day)s."
+msgstr ""
+
+#: stations/archive_files.py:171
+#, python-format
+msgid "%(count)d station is from GHCN-Daily, NOAA, fetched %(day)s."
+msgid_plural "%(count)d stations are from GHCN-Daily, NOAA, fetched %(day)s."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -9920,35 +9960,36 @@ msgstr ""
 msgid "%(name)s: quality checks"
 msgstr ""
 
-#: stations/copy_station.py:56 stations/views_workspace.py:86
+#: stations/copy_station.py:57 stations/find_page.py:334
+#: stations/views_workspace.py:86
 #, python-format
 msgid "%(count)s station"
 msgid_plural "%(count)s stations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/copy_station.py:57
+#: stations/copy_station.py:58
 #, python-format
 msgid "base %(period)s"
 msgstr ""
 
-#: stations/copy_station.py:59
+#: stations/copy_station.py:60
 msgid "has a station of this name"
 msgstr ""
 
-#: stations/copy_station.py:67
+#: stations/copy_station.py:68
 msgid "Copy to"
 msgstr ""
 
-#: stations/copy_station.py:69
+#: stations/copy_station.py:70
 msgid "Choose a workspace."
 msgstr ""
 
-#: stations/copy_station.py:78
+#: stations/copy_station.py:79
 msgid "A new workspace, with this workspace's settings"
 msgstr ""
 
-#: stations/copy_station.py:92
+#: stations/copy_station.py:93
 #, python-format
 msgid ""
 "%(workspace)s already has a station called %(name)s. Choose another "
@@ -10013,6 +10054,277 @@ msgstr ""
 
 #: stations/downloads.py:239
 msgid "Sector comparison (zip)"
+msgstr ""
+
+#: stations/find_page.py:316
+#, python-format
+msgid "%(variables)s for %(count)d year or more"
+msgid_plural "%(variables)s for %(count)d years or more"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:323
+#, python-format
+msgid "%(km)s km"
+msgstr ""
+
+#: stations/find_page.py:331
+#, python-format
+msgid "%(count)s station with rain only"
+msgid_plural "%(count)s stations with rain only"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:337
+#, python-format
+msgid "within %(km)s of %(place)s, nearest first"
+msgstr ""
+
+#: stations/find_page.py:342
+msgid "with this id"
+msgstr ""
+
+#: stations/find_page.py:344
+#, python-format
+msgid "in %(country)s, the longest records first"
+msgstr ""
+
+#: stations/find_page.py:346
+#, python-format
+msgid "with %(words)s in the name, the longest records first"
+msgstr ""
+
+#: stations/find_page.py:364
+msgid ""
+"The national weather service may have them: ask for daily values, and add "
+"the file it sends as it is."
+msgstr ""
+
+#: stations/find_page.py:369
+#, python-format
+msgid "No place or station is called %(text)s"
+msgstr ""
+
+#: stations/find_page.py:371
+msgid ""
+"Climpact knows towns with more than 5,000 people. Try a larger town nearby, "
+"part of a station's name, or coordinates."
+msgstr ""
+
+#: stations/find_page.py:376
+#, python-format
+msgid "No station within %(km)s of %(place)s fits"
+msgstr ""
+
+#: stations/find_page.py:381
+#, python-format
+msgid "GHCN-Daily has none there with %(asked)s."
+msgstr ""
+
+#: stations/find_page.py:384
+#, python-format
+msgid ""
+"GHCN-Daily has none there with %(asked)s, nor with shorter records or rain "
+"only."
+msgstr ""
+
+#: stations/find_page.py:387
+#, python-format
+msgid "GHCN-Daily has none there with %(asked)s, nor with shorter records."
+msgstr ""
+
+#: stations/find_page.py:393
+#, python-format
+msgid "Few records from %(country)s are public."
+msgstr ""
+
+#: stations/find_page.py:397
+#, python-format
+msgid "No station in %(country)s fits"
+msgstr ""
+
+#: stations/find_page.py:398
+#, python-format
+msgid "No station with %(country)s in its name fits"
+msgstr ""
+
+#: stations/find_page.py:399
+#, python-format
+msgid "GHCN-Daily has none with %(asked)s."
+msgstr ""
+
+#: stations/find_page.py:454
+#, python-format
+msgid "%(variable)s %(first)d to %(last)d"
+msgstr ""
+
+#: stations/find_page.py:458
+#, python-format
+msgid "no %(variable)s"
+msgstr ""
+
+#: stations/find_page.py:505
+#, python-format
+msgid "%(count)d with %(asked)s"
+msgid_plural "%(count)d with %(asked)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:512
+#, python-format
+msgid "%(count)s with a shorter record"
+msgid_plural "%(count)s with shorter records"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:518
+#, python-format
+msgid "%(count)s with rain only"
+msgstr ""
+
+#: stations/find_page.py:560
+#, python-format
+msgid "Circle: %(km)s."
+msgstr ""
+
+#: stations/find_page.py:566
+msgid "Dots: the stations in the list, blue when chosen."
+msgstr ""
+
+#: stations/find_page.py:568
+msgid "Smaller dots: those on its other pages."
+msgstr ""
+
+#: stations/find_page.py:570
+msgid "Small rings: rain only."
+msgstr ""
+
+#: stations/find_page.py:574
+#, python-format
+msgid ""
+"Map around %(place)s with the %(count)d station listed, at most %(km)s away."
+msgid_plural ""
+"Map around %(place)s with the %(count)d stations listed, at most %(km)s away."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:579
+#, python-format
+msgid "Map around %(place)s. It has no station that fits."
+msgstr ""
+
+#: stations/find_page.py:582
+#, python-format
+msgid "Map of the %(count)d station listed."
+msgid_plural "Map of the %(count)d stations listed."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:607
+msgid "The nearest that fit"
+msgstr ""
+
+#: stations/find_page.py:608
+msgid "their climate may differ: distance, height and the coast matter"
+msgstr ""
+
+#: stations/find_page.py:626
+msgid "All three"
+msgstr ""
+
+#: stations/find_page.py:626
+#, python-format
+msgid "Years of %(v)s"
+msgstr ""
+
+#: stations/find_page.py:699
+#, python-format
+msgid "%(n)d of %(total)d"
+msgstr ""
+
+#: stations/find_page.py:705
+#, python-format
+msgid ""
+"Covers the base period: at least %(n)d of its %(total)d years are nearly "
+"complete for %(variables)s."
+msgstr ""
+
+#: stations/find_page.py:710
+#, python-format
+msgid ""
+"Covers part of the base period: %(years)s of its %(total)d years are nearly "
+"complete."
+msgstr ""
+
+#: stations/find_page.py:717
+#, python-format
+msgid ""
+"Does not cover the base period: no year of %(start)d–%(end)d is nearly "
+"complete."
+msgstr ""
+
+#: stations/find_page.py:720
+#, python-format
+msgid "It has no %(variables)s."
+msgstr ""
+
+#: stations/find_page.py:722
+msgid "No value failed NOAA's own checks."
+msgstr ""
+
+#: stations/find_page.py:725
+#, python-format
+msgid "%(count)s value failed NOAA's own checks and will be read as missing."
+msgid_plural ""
+"%(count)s values failed NOAA's own checks and will be read as missing."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/find_page.py:732
+#, python-format
+msgid "%(m)s m"
+msgstr ""
+
+#: stations/find_page.py:740
+#, python-format
+msgid "The years of %(variables)s, %(first)d to %(last)d. %(verdict)s"
+msgstr ""
+
+#: stations/find_page.py:786
+#, python-format
+msgid "Tick the stations you want, up to %(most)d at a time."
+msgstr ""
+
+#: stations/find_page.py:788
+#, python-brace-format
+msgid ""
+"1 station chosen: {names}. Next: the table of your stations. Nothing is "
+"added yet."
+msgstr ""
+
+#: stations/find_page.py:791
+#, python-brace-format
+msgid ""
+"{n} stations chosen: {names}. Next: the table of your stations. Nothing is "
+"added yet."
+msgstr ""
+
+#: stations/find_page.py:793
+#, python-format, python-brace-format
+msgid "{n} stations chosen, and at most %(most)d can be fetched at a time."
+msgstr ""
+
+#: stations/find_page.py:797
+msgid "Get the records"
+msgstr ""
+
+#: stations/find_page.py:798
+msgid "Get 1 record"
+msgstr ""
+
+#: stations/find_page.py:799 stations/find_page.py:800
+#, python-brace-format
+msgid "Get {n} records"
 msgstr ""
 
 #: stations/forms.py:37
@@ -11001,7 +11313,7 @@ msgstr ""
 #: stations/templates/stations/_overlay_chart.html:24
 #: stations/templates/stations/_overview.html:35
 #: stations/templates/stations/_workspaces_table.html:15
-#: stations/templates/stations/add.html:184
+#: stations/templates/stations/add.html:195
 msgid "Stations"
 msgstr ""
 
@@ -12081,7 +12393,7 @@ msgstr[1] ""
 msgid "%(name)s failed:"
 msgstr ""
 
-#: stations/overview.py:503 stations/workspace_files.py:491
+#: stations/overview.py:503 stations/workspace_files.py:504
 msgid "The station could not be calculated."
 msgstr ""
 
@@ -12684,7 +12996,7 @@ msgid "%(years)s and %(n)s more"
 msgstr ""
 
 #: stations/qc_review.py:1873 stations/views_indices.py:294
-#: stations/workspace.py:847
+#: stations/workspace.py:862
 #, python-format
 msgid "%(n)s day"
 msgid_plural "%(n)s days"
@@ -13145,6 +13457,19 @@ msgstr ""
 msgid "The file has no values: every one is missing."
 msgstr ""
 
+#: stations/templates/stations/_add_fetching.html:8
+#: stations/templates/stations/_find_record.html:36
+#: stations/templates/stations/find.html:33
+msgid ""
+"No calculation worker is running, so the download cannot start yet. If you "
+"run Climpact yourself, restart it with the climpact-web command."
+msgstr ""
+
+#: stations/templates/stations/_add_fetching.html:9
+#: stations/templates/stations/find.html:34
+msgid "Show how far it is"
+msgstr ""
+
 #: stations/templates/stations/_add_table.html:8
 #, python-format
 msgid ""
@@ -13435,6 +13760,109 @@ msgstr ""
 msgid "Days with data in each year. No year has a gap of more than 15 days."
 msgstr ""
 
+#: stations/templates/stations/_find_map.html:21
+msgid "Click elsewhere to search there."
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:9
+#, python-format
+msgid ""
+"NOAA's server could not be reached. This is the record as it was on %(day)s."
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:20
+msgid "nearly complete year: at most 15 days missing"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:20
+msgid "more missing"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:20
+msgid "blank: no values"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:24
+#, python-format
+msgid "In %(start)s–%(end)s"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:26
+msgid "Days with a value"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:27
+msgid "Years nearly complete"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:31
+msgid "Chosen · remove it"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:31
+msgid "Choose this station"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:35
+msgid ""
+"Getting the record from NOAA, to show its gaps. This takes a few seconds."
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:37
+#: stations/templates/stations/_find_record.html:40
+msgid "Show the record"
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:39
+msgid ""
+"This record hasn't been fetched before, and NOAA's server can't be reached "
+"now. Its years are in the list; its gaps are not known yet."
+msgstr ""
+
+#: stations/templates/stations/_find_record.html:39
+msgid "Its years are in the list. Get the record to see its gaps."
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:8
+msgid "Also:"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:10
+msgid "Stations found"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:15
+msgid "Id"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:16
+msgid "Distance"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:18
+msgid "First to last year"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:23
+#, python-format
+msgid "Choose %(name)s, %(id)s"
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:36
+#, python-format
+msgid "Shaded: the base period, %(start)s–%(end)s."
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:37
+msgid "There can be gaps between the years. Click a station to see its record."
+msgstr ""
+
+#: stations/templates/stations/_find_table.html:39
+#: stations/templates/stations/_qc_values.html:19
+#, python-format
+msgid "%(first)s–%(last)s of %(total)s"
+msgstr ""
+
 #: stations/templates/stations/_import_body.html:9
 msgid "Layouts"
 msgstr ""
@@ -13682,7 +14110,7 @@ msgid ""
 msgstr ""
 
 #: stations/templates/stations/_input_form.html:44
-#: stations/templates/stations/add.html:130
+#: stations/templates/stations/add.html:136
 #: stations/templates/stations/workspace_breaks.html:80
 msgid "Apply"
 msgstr ""
@@ -13793,7 +14221,7 @@ msgstr ""
 
 #: stations/templates/stations/_overview.html:50
 #: stations/templates/stations/_workspaces_table.html:20
-#: stations/templates/stations/add.html:70
+#: stations/templates/stations/add.html:73
 msgid "Actions"
 msgstr ""
 
@@ -14085,11 +14513,6 @@ msgstr ""
 
 #: stations/templates/stations/_qc_run_again.html:5
 msgid "Run the checks"
-msgstr ""
-
-#: stations/templates/stations/_qc_values.html:19
-#, python-format
-msgid "%(first)s–%(last)s of %(total)s"
 msgstr ""
 
 #: stations/templates/stations/_qc_values.html:20
@@ -14384,6 +14807,7 @@ msgstr ""
 #: stations/templates/stations/add.html:12
 #: stations/templates/stations/add.html:19
 #: stations/templates/stations/add.html:20
+#: stations/templates/stations/find.html:16
 #: stations/templates/stations/import.html:14
 msgid "Add stations"
 msgstr ""
@@ -14614,12 +15038,12 @@ msgid "Your workspaces, most recently changed first"
 msgstr ""
 
 #: stations/templates/stations/_workspaces_table.html:18
-#: stations/templates/stations/add.html:184
+#: stations/templates/stations/add.html:195
 msgid "Updated"
 msgstr ""
 
 #: stations/templates/stations/_workspaces_table.html:19
-#: stations/templates/stations/add.html:184
+#: stations/templates/stations/add.html:195
 msgid "Deleted on"
 msgstr ""
 
@@ -14628,7 +15052,8 @@ msgid "Save file"
 msgstr ""
 
 #: stations/templates/stations/add.html:12
-#: stations/templates/stations/add.html:144
+#: stations/templates/stations/add.html:150
+#: stations/templates/stations/find.html:16
 msgid "Start a workspace"
 msgstr ""
 
@@ -14647,147 +15072,178 @@ msgid ""
 msgstr ""
 
 #: stations/templates/stations/add.html:36
-#: stations/templates/stations/add.html:155
+#: stations/templates/stations/add.html:161
 msgid "Choose files"
 msgstr ""
 
 #: stations/templates/stations/add.html:37
-#: stations/templates/stations/add.html:156
+#: stations/templates/stations/add.html:162
 msgid "Add the files"
 msgstr ""
 
 #: stations/templates/stations/add.html:38
-#: stations/templates/stations/add.html:157
+#: stations/templates/stations/find.html:10
+#: stations/templates/stations/find.html:16
+#: stations/templates/stations/find.html:17
+msgid "Find a station"
+msgstr ""
+
+#: stations/templates/stations/add.html:39
+#: stations/templates/stations/add.html:163
 msgid "Use the sample station"
 msgstr ""
 
-#: stations/templates/stations/add.html:47
+#: stations/templates/stations/add.html:48
 #, python-format
 msgid "The metadata file %(name)s could not be used"
 msgstr ""
 
-#: stations/templates/stations/add.html:47
+#: stations/templates/stations/add.html:48
 msgid "About the files"
 msgstr ""
 
-#: stations/templates/stations/add.html:58
+#: stations/templates/stations/add.html:61
 msgid "Files to set up"
 msgstr ""
 
-#: stations/templates/stations/add.html:58
+#: stations/templates/stations/add.html:61
 msgid "Set the columns"
 msgstr ""
 
-#: stations/templates/stations/add.html:66
+#: stations/templates/stations/add.html:69
 msgid "How the files not in Climpact's format were read"
 msgstr ""
 
-#: stations/templates/stations/add.html:68
+#: stations/templates/stations/add.html:71
 msgid "How the files were read"
 msgstr ""
 
-#: stations/templates/stations/add.html:70
+#: stations/templates/stations/add.html:73
 #: stations/templates/stations/import.html:14
 msgid "Columns"
 msgstr ""
 
-#: stations/templates/stations/add.html:73
+#: stations/templates/stations/add.html:76
 msgid "as this workspace has read such files before"
 msgstr ""
 
-#: stations/templates/stations/add.html:73
+#: stations/templates/stations/add.html:76
 #, python-format
 msgid "Climpact files (zip, %(size)s)"
 msgstr ""
 
-#: stations/templates/stations/add.html:84
+#: stations/templates/stations/add.html:87
 msgid "Every problem and warning, with its line in the file"
 msgstr ""
 
-#: stations/templates/stations/add.html:90
+#: stations/templates/stations/add.html:93
 #, python-format
 msgid "And %(counter)s more problem like these."
 msgid_plural "And %(counter)s more problems like these."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/templates/stations/add.html:107
+#: stations/templates/stations/add.html:102
+msgid "How to cite it, and its terms"
+msgstr ""
+
+#: stations/templates/stations/add.html:111
+msgid ""
+"The stations appear here when their records have come. Nothing is added yet."
+msgstr ""
+
+#: stations/templates/stations/add.html:113
 #, python-format
 msgid "The stations you add join %(name)s and use its settings."
 msgstr ""
 
-#: stations/templates/stations/add.html:114
+#: stations/templates/stations/add.html:120
 msgid "Applies to every station"
 msgstr ""
 
-#: stations/templates/stations/add.html:120
+#: stations/templates/stations/add.html:126
 msgid "Change workspace settings"
 msgstr ""
 
-#: stations/templates/stations/add.html:129
+#: stations/templates/stations/add.html:135
 msgid ""
 "The quality thresholds and index settings start at their defaults. Change "
 "them in a station's Inputs once it is added."
 msgstr ""
 
-#: stations/templates/stations/add.html:134
+#: stations/templates/stations/add.html:140
 msgid "Change them from a station's Inputs: every station is recalculated."
 msgstr ""
 
-#: stations/templates/stations/add.html:136
+#: stations/templates/stations/add.html:142
 msgid ""
 "A metadata file can set wsdin, csdin, the degree-day bases, rxnday, rnnmm, "
 "txtn and SPEI per station; those stations show “Custom” in the table."
 msgstr ""
 
-#: stations/templates/stations/add.html:145
+#: stations/templates/stations/add.html:151
 msgid ""
 "A workspace holds your stations and their settings. Start with one station "
 "or a whole network; you can add more later."
 msgstr ""
 
-#: stations/templates/stations/add.html:151
+#: stations/templates/stations/add.html:157
 msgid "Drop your station files here"
 msgstr ""
 
-#: stations/templates/stations/add.html:152
+#: stations/templates/stations/add.html:158
 msgid ""
 "Text files, CSV exports or Excel workbooks, as you have them. You say which "
 "column is which if Climpact can't tell. A metadata file or a zip of "
 "everything works too."
 msgstr ""
 
-#: stations/templates/stations/add.html:159
+#: stations/templates/stations/add.html:165
 msgid "Or open a saved workspace file"
 msgstr ""
 
-#: stations/templates/stations/add.html:164
+#: stations/templates/stations/add.html:170
+msgid "No file? Find a station"
+msgstr ""
+
+#: stations/templates/stations/add.html:171
+msgid ""
+"Search NOAA's public archive of daily records by place or on a map. Some "
+"countries have few stations in it."
+msgstr ""
+
+#: stations/templates/stations/add.html:172
+#: stations/templates/stations/find.html:62
+msgid "Place, station or coordinates"
+msgstr ""
+
+#: stations/templates/stations/add.html:175
 msgid "What a file needs"
 msgstr ""
 
-#: stations/templates/stations/add.html:165
+#: stations/templates/stations/add.html:176
 msgid ""
 "A date and at least one of daily rain (PR), maximum (TX) and minimum "
 "temperature (TN). Any column order, mm or inches, °C or °F."
 msgstr ""
 
-#: stations/templates/stations/add.html:166
+#: stations/templates/stations/add.html:177
 msgid "In Climpact's own format there is nothing to set:"
 msgstr ""
 
-#: stations/templates/stations/add.html:167
+#: stations/templates/stations/add.html:178
 msgid "Two lines of a station file"
 msgstr ""
 
-#: stations/templates/stations/add.html:168
+#: stations/templates/stations/add.html:179
 msgid "Template"
 msgstr ""
 
-#: stations/templates/stations/add.html:168
+#: stations/templates/stations/add.html:179
 msgid "Metadata file"
 msgstr ""
 
-#: stations/templates/stations/add.html:172
+#: stations/templates/stations/add.html:183
 #, python-format
 msgid ""
 "Base period <span class=\"code\">%(start)s</span> and the ET-SCI default "
@@ -14795,11 +15251,11 @@ msgid ""
 "calculated."
 msgstr ""
 
-#: stations/templates/stations/add.html:179
+#: stations/templates/stations/add.html:190
 msgid "Or continue a workspace"
 msgstr ""
 
-#: stations/templates/stations/add.html:182
+#: stations/templates/stations/add.html:193
 msgid "Workspaces changed last"
 msgstr ""
 
@@ -14978,6 +15434,195 @@ msgstr ""
 #: stations/templates/stations/downloads.html:168
 #: stations/templates/stations/sector.html:31 stations/views_indices.py:134
 msgid "Calculate the indices"
+msgstr ""
+
+#: stations/templates/stations/find.html:18
+#, python-format
+msgid ""
+"Public daily records from GHCN-Daily, NOAA's archive. Some countries have "
+"hundreds of stations and others very few. If your weather service gave you "
+"files, <a href=\"%(back)s\">add those</a> instead."
+msgstr ""
+
+#: stations/templates/stations/find.html:24
+msgid "NOAA's server can't be reached."
+msgstr ""
+
+#: stations/templates/stations/find.html:24
+msgid "Try again in a few minutes."
+msgstr ""
+
+#: stations/templates/stations/find.html:24
+#, python-format
+msgid ""
+"You can search the list of %(day)s, but new records can't be fetched now. "
+"Try again in a few minutes."
+msgstr ""
+
+#: stations/templates/stations/find.html:24
+msgid "Files of your own can be added as usual."
+msgstr ""
+
+#: stations/templates/stations/find.html:30
+msgid "Downloading the list of stations"
+msgstr ""
+
+#: stations/templates/stations/find.html:32
+msgid "This takes about a minute. You can search as soon as it is here."
+msgstr ""
+
+#: stations/templates/stations/find.html:32
+msgid "You can search the old list meanwhile."
+msgstr ""
+
+#: stations/templates/stations/find.html:38
+msgid "Download the list of stations first"
+msgstr ""
+
+#: stations/templates/stations/find.html:39
+#, python-format
+msgid ""
+"The list is %(list_mb)s MB. It is kept on this computer, so searching then "
+"works offline. Climpact asks again when it is a month old."
+msgstr ""
+
+#: stations/templates/stations/find.html:41
+#, python-format
+msgid "Download the list (%(list_mb)s MB)"
+msgstr ""
+
+#: stations/templates/stations/find.html:47
+msgid "The list of stations is not here yet"
+msgstr ""
+
+#: stations/templates/stations/find.html:48
+msgid ""
+"This site downloads it from NOAA by itself. Try again in a few minutes, or "
+"add files of your own."
+msgstr ""
+
+#: stations/templates/stations/find.html:49
+#: stations/templates/stations/find.html:85
+msgid "Add a file instead"
+msgstr ""
+
+#: stations/templates/stations/find.html:53
+#, python-format
+msgid "The list of stations is of %(day)s."
+msgstr ""
+
+#: stations/templates/stations/find.html:53
+#, python-format
+msgid "Download a new one (%(list_mb)s MB)"
+msgstr ""
+
+#: stations/templates/stations/find.html:61
+msgid "Find stations"
+msgstr ""
+
+#: stations/templates/stations/find.html:62
+msgid "Coffs Harbour, ASN00059040 or −30.30, 153.11"
+msgstr ""
+
+#: stations/templates/stations/find.html:63
+msgctxt "distance"
+msgid "Within"
+msgstr ""
+
+#: stations/templates/stations/find.html:64
+msgid "Country"
+msgstr ""
+
+#: stations/templates/stations/find.html:64
+msgctxt "country"
+msgid "Any"
+msgstr ""
+
+#: stations/templates/stations/find.html:65
+msgid "Must have"
+msgstr ""
+
+#: stations/templates/stations/find.html:66
+msgid "For at least"
+msgstr ""
+
+#: stations/templates/stations/find.html:66
+#: stations/templates/stations/workspace_breaks.html:62
+msgid "years"
+msgstr ""
+
+#: stations/templates/stations/find.html:68
+#, python-format
+msgid "Other places called %(name)s:"
+msgstr ""
+
+#: stations/templates/stations/find.html:73
+msgid "Where the long records are"
+msgstr ""
+
+#: stations/templates/stations/find.html:73
+#, python-format
+msgid "%(n)s station has %(what)s"
+msgid_plural "%(n)s stations have %(what)s"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/templates/stations/find.html:74
+msgid ""
+"World map of these stations. Most are in North America, Europe, Russia, "
+"China and Australia; few are in Africa, South America and southern Asia."
+msgstr ""
+
+#: stations/templates/stations/find.html:74
+msgid "World map of these stations."
+msgstr ""
+
+#: stations/templates/stations/find.html:75
+msgid "Click the map to search near that point, or use the form."
+msgstr ""
+
+#: stations/templates/stations/find.html:75
+msgid "A grey square has at least one of these stations."
+msgstr ""
+
+#: stations/templates/stations/find.html:84
+msgid "There are:"
+msgstr ""
+
+#: stations/templates/stations/find.html:85
+#, python-format
+msgid "Search within %(km)s km"
+msgstr ""
+
+#: stations/templates/stations/find.html:99
+msgid "Also chosen, not on this page of the list:"
+msgstr ""
+
+#: stations/templates/stations/find.html:99
+msgid "Chosen:"
+msgstr ""
+
+#: stations/templates/stations/find.html:112
+#, python-format
+msgid "Source: GHCN-Daily, NOAA. List of %(day)s."
+msgstr ""
+
+#: stations/templates/stations/find.html:112
+msgid "Source: GHCN-Daily, NOAA."
+msgstr ""
+
+#: stations/templates/stations/find.html:112
+msgid ""
+"NOAA's data are free to use. Records that other countries gave to NOAA may "
+"be for research, education and other non-commercial use only."
+msgstr ""
+
+#: stations/templates/stations/find.html:112
+msgid "How to cite it"
+msgstr ""
+
+#: stations/templates/stations/find.html:112
+msgid "Places: <a href=\"https://www.geonames.org/\">GeoNames</a>, CC BY 4.0."
 msgstr ""
 
 #: stations/templates/stations/import.html:9
@@ -15447,10 +16092,6 @@ msgstr ""
 
 #: stations/templates/stations/workspace_breaks.html:57
 msgid "The levels RHtests has critical values for."
-msgstr ""
-
-#: stations/templates/stations/workspace_breaks.html:62
-msgid "years"
 msgstr ""
 
 #: stations/templates/stations/workspace_breaks.html:63
@@ -15976,53 +16617,57 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: stations/views_add.py:215
+#: stations/views_add.py:220
 #, python-format
 msgid "%(count)d file needs its columns."
 msgid_plural "%(count)d files need their columns."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/views_add.py:218
+#: stations/views_add.py:223
 msgid "It is not in Climpact's own format, so say which column is which."
 msgid_plural ""
 "They are not in Climpact's own format, so say which column is which."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/views_add.py:224
+#: stations/views_add.py:229
 #, python-format
 msgid "%(count)d of them have the same columns."
 msgstr ""
 
-#: stations/views_add.py:226
+#: stations/views_add.py:231
 msgid "You say it once for all of them."
 msgstr ""
 
-#: stations/views_add.py:293 stations/views_add.py:377
+#: stations/views_add.py:307 stations/views_add.py:391
 msgid "Choose the station files."
 msgstr ""
 
-#: stations/views_add.py:430
+#: stations/views_add.py:451
 msgid "The settings are changed for every station."
 msgstr ""
 
-#: stations/views_add.py:453
+#: stations/views_add.py:468
+msgid "Wait for the records from NOAA, then add the stations."
+msgstr ""
+
+#: stations/views_add.py:478
 msgid "Nothing can be added yet. Fix the problems in the table first."
 msgstr ""
 
-#: stations/views_add.py:467
+#: stations/views_add.py:492
 #, python-format
 msgid "%(name)s was added and is being checked."
 msgstr ""
 
-#: stations/views_add.py:483
+#: stations/views_add.py:508
 msgid ""
 "The stations that were ready are added and being checked. These files are "
 "left."
 msgstr ""
 
-#: stations/views_add.py:683
+#: stations/views_add.py:712
 #, python-format
 msgid "Add stations: %(name)s (%(count)d station)"
 msgid_plural "Add stations: %(name)s (%(count)d stations)"
@@ -16055,6 +16700,10 @@ msgstr ""
 
 #: stations/views_files.py:47
 msgid "Quality flags"
+msgstr ""
+
+#: stations/views_find.py:206
+msgid "The records you chose before are still on their way."
 msgstr ""
 
 #: stations/views_import.py:166
@@ -16235,7 +16884,7 @@ msgid_plural "%(first)s–%(last)s · %(years)s yr"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace.py:786 stations/workspace.py:1093
+#: stations/workspace.py:789 stations/workspace.py:1108
 #: stations/workspace_files.py:249
 #, python-format
 msgid "%(count)s setting not the default"
@@ -16243,183 +16892,183 @@ msgid_plural "%(count)s settings not the default"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace.py:849
+#: stations/workspace.py:864
 #, python-format
 msgid "%(days)s · %(variables)s"
 msgstr ""
 
-#: stations/workspace.py:895
+#: stations/workspace.py:910
 msgid "Updates Quality, Indices and Files."
 msgstr ""
 
-#: stations/workspace.py:897
+#: stations/workspace.py:912
 msgid "Updates Indices and Files. Quality stays as it is."
 msgstr ""
 
-#: stations/workspace.py:898
+#: stations/workspace.py:913
 msgid "Updates Quality and Files. Indices stay as they are."
 msgstr ""
 
-#: stations/workspace.py:913
+#: stations/workspace.py:928
 msgid ""
 "A new station name updates Quality too, as its files are named after it."
 msgstr ""
 
-#: stations/workspace.py:922
+#: stations/workspace.py:937
 #, python-format
 msgid "It applies to the %(count)s station of this workspace."
 msgid_plural "It applies to all %(count)s stations of this workspace."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace.py:929
+#: stations/workspace.py:944
 msgid "The station details and thresholds are kept."
 msgstr ""
 
-#: stations/workspace.py:931
+#: stations/workspace.py:946
 msgid "About half a minute for 80 years of data."
 msgstr ""
 
-#: stations/workspace.py:932
+#: stations/workspace.py:947
 msgid "What is shown now stays until its replacement is ready."
 msgstr ""
 
-#: stations/workspace.py:934
+#: stations/workspace.py:949
 msgid "You can undo the change until then."
 msgstr ""
 
-#: stations/workspace.py:996
+#: stations/workspace.py:1011
 #, python-format
 msgid "%(count)s changed"
 msgid_plural "%(count)s changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace.py:1039
+#: stations/workspace.py:1054
 #, python-format
 msgid "%(days)s days · %(count)s variable"
 msgid_plural "%(days)s days · %(count)s variables"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace.py:1067
+#: stations/workspace.py:1082
 msgid "Looking for breaks"
 msgstr ""
 
-#: stations/workspace.py:1069
+#: stations/workspace.py:1084
 msgid "Checking quality"
 msgstr ""
 
-#: stations/workspace.py:1096
+#: stations/workspace.py:1111
 msgid "defaults"
 msgstr ""
 
-#: stations/workspace.py:1100
+#: stations/workspace.py:1115
 #, python-format
 msgid "%(input)s changed"
 msgstr ""
 
-#: stations/workspace_file.py:263
+#: stations/workspace_file.py:272
 #, python-format
 msgid ""
 "This workspace file is damaged or was changed after it was saved: %(detail)s"
 msgstr ""
 
-#: stations/workspace_file.py:272
+#: stations/workspace_file.py:281
 #, python-format
 msgid "%(name)s has a name no workspace file uses."
 msgstr ""
 
-#: stations/workspace_file.py:274
+#: stations/workspace_file.py:283
 #, python-format
 msgid "%(name)s is an absolute path."
 msgstr ""
 
-#: stations/workspace_file.py:276
+#: stations/workspace_file.py:285
 #, python-format
 msgid "%(name)s points outside the workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:279
+#: stations/workspace_file.py:288
 #, python-format
 msgid "%(name)s is a symbolic link."
 msgstr ""
 
-#: stations/workspace_file.py:281
+#: stations/workspace_file.py:290
 #, python-format
 msgid "%(name)s is encrypted."
 msgstr ""
 
-#: stations/workspace_file.py:283
+#: stations/workspace_file.py:292
 #, python-format
 msgid "%(name)s is compressed in a way workspace files are not."
 msgstr ""
 
-#: stations/workspace_file.py:288 stations/workspace_file.py:629
+#: stations/workspace_file.py:297 stations/workspace_file.py:639
 #, python-format
 msgid "%(name)s is not part of a workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:298
+#: stations/workspace_file.py:307
 #, python-format
 msgid ""
 "This file unpacks to more data than a workspace can hold (%(mb)d MB at "
 "most). It may be a zip bomb, or not a workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:314 stations/workspace_file.py:805
+#: stations/workspace_file.py:323 stations/workspace_file.py:820
 msgid ""
 "This is not a zip file. A workspace file is the climpact_workspace.zip that "
 "Save file downloads."
 msgstr ""
 
-#: stations/workspace_file.py:320
+#: stations/workspace_file.py:329
 #, python-format
 msgid ""
 "This zip holds %(count)d files; a workspace file holds at most %(max)d "
 "stations."
 msgstr ""
 
-#: stations/workspace_file.py:326
+#: stations/workspace_file.py:335
 msgid ""
 "This zip has no workspace.json, so it is not a workspace file. To add "
 "station files, use Add stations instead."
 msgstr ""
 
-#: stations/workspace_file.py:336 stations/workspace_file.py:628
+#: stations/workspace_file.py:345 stations/workspace_file.py:638
 #, python-format
 msgid "This is not a workspace file that can be opened: %(problem)s"
 msgstr ""
 
-#: stations/workspace_file.py:340
+#: stations/workspace_file.py:349
 #, python-format
 msgid "%(name)s is in it twice."
 msgstr ""
 
-#: stations/workspace_file.py:366
+#: stations/workspace_file.py:375
 #, python-format
 msgid "%(name)s cannot be read."
 msgstr ""
 
-#: stations/workspace_file.py:380
+#: stations/workspace_file.py:389
 msgid "workspace.json is not valid JSON."
 msgstr ""
 
-#: stations/workspace_file.py:382
+#: stations/workspace_file.py:391
 msgid "workspace.json does not describe a workspace."
 msgstr ""
 
-#: stations/workspace_file.py:393
+#: stations/workspace_file.py:402
 msgid ""
 "workspace.json is not a Climpact workspace file's: it names no workspace "
 "format."
 msgstr ""
 
-#: stations/workspace_file.py:397
+#: stations/workspace_file.py:406
 msgid "workspace.json has no format version."
 msgstr ""
 
-#: stations/workspace_file.py:401
+#: stations/workspace_file.py:410
 #, python-format
 msgid ""
 "This workspace file was saved by a newer version of Climpact (format "
@@ -16427,128 +17076,128 @@ msgid ""
 "it where it was saved."
 msgstr ""
 
-#: stations/workspace_file.py:418
+#: stations/workspace_file.py:427
 msgid "its settings are missing."
 msgstr ""
 
-#: stations/workspace_file.py:426
+#: stations/workspace_file.py:435
 msgid "its base period is not two years in order."
 msgstr ""
 
-#: stations/workspace_file.py:429
+#: stations/workspace_file.py:438
 msgid "its quality thresholds are missing."
 msgstr ""
 
-#: stations/workspace_file.py:432
+#: stations/workspace_file.py:441
 msgid "its quality thresholds are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:437
+#: stations/workspace_file.py:446
 msgid "its index settings are missing."
 msgstr ""
 
-#: stations/workspace_file.py:440
+#: stations/workspace_file.py:449
 msgid "its custom index is not one."
 msgstr ""
 
-#: stations/workspace_file.py:445
+#: stations/workspace_file.py:454
 msgid "its output options are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:462
+#: stations/workspace_file.py:471
 msgid "its index settings are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:466
+#: stations/workspace_file.py:475
 msgid "its index settings are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:489 stations/workspace_file.py:541
+#: stations/workspace_file.py:498 stations/workspace_file.py:550
 #, python-format
 msgid "%(name)s is in it, but its settings don't use it."
 msgstr ""
 
-#: stations/workspace_file.py:493 stations/workspace_file.py:498
-#: stations/workspace_file.py:502
+#: stations/workspace_file.py:502 stations/workspace_file.py:507
+#: stations/workspace_file.py:511
 msgid "its break detection settings are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:508
+#: stations/workspace_file.py:517
 msgid "its break detection settings are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:530
+#: stations/workspace_file.py:539
 msgid "its station history file is missing."
 msgstr ""
 
-#: stations/workspace_file.py:534
+#: stations/workspace_file.py:543
 msgid "the station history file is not the one saved (its SHA-256 differs)."
 msgstr ""
 
-#: stations/workspace_file.py:538
+#: stations/workspace_file.py:547
 msgid "its station history file cannot be read."
 msgstr ""
 
-#: stations/workspace_file.py:573
+#: stations/workspace_file.py:582
 msgid "it lists no stations."
 msgstr ""
 
-#: stations/workspace_file.py:576
+#: stations/workspace_file.py:585
 #, python-format
 msgid ""
 "This workspace file has %(count)d stations; at most %(max)d can be opened."
 msgstr ""
 
-#: stations/workspace_file.py:582
+#: stations/workspace_file.py:591
 #, python-format
 msgid "station %(n)d is not described."
 msgstr ""
 
-#: stations/workspace_file.py:586
+#: stations/workspace_file.py:595
 #, python-format
 msgid "station %(n)d has no name."
 msgstr ""
 
-#: stations/workspace_file.py:588
+#: stations/workspace_file.py:597
 #, python-format
 msgid "the file of %(name)s is missing."
 msgstr ""
 
-#: stations/workspace_file.py:592
+#: stations/workspace_file.py:601
 #, python-format
 msgid "%(name)s has no %(what)s."
 msgstr ""
 
-#: stations/workspace_file.py:597
+#: stations/workspace_file.py:606
 #, python-format
 msgid "the index values of %(name)s are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:601
+#: stations/workspace_file.py:610
 #, python-format
 msgid "%(name)s has no SHA-256."
 msgstr ""
 
-#: stations/workspace_file.py:608
+#: stations/workspace_file.py:617
 #, python-format
 msgid "the file of %(name)s is not the one saved (its SHA-256 differs)."
 msgstr ""
 
-#: stations/workspace_file.py:642
+#: stations/workspace_file.py:652
 msgid "its name is not valid."
 msgstr ""
 
-#: stations/workspace_file.py:753
+#: stations/workspace_file.py:768
 #, python-format
 msgid "%(name)s cannot be opened: %(problem)s"
 msgstr ""
 
-#: stations/workspace_file.py:811
+#: stations/workspace_file.py:826
 #, python-format
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""
 
-#: stations/workspace_files.py:111 stations/workspace_files.py:645
+#: stations/workspace_files.py:111 stations/workspace_files.py:658
 msgid "checking"
 msgstr ""
 
@@ -16560,16 +17209,16 @@ msgstr ""
 msgid "waiting"
 msgstr ""
 
-#: stations/workspace_files.py:357
+#: stations/workspace_files.py:361
 #, python-format
 msgid "%(settings)s (otherwise the ET-SCI defaults)"
 msgstr ""
 
-#: stations/workspace_files.py:361
+#: stations/workspace_files.py:365
 msgid "the ET-SCI default settings"
 msgstr ""
 
-#: stations/workspace_files.py:363
+#: stations/workspace_files.py:367
 #, python-format
 msgid ""
 "Climate indices for %(count)s station were calculated with %(software)s "
@@ -16582,12 +17231,21 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace_files.py:381
+#: stations/workspace_files.py:385
 #, python-format
 msgid ""
 "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "
 "significant when its interval excludes zero."
 msgstr ""
+
+#: stations/workspace_files.py:392
+#, python-format
+msgid ""
+"The daily data of %(count)s station are from GHCN-Daily, NOAA: %(citation)s"
+msgid_plural ""
+"The daily data of %(count)s stations are from GHCN-Daily, NOAA: %(citation)s"
+msgstr[0] ""
+msgstr[1] ""
 
 #: stations/workspace_list.py:78
 #, python-format

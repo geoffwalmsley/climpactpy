@@ -33,7 +33,7 @@ layout and values. Results from the two can be compared directly.
 | Missing years left out of sector correlations, with a 95% interval for each | [Comparing with sector data](guide:sector#missing-years) |
 | Trends, base-period means and grid means for gridded data | [Gridded data](guide:gridded#output-files), `trends.nc` |
 | A PDF report for each station | The station's Files |
-| Public records found and downloaded from NOAA's archive | [`climpact stations`](guide:command-line#stations-search) |
+| Public records found and downloaded from NOAA's archive | [Find a station](guide:station-file#stations-from-noaa), and [`climpact stations`](guide:command-line#stations-search) |
 | Spreadsheets and CSV exports read as they are | [Add stations](guide:station-file#other-files), and [`climpact convert`](guide:command-line#convert) |
 | Checks and indices added by other packages | [Plugins](guide:command-line#plugins) |
 

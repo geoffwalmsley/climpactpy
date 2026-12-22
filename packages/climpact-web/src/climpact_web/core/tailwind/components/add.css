@@ -120,6 +120,31 @@
     outline-offset: 2px;
   }
 
+  /* Records on their way from NOAA (#399). */
+  .add-fetching {
+    display: grid;
+    gap: --spacing(2.5);
+    padding: --spacing(3.5) --spacing(4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .add-fetching h2 {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .add-start__find {
+    display: flex;
+    gap: --spacing(2);
+  }
+
+  .add-start__find input {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+  }
+
   /* The review table: a framed data table with its heading inside the frame. */
   .add-review {
     overflow: hidden;

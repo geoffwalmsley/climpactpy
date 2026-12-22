@@ -48,7 +48,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from climpact_web.core import numbers
-from climpact_web.stations import breaks, overview, workspace
+from climpact_web.stations import archive_files, breaks, overview, workspace
 from climpact_web.stations.models import Station, Workspace, stations_dir
 
 PROVENANCE_FILE = "climpact_run.json"
@@ -303,7 +303,9 @@ def _made_from(entry: Entry) -> dict:
     the old results in the zip are not described by the new file. What the run did not
     record is the current one: the file of a job from before #269, which has no ``data``,
     and the coordinates of one from before #179. A file made from one in another format has
-    ``converted_from`` (#396): the originals' names and SHA-256, and how each was read."""
+    ``converted_from`` (#396): the originals' names and SHA-256, and how each was read. One from
+    NOAA's archive has ``source`` (#399): the station's id there, and the day, address and
+    SHA-256 of the download."""
     station = entry.station
     summary = station.summary or {}
     made = {
@@ -318,6 +320,8 @@ def _made_from(entry: Entry) -> dict:
     converted = (station.origin or {}).get("converted") or {}
     if converted.get("sha256") == made["sha256"]:  # not of a file that replaced it (#396)
         made["converted_from"] = converted["from"]
+    if source := archive_files.source_of(station, made["sha256"]):  # (#399)
+        made["source"] = archive_files.record_of(source)
     return made
 
 
@@ -381,7 +385,16 @@ def methods_text(record: dict) -> str:
         "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "
         "significant when its interval excludes zero."
     )
-    return f"{first} {second}"
+    text = f"{first} {second}"
+    sources = [s["source"] for s in record["stations"] if "folder" in s and "source" in s]
+    if cite := archive_files.citation(sources):
+        data = ngettext(
+            "The daily data of %(count)s station are from GHCN-Daily, NOAA: %(citation)s",
+            "The daily data of %(count)s stations are from GHCN-Daily, NOAA: %(citation)s",
+            len(sources),
+        ) % {"count": len(sources), "citation": cite}
+        text += f" {data}"
+    return text
 
 
 # ---- making and keeping them -------------------------------------------------------------

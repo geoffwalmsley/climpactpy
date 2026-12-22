@@ -47,6 +47,7 @@ from urllib.parse import quote, urljoin, urlparse
 import pytest
 from browser import Chrome, DevToolsError, find_chrome
 from import_samples import parts, problems_csv, trace_csv
+from noaa_server import COFFS, HILL, keep
 
 pytestmark = pytest.mark.browser
 
@@ -146,8 +147,11 @@ def running_app(data: Path, **env: str):
 
 @pytest.fixture(scope="module")
 def server(tmp_path_factory):
-    """``climpact-web`` on a free port with its worker, in a fresh data folder."""
-    with running_app(tmp_path_factory.mktemp("a11y-data")) as url:
+    """``climpact-web`` on a free port with its worker, in a data folder with only NOAA's
+    list of stations and two records, as if fetched today (#399)."""
+    data = tmp_path_factory.mktemp("a11y-data")
+    keep(data / "media" / "ghcn")
+    with running_app(data) as url:
         yield url
 
 
@@ -277,6 +281,8 @@ def site(chrome, server):
         ("landing", "/"),
         ("pattern library", "/patterns/"),
         ("add stations", "/add/"),
+        ("find a station, the world", "/add/find"),  # #399
+        ("find a station, none fits", "/add/find?q=Liberia&years=60"),
         ("workspace open", "/w/open/"),  # Open a workspace file (#240)
         ("gridded start", "/gridded/"),
         ("gridded new run", f"/gridded/new/?dir={quote(str(GRIDS))}"),  # #289, #292
@@ -299,6 +305,20 @@ def site(chrome, server):
         ("not found", "/no-such-page/"),
     ]:
         pages[name] = open_url(path)
+
+    # Find a station (#399): a record opened from the list, then two chosen for the table.
+    c.navigate(open_url("/add/find?q=Coffs+Harbour"))
+    submit(c, "#find-form", f"button[name=open][value={COFFS}]")
+    heard = while_running(c, "find a station, a record")
+    wait_for(c, "!!document.querySelector('.find-years__chart')", what="the record", heard=heard)
+    pages["find a station, a record"] = here(c).split("#")[0] + f"&choose={HILL}"
+
+    def fetched_stations(c):
+        c.navigate(pages["find a station, a record"] + f"&choose={COFFS}")
+        submit(c, "#find-form", "[data-find-get]")
+        wait_for(c, "!document.querySelector('#add-fetching')", what="the stations from NOAA")
+
+    pages["add stations, from NOAA"] = fetched_stations
 
     def upload_errors(c):
         """Add stations sent without a file: it asks for one (#233)."""
@@ -1642,6 +1662,38 @@ def test_columns_by_keyboard(chrome, site):
     choose_file(c, "[data-import-corrected]", "grafton.csv", fixed)
     assert c.evaluate("!document.querySelector('#import-problems')")
     assert c.evaluate(foot).startswith("Next: the table of your stations.")
+
+
+def test_find_a_station_by_keyboard(chrome, site, server):
+    """#399: Enter searches; a station's name opens its record, which says so; ticking a row
+    changes the line and the button under the list, and so does the record's own button."""
+    c = chrome
+    open_page(c, urljoin(server, "/add/find"))
+    focus(c, "#find-q")
+    c.evaluate("document.activeElement.value = 'Coffs Harbour'")
+    c.events.clear()
+    c.press("Enter")
+    c.wait_event("Page.loadEventFired", timeout=60)
+    c.settle()
+    assert "q=Coffs+Harbour" in here(c)
+    go = "document.querySelector('[data-find-get]')"
+    line = "document.querySelector('[data-find-line]').textContent"
+    assert c.evaluate(f"{go}.getAttribute('aria-disabled')") == "true"
+    focus(c, f"[name=choose][value={HILL}]")
+    c.press(" ")
+    wait_for(c, f"!{go}.hasAttribute('aria-disabled')", what="the choice")
+    assert "HILL" in c.evaluate(line)
+    focus(c, f"button[name=open][value={COFFS}]")
+    c.events.clear()
+    c.press("Enter")
+    c.wait_event("Page.loadEventFired", timeout=60)
+    wait_for(c, "!!document.querySelector('.find-years__chart')", what="the record")
+    assert f"choose={HILL}" in here(c) and f"station={COFFS}" in here(c)
+    focus(c, "[data-find-toggle]")
+    c.press("Enter")
+    wait_for(c, f"document.querySelector('[name=choose][value={COFFS}]').checked", what="the tick")
+    assert "2" in c.evaluate(f"{go}.textContent")
+    assert c.evaluate("document.activeElement.hasAttribute('data-find-toggle')")
 
 
 def test_chart_by_keyboard(chrome, site):

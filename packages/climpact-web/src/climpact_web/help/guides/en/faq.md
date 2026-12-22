@@ -60,6 +60,11 @@ drawn differently. A few features are not in Climpact for R: see
 [What Climpact for R does not have](guide:about#not-in-r). For the few results that differ on
 purpose, and for RClimDex, see [Coming from RClimDex or Climpact for R](guide:coming-from-r).
 
+## What does this error in Climpact for R mean? {#r-errors}
+
+[Error messages](url:help:errors) explains the common ones, such as "line 1 did not have 13
+elements" and "Quantiles for tmax are missing", and how to fix the file behind them.
+
 ## Is this the official Climpact? {#official}
 
 No. It is an independent project, not affiliated with or endorsed by WMO, ET-SCI or the

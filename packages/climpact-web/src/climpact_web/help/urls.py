@@ -16,5 +16,8 @@ urlpatterns = [
     path("command-line/", views.command_line, name="command_line"),
     path("formats/", views.formats, name="formats"),
     path("formats/<slug:slug>/", views.format_page, name="format"),
+    # Common error messages of Climpact for R (#382).
+    path("errors/", views.errors, name="errors"),
+    path("errors/<slug:slug>/", views.error_page, name="error"),
     path("<slug:slug>/", views.guide, name="guide"),
 ]

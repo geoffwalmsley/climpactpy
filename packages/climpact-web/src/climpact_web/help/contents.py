@@ -95,6 +95,7 @@ def contents(path: str) -> dict:
     faq, coming, about, accessibility = (get_guide(slug) for slug in MORE_GUIDES)
     more = [
         _link(faq.title, faq.url, path),
+        _link(_("Error messages"), reverse("help:errors"), path, section=True),
         _link(_("Help topics, A to Z"), reverse("help:topics"), path),
         _link(coming.title, coming.url, path),
         _link(about.title, about.url, path),

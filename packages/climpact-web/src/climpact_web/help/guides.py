@@ -18,8 +18,9 @@ not depend on where the app is mounted:
 Besides the guides, the help's Reference pages (#319) are Markdown files rendered the same
 way, with their own addresses (``REFERENCE_GUIDES``): the command-line guide, whose option
 tables are generated from the ``climpact`` command's parser (:mod:`.command_line`), and the
-file-format pages. They are not in ``GUIDE_ORDER``: they have no Previous and Next and are
-listed under Reference in the help's contents.
+file-format pages. The error pages (#382) are too: one for each common error message of Climpact
+for R, listed on ``/help/errors/`` rather than in the contents. None of these are in
+``GUIDE_ORDER``: they have no Previous and Next.
 
 The indices guide has a generated catalogue: the line ``[[index-catalogue]]`` is replaced
 with Markdown built from the core's ``climate.indices.csv`` before rendering, so the
@@ -71,6 +72,23 @@ REFERENCE_GUIDES = {
 }
 FORMAT_PREFIX = "format-"
 
+# Common error messages of Climpact for R (#382), in the order /help/errors/ lists them:
+# station files, batches and packages, then the gridded scripts.
+ERROR_PREFIX = "error-"
+ERRORS = (
+    "line-did-not-have-6-elements",
+    "line-1-did-not-have-13-elements",
+    "less-than-a-year-of-tmax-data",
+    "no-linear-trend",
+    "there-is-no-package-called",
+    "named-variables",
+    "no-such-index-at-level-1",
+    "10th-and-90th-percentiles",
+    "missing-value-where-true-false-needed",
+    "nc-create",
+)
+REFERENCE_GUIDES |= {ERROR_PREFIX + slug: ("help:error", (slug,)) for slug in ERRORS}
+
 # Guides whose address is not their slug: the index reference has /help/indices/ (#319),
 # so the guide to the indices moved to /help/about-the-indices/.
 GUIDE_PATHS = {"indices": "about-the-indices"}
@@ -117,6 +135,7 @@ class Guide:
     toc: list[dict]  # [{"id", "name", "children": [...]}] for ## and ###
     anchors: set[str] = field(default_factory=set)
     sections: list[Section] = field(default_factory=list)
+    hint: str = ""  # a mono line for the page's card: other messages the page explains
 
     @property
     def url(self) -> str:
@@ -162,7 +181,8 @@ def all_guides(language: str | None = None) -> list[Guide]:
 
 
 def reference_guides(language: str | None = None) -> list[Guide]:
-    """The Reference pages written as Markdown: the command line and the file formats."""
+    """The pages written as Markdown with their own addresses: the command line, the file
+    formats and the error messages."""
     return [g for g in (get_guide(slug, language) for slug in REFERENCE_GUIDES) if g]
 
 
@@ -198,6 +218,7 @@ def _render(slug: str, language: str, mtime: int, active_language: str) -> Guide
         toc=md.toc_tokens,
         anchors=anchors,
         sections=split_sections(body),
+        hint=meta.get("hint", ""),
     )
 
 
@@ -316,7 +337,7 @@ def search(query: str, language: str | None = None, limit: int = 30) -> list[Res
     results: list[Result] = []
     for guide in all_guides(language) + reference_guides(language):
         lead = guide.slug in REFERENCE_GUIDES and guide.summary
-        if lead and all(w in f"{guide.title} {guide.summary}".lower() for w in words):
+        if lead and all(w in f"{guide.title} {guide.summary} {guide.hint}".lower() for w in words):
             score = sum(3 if w in guide.title.lower() else 1 for w in words) + 1
             results.append(Result(guide.title, guide.url, guide.summary, guide.title, score))
         for section in guide.sections:

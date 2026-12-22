@@ -283,6 +283,8 @@ def site(chrome, server):
         ("help format", "/help/formats/station-file/"),
         ("help guide moved", "/help/about-the-indices/"),
         ("help coming from R", "/help/coming-from-r/"),
+        ("help errors", "/help/errors/"),
+        ("help error", "/help/errors/line-1-did-not-have-13-elements/"),
         ("help topics", "/help/topics/"),
         ("help search", "/help/search/?q=base+period"),
         ("accessibility statement", "/help/accessibility/"),

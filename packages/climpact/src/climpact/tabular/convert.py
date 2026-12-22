@@ -29,11 +29,20 @@ PLAUSIBLE = {"prcp": (0.0, 2000.0), "tmax": (-90.0, 60.0), "tmin": (-90.0, 60.0)
 
 @dataclass(frozen=True)
 class Problem:
-    """A cell that can't be read, where the user's program shows it."""
+    """A cell that can't be read, where the user's program shows it.
+
+    ``kind``, ``cell`` (its text) and ``name`` (the column's) say the same as ``message`` and
+    ``column`` for a program that words it itself: a kind of :class:`CellError`, or
+    ``width`` (cells that don't line up with the columns), ``mixed_dates``, ``no_date``,
+    ``no_station``, ``no_such_day`` (a value for one) or ``twice`` (a month is)."""
 
     row: int
     column: str
     message: str
+    kind: str = ""
+    cell: str = ""
+    name: str = ""
+    index: int | None = None  # the column, from 0; None: the whole row
 
     def __str__(self) -> str:
         return f"row {self.row}, {self.column}: {self.message}"
@@ -61,18 +70,43 @@ class Conversion:
     warnings: list[str] = field(default_factory=list)
 
 
-class _Problems:
-    def __init__(self, name: str):
-        self.name, self.first, self.count = name, [], 0
+@dataclass
+class Attempt:
+    """What could be read of a table, and what could not."""
 
-    def add(self, row: int, column: str, message: str) -> None:
+    conversion: Conversion | None  # None: nothing
+    error: ConversionError | None
+
+
+class CombineError(ValueError):
+    """The files don't fit together. ``kind`` is ``stations`` (only some name theirs),
+    ``twice`` (a day is in one file twice) or ``clash`` (two files have a value for the same
+    ``day`` and ``variable``: say which file to use)."""
+
+    def __init__(self, message: str, kind: str, station="", day=None, variable=None):
+        super().__init__(message)
+        self.kind, self.station, self.day, self.variable = kind, station, day, variable
+
+
+class _Problems:
+    def __init__(self, table: Table, mapping: Mapping):
+        self.table, self.mapping, self.first, self.count = table, mapping, [], 0
+
+    def add(self, row: int, index: int | None, message: str, kind: str, cell: Cell = None) -> None:
         self.count += 1
         if len(self.first) < MAX_PROBLEMS:
-            self.first.append(Problem(row, column, message))
+            label, name = "the whole row", ""
+            if index is not None:
+                label = _label(self.table, self.mapping, index)
+                name = column_name(self.table, self.mapping, index)
+            self.first.append(Problem(row, label, message, kind, cell_text(cell), name, index))
+
+    def error(self) -> ConversionError | None:
+        return ConversionError(self.table.name, self.first, self.count) if self.count else None
 
     def check(self) -> None:
         if self.count:
-            raise ConversionError(self.name, self.first, self.count)
+            raise self.error()
 
 
 # ---- columns -----------------------------------------------------------------------------
@@ -130,16 +164,35 @@ def column_index(table: Table, mapping: Mapping, column: Column) -> int:
     return found[0]
 
 
-def _label(table: Table, mapping: Mapping, index: int) -> str:
-    if mapping.header_row is not None and not is_blank(
-        name := table.cell(mapping.header_row, index)
-    ):
-        return f"column {' '.join(str(name).split())!r}"
+def _header_name(table: Table, mapping: Mapping, index: int) -> str:
+    if mapping.header_row is None or is_blank(name := table.cell(mapping.header_row, index)):
+        return ""
+    return " ".join(cell_text(name).split())
+
+
+def column_name(table: Table, mapping: Mapping, index: int) -> str:
+    """A column's name, or its letter in a workbook or number in a text file."""
+    if name := _header_name(table, mapping, index):
+        return name
     if table.is_workbook:
         from openpyxl.utils import get_column_letter
 
-        return f"column {get_column_letter(index + 1)}"
-    return f"column {index + 1}"
+        return get_column_letter(index + 1)
+    return str(index + 1)
+
+
+def _label(table: Table, mapping: Mapping, index: int) -> str:
+    named = _header_name(table, mapping, index)
+    return f"column {named!r}" if named else f"column {column_name(table, mapping, index)}"
+
+
+def cell_text(cell: Cell) -> str:
+    """A cell as the user's program shows it."""
+    if cell is None:
+        return ""
+    if isinstance(cell, dt.datetime):
+        return str(cell.date() if cell.time() == dt.time() else cell)
+    return f"{cell:.10g}" if isinstance(cell, float) else str(cell).strip()
 
 
 # ---- values ------------------------------------------------------------------------------
@@ -166,6 +219,30 @@ def value(cell: Cell, variable: str, mapping: Mapping) -> float:
     if variable == "prcp":
         return to_mm(number, mapping.prcp_unit)
     return to_celsius(number, mapping.temp_unit)
+
+
+class Values:
+    """:func:`value` for every cell of a table. A long record has few different values, so
+    each is read once."""
+
+    def __init__(self, mapping: Mapping):
+        self.mapping = mapping
+        self.seen: dict[str, dict[Cell, float | CellError]] = {v: {} for v in VARIABLES}
+
+    def read(self, cell: Cell, variable: str) -> float | CellError:
+        seen = self.seen[variable]
+        if cell not in seen:
+            try:
+                seen[cell] = value(cell, variable, self.mapping)
+            except CellError as exc:
+                seen[cell] = exc
+        return seen[cell]
+
+    def __call__(self, cell: Cell, variable: str) -> float:
+        x = self.read(cell, variable)
+        if isinstance(x, CellError):
+            raise x.with_traceback(None)
+        return x
 
 
 # ---- the layouts -------------------------------------------------------------------------
@@ -216,9 +293,10 @@ def _check_widths(table: Table, mapping: Mapping, rows: _Rows, problems: _Proble
             if len(row) != width:
                 problems.add(
                     number,
-                    "the whole row",
+                    None,
                     f"{len(row)} values, where the others have {width}. In a file separated by "
                     "spaces, a blank value can't be told apart: write a missing code there",
+                    "width",
                 )
         return
     if not names:
@@ -227,9 +305,10 @@ def _check_widths(table: Table, mapping: Mapping, rows: _Rows, problems: _Proble
         if any(not is_blank(c) for c in row[max(names, len(header)) :]):
             problems.add(
                 number,
-                "the whole row",
+                None,
                 f"{len(row)} values for {names} columns. If the decimal mark is a comma, "
                 "separate the columns with another character",
+                "width",
             )
 
 
@@ -237,7 +316,7 @@ def _get(row: list[Cell], index: int) -> Cell:
     return row[index] if index < len(row) else None
 
 
-def _station_text(cell: Cell) -> str:
+def station_text(cell: Cell) -> str:
     if isinstance(cell, float) and cell.is_integer():
         cell = int(cell)
     return "" if cell is None else str(cell).strip()
@@ -247,7 +326,7 @@ def _year(cell: Cell, mapping: Mapping) -> int:
     year = cells.whole(cell, 0, cells.LAST_YEAR, "year")
     year = cells.full_year(year, mapping.first_year, cell)
     if year < cells.FIRST_YEAR:
-        raise CellError(f"{cell!r} is not a year")
+        raise CellError(f"{cell!r} is not a year", "year")
     return year
 
 
@@ -255,8 +334,45 @@ def _only_station(rows: _Rows, index: int | None) -> str:
     """The station's name when the column has only one, for rows that leave it blank."""
     if index is None:
         return ""
-    names = {name for _, row in rows if (name := _station_text(_get(row, index)))}
+    names = {name for _, row in rows if (name := station_text(_get(row, index)))}
     return names.pop() if len(names) == 1 else ""
+
+
+def read_day(
+    row: list[Cell], at: dict[str, int], mapping: Mapping, epoch: dt.datetime | None
+) -> tuple[dt.date | None, str, CellError | None]:
+    """A row's date. If it can't be read: None, which of ``at``'s columns, and why."""
+    where = "date" if "date" in at else "year"
+    try:
+        if "date" in at:
+            day = cells.date(_get(row, at["date"]), mapping.date_order, mapping.first_year, epoch)
+            return day, where, None
+        year = _year(_get(row, at["year"]), mapping)
+        where = "month"
+        month = cells.whole(_get(row, at["month"]), 1, 12, "month")
+        where = "day"
+        d = cells.whole(_get(row, at["day"]), 1, 31, "day")
+        if d > calendar.monthrange(year, month)[1]:
+            text = f"{year}-{month:02}-{d:02} is not a date in the calendar"
+            raise NoSuchDay(text, "calendar")
+        return dt.date(year, month, d), where, None
+    except CellError as exc:
+        return None, where, exc
+
+
+def read_month(
+    row: list[Cell], at: dict[str, int], mapping: Mapping
+) -> tuple[tuple[int, int] | None, str, CellError | None]:
+    """The year and month of a row that holds one, as :func:`read_day`."""
+    where = "date" if "date" in at else "year"
+    try:
+        if "date" in at:
+            return cells.year_month(_get(row, at["date"])), where, None
+        year = _year(_get(row, at["year"]), mapping)
+        where = "month"
+        return (year, cells.whole(_get(row, at["month"]), 1, 12, "month")), where, None
+    except CellError as exc:
+        return None, where, exc
 
 
 def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> list[_Row]:
@@ -265,53 +381,41 @@ def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> 
         for name in ("station", "date", "year", "month", "day", *VARIABLES)
         if (column := getattr(mapping, name)) is not None
     }
-    label = {name: _label(table, mapping, i) for name, i in at.items()}
+    values_of = Values(mapping)
     variables = [v for v in VARIABLES if v in at]
     if "date" in at:
-        _check_dates_mixed(table, rows, at["date"], label["date"], problems)
+        _check_dates_mixed(table, rows, at["date"], problems)
     only_station = _only_station(rows, at.get("station"))
     out: list[_Row] = []
     for number, row in rows:
         values = {}
         for v in variables:
             try:
-                values[v] = value(_get(row, at[v]), v, mapping)
+                values[v] = values_of(_get(row, at[v]), v)
             except CellError as exc:
-                problems.add(number, label[v], str(exc))
+                problems.add(number, at[v], str(exc), exc.kind, _get(row, at[v]))
         empty = all(math.isnan(x) for x in values.values()) and len(values) == len(variables)
-        where = "date" if "date" in at else "day"
-        try:
-            if "date" in at:
-                day = cells.date(
-                    _get(row, at["date"]), mapping.date_order, mapping.first_year, table.epoch
-                )
-            else:
-                where = "year"
-                year = _year(_get(row, at["year"]), mapping)
-                where = "month"
-                month = cells.whole(_get(row, at["month"]), 1, 12, "month")
-                where = "day"
-                d = cells.whole(_get(row, at["day"]), 1, 31, "day")
-                if d > calendar.monthrange(year, month)[1]:
-                    raise NoSuchDay(f"{year}-{month:02}-{d:02} is not a date in the calendar")
-                day = dt.date(year, month, d)
-        except CellError as exc:
+        day, where, exc = read_day(row, at, mapping, table.epoch)
+        if day is None:
             if empty and isinstance(exc, NoSuchDay):  # a form with 31 lines for every month
                 continue
-            blank = is_blank(_get(row, at[where]))
-            problems.add(number, label[where], "no date" if blank else str(exc))
+            cell = _get(row, at[where])
+            if is_blank(cell):
+                problems.add(number, at[where], "no date", "no_date")
+            else:
+                problems.add(number, at[where], str(exc), exc.kind, cell)
             continue
         station = ""
         if "station" in at:
-            station = _station_text(_get(row, at["station"])) or only_station
+            station = station_text(_get(row, at["station"])) or only_station
             if not station:
-                problems.add(number, label["station"], "no station")
+                problems.add(number, at["station"], "no station", "no_station")
                 continue
         out.append((station, day, values))
     return out
 
 
-def _check_dates_mixed(table, all_rows, index, label, problems) -> None:
+def _check_dates_mixed(table, all_rows, index, problems) -> None:
     """A spreadsheet column with real dates and text dates usually means that the program
     read 01/02/1961 as a date with day and month swapped and left 13/02/1961 as text. The
     swapped dates look right, so nothing in the file can be trusted: refuse it.
@@ -330,10 +434,12 @@ def _check_dates_mixed(table, all_rows, index, label, problems) -> None:
         if year >= 1900 or year < 100:
             problems.add(
                 number,
-                label,
+                index,
                 f"{cell!r} is text, but other rows have real dates. The spreadsheet program "
                 "probably swapped day and month in those. Import the original file again "
                 "with this column as text, or as dates in the right order",
+                "mixed_dates",
+                cell,
             )
             problems.check()
 
@@ -344,53 +450,47 @@ def _monthly(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -
         for name in ("station", "date", "year", "month", "element", "day_1")
         if (column := getattr(mapping, name)) is not None
     }
-    label = {name: _label(table, mapping, i) for name, i in at.items()}
+    values_of = Values(mapping)
     only_station = _only_station(rows, at.get("station"))
     words = {word.strip().casefold(): v for v, word in mapping.elements.items()}
     days: dict[tuple[str, dt.date], dict[str, float]] = {}
     for number, row in rows:
         variable = mapping.variable
         if "element" in at:
-            word = _station_text(_get(row, at["element"])).casefold()
+            word = station_text(_get(row, at["element"])).casefold()
             variable = words.get(word)
             if variable is None:  # another element of the archive: snow, wind, ...
                 continue
-        try:
-            where = "date" if "date" in at else "year"
-            if "date" in at:
-                year, month = cells.year_month(_get(row, at["date"]))
-            else:
-                year = _year(_get(row, at["year"]), mapping)
-                where = "month"
-                month = cells.whole(_get(row, at["month"]), 1, 12, "month")
-        except CellError as exc:
-            problems.add(number, label[where], str(exc))
+        month_of, where, exc = read_month(row, at, mapping)
+        if month_of is None:
+            problems.add(number, at[where], str(exc), exc.kind, _get(row, at[where]))
             continue
-        station = _station_text(_get(row, at["station"])) or only_station if "station" in at else ""
+        year, month = month_of
+        station = station_text(_get(row, at["station"])) or only_station if "station" in at else ""
         if "station" in at and not station:
-            problems.add(number, label["station"], "no station")
+            problems.add(number, at["station"], "no station", "no_station")
             continue
         length = calendar.monthrange(year, month)[1]
         for d in range(1, 32):
             index = at["day_1"] + (d - 1) * mapping.day_step
             try:
-                x = value(_get(row, index), variable, mapping)
+                x = values_of(_get(row, index), variable)
             except CellError as exc:
-                problems.add(number, _label(table, mapping, index), str(exc))
+                problems.add(number, index, str(exc), exc.kind, _get(row, index))
                 continue
             if d > length:
                 if not math.isnan(x) and x != 0:  # some forms have 0 on 30 February
                     problems.add(
                         number,
-                        _label(table, mapping, index),
+                        index,
                         f"a value for {year}-{month:02}-{d:02}, which is not in the calendar",
+                        "no_such_day",
+                        _get(row, index),
                     )
                 continue
             values = days.setdefault((station, dt.date(year, month, d)), {})
             if variable in values:
-                problems.add(
-                    number, _label(table, mapping, index), f"{year}-{month:02} is given twice"
-                )
+                problems.add(number, index, f"{year}-{month:02} is given twice", "twice")
                 break
             values[variable] = x
     return [(station, day, values) for (station, day), values in days.items()]
@@ -402,14 +502,30 @@ def convert(table: Table, mapping: Mapping) -> Conversion:
     Raises :class:`~climpact.tabular.mapping.MappingError` when the mapping doesn't fit the
     file and :class:`ConversionError` when cells can't be read. A date given twice keeps
     both rows, as in a Climpact file, and the quality checks report it."""
+    found = attempt(table, mapping)
+    if found.error is not None:
+        raise found.error
+    return found.conversion
+
+
+def attempt(table: Table, mapping: Mapping) -> Attempt:
+    """As :func:`convert`, but with what could be read when some cells can't be: to show the
+    user, not to calculate from. A cell that isn't read is NaN, and a row without a date is
+    left out. Raises :class:`~climpact.tabular.mapping.MappingError`."""
     mapping.check()
     mapping = locate_header(table, mapping)
-    problems, warnings = _Problems(table.name), []
+    problems, warnings = _Problems(table, mapping), []
     data = _data_rows(table, mapping, warnings)
     _check_widths(table, mapping, data, problems)
-    problems.check()
-    rows = (_daily if mapping.layout == "daily" else _monthly)(table, mapping, data, problems)
-    problems.check()
+    if problems.count:
+        return Attempt(None, problems.error())
+    layout = _daily if mapping.layout == "daily" else _monthly
+    try:
+        rows = layout(table, mapping, data, problems)
+    except ConversionError as exc:  # nothing in the file can be trusted
+        return Attempt(None, exc)
+    if not rows and problems.count:
+        return Attempt(None, problems.error())
     if not rows:
         raise MappingError(f"{table.name}: no rows of data from row {mapping.first_row}")
     frame = pd.DataFrame(
@@ -431,7 +547,7 @@ def convert(table: Table, mapping: Mapping) -> Conversion:
     ):
         warnings.append(timed)
     conversion.warnings = warnings + _warnings(stations, mapping)
-    return conversion
+    return Attempt(conversion, problems.error())
 
 
 # ---- after reading -----------------------------------------------------------------------
@@ -488,16 +604,21 @@ def _warnings(stations: dict[str, pd.DataFrame], mapping: Mapping) -> list[str]:
     return out
 
 
-def combine(conversions: Iterable[Conversion]) -> dict[str, pd.DataFrame]:
+def combine(
+    conversions: Iterable[Conversion], prefer: int | None = None
+) -> dict[str, pd.DataFrame]:
     """One set of stations from several files, such as one for each variable, or one for
-    each decade. Raises ConversionError when two files give a value for the same day."""
+    each decade. Raises :class:`CombineError` when two files give a value for the same day,
+    unless ``prefer`` says which file's to use there (its place in ``conversions``)."""
     conversions = list(conversions)
     names = {name for c in conversions for name in c.stations if name}
     if len(names) > 1 and any("" in c.stations for c in conversions):
-        raise ValueError("some files name their stations and others don't, so which rows belong "
-                         "together isn't known")  # fmt: skip
+        raise CombineError("some files name their stations and others don't, so which rows belong "
+                           "together isn't known", "stations")  # fmt: skip
     # Files without a station column are of the one station the others name.
     only = names.pop() if len(names) == 1 else ""
+    if prefer is not None:  # the first value of a day is the one used
+        conversions.insert(0, conversions.pop(prefer))
     parts: dict[str, list[pd.DataFrame]] = {}
     for conversion in conversions:
         for name, df in conversion.stations.items():
@@ -512,12 +633,20 @@ def combine(conversions: Iterable[Conversion]) -> dict[str, pd.DataFrame]:
         for df in frames:
             if df["date"].duplicated().any():
                 day = df.loc[df["date"].duplicated(), "date"].iloc[0].date()
-                raise ValueError(f"{who}: {day} is given more than once in one file")
+                raise CombineError(
+                    f"{who}: {day} is given more than once in one file", "twice", name, day
+                )
         stacked = pd.concat(frames).groupby("date")
         clash = (stacked[list(VARIABLES)].count() > 1).stack()
-        if clash.any():
+        if clash.any() and prefer is None:
             day, variable = clash[clash].index[0]
-            raise ValueError(f"{who}: two files give {variable} for {day.date()}")
+            raise CombineError(
+                f"{who}: two files give {variable} for {day.date()}",
+                "clash",
+                name,
+                day.date(),
+                variable,
+            )
         out[name] = stacked[list(VARIABLES)].first().reset_index()
     return out
 
@@ -528,11 +657,16 @@ def _text(x: float) -> str:
     return f"{x:.1f}" if round(x, 1) == x else f"{x:.10g}"
 
 
-def write_station_file(df: pd.DataFrame, path: str | Path) -> None:
-    """Write a station's rows as a Climpact text file: year, month, day, precipitation,
-    maximum and minimum temperature, with -99.9 for missing."""
+def station_file_text(df: pd.DataFrame) -> str:
+    """A station's rows as a Climpact text file: year, month, day, precipitation, maximum
+    and minimum temperature, with -99.9 for missing."""
     lines = [
         f"{day.year} {day.month} {day.day} {_text(p)} {_text(x)} {_text(n)}\n"
         for day, p, x, n in zip(df["date"], df["prcp"], df["tmax"], df["tmin"], strict=True)
     ]
-    Path(path).write_text("".join(lines), encoding="ascii")
+    return "".join(lines)
+
+
+def write_station_file(df: pd.DataFrame, path: str | Path) -> None:
+    """Write :func:`station_file_text`."""
+    Path(path).write_text(station_file_text(df), encoding="ascii")

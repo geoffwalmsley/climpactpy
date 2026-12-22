@@ -90,7 +90,7 @@ def open_table(
     if delimiter != WHITESPACE and len(delimiter) != 1:
         raise TableError(f"the delimiter is one character, or {WHITESPACE!r}: got {delimiter!r}")
     if delimiter == WHITESPACE:
-        rows = [line.split() for line in text.splitlines()]
+        rows = [_split_spaces(line) for line in text.splitlines()]
     else:
         rows = _csv_rows(text, delimiter, path.name)
     if not any(not is_blank(c) for row in rows for c in row):
@@ -107,6 +107,14 @@ def _decode(data: bytes, name: str) -> str:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError:
         return data.decode("cp1252", errors="replace")  # Excel's "CSV" in Western Europe
+
+
+def _split_spaces(line: str) -> list[Cell]:
+    """A line's cells, separated by runs of spaces. Quoted ones can hold spaces (R's
+    ``write.table``), and lose their quotation marks."""
+    if '"' not in line:
+        return line.split()
+    return [quoted or bare for quoted, bare in re.findall(r'"([^"]*)"|([^\s"]+)', line)]
 
 
 def _csv_rows(text: str, delimiter: str, name: str) -> list[list[Cell]]:
@@ -159,8 +167,8 @@ def find_delimiter(text: str) -> str:
 
 def _decimal_commas(lines: list[str]) -> bool:
     """Whether the lines are split by spaces and their commas are decimal marks
-    (``1961 1 1 0,0 12,5 3,1``)."""
-    number = re.compile(r"[+-]?\d+(,\d+)?|\d+([-/.])\d+\2\d+")  # or a date
+    (``1961 1 1 0,0 12,5 3,1``). Some of the numbers may have a point."""
+    number = re.compile(r"[+-]?\d+([,.]\d+)?|\d+([-/.])\d+\2\d+")  # or a date
     data = [
         line
         for line in lines

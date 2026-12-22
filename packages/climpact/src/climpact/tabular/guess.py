@@ -4,13 +4,18 @@ The proposal comes with :class:`Question`\\ s, which must be answered before con
 (day/month or month/day, a code for trace rain), and with notes on what was assumed and is
 worth a look (millimetres, since no unit is given). A question is answered by giving the
 setting: a setting passed to :func:`guess` is never second-guessed.
+
+Questions and reasons have what they are about as ``facts``, so that a program can word
+them itself, in another language or for several files at once.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import statistics
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from climpact.tabular import cells
@@ -19,6 +24,7 @@ from climpact.tabular.rows import (
     after_header,
     before_notes,
     filled,
+    first_data,
     has_hour,
     is_compact_date,
     is_data,
@@ -26,6 +32,7 @@ from climpact.tabular.rows import (
     is_number,
     is_units_row,
     plain,
+    rows_of_codes,
 )
 from climpact.tabular.table import WHITESPACE, Cell, Table, is_blank
 
@@ -33,11 +40,32 @@ from climpact.tabular.table import WHITESPACE, Cell, Table, is_blank
 @dataclass(frozen=True)
 class Question:
     """Something the user must say. ``field`` is the :class:`Mapping` setting that answers
-    it, ``options`` its possible values if they are few."""
+    it, ``options`` its possible values if they are few.
+
+    ``facts`` by field: ``codes`` (how many times each is there) and ``rows`` (the first row
+    of each) of ``trace`` and ``missing``, and ``known``, the sure missing codes; ``example``
+    and ``row`` of ``date_order`` and ``first_year``; ``comma`` and ``point`` of ``decimal``;
+    ``most`` of ``prcp_unit`` and ``typical`` of ``temp_unit``."""
 
     field: str
     message: str
     options: tuple[str, ...] = ()
+    facts: dict = field(default_factory=dict, compare=False)
+
+
+@dataclass(frozen=True)
+class Reason:
+    """Why a setting is what it is. ``kind`` is
+
+    - ``given``: the user's;
+    - ``file``: plain from the file;
+    - ``name``: a column's name says so, or a row of units under it;
+    - ``notes``: the notes above the names say so;
+    - ``cell``: one cell settles it, ``text`` in ``row``;
+    - ``assumed``: nothing in the file says so, and it is worth a look."""
+
+    kind: str
+    facts: dict = field(default_factory=dict, compare=False)
 
 
 @dataclass
@@ -45,6 +73,20 @@ class Guess:
     mapping: Mapping
     questions: list[Question] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)  # assumed: worth checking
+    reasons: dict[str, Reason] = field(default_factory=dict)  # by the mapping's setting
+
+    def open_codes(self) -> tuple[str, ...]:
+        """The codes that are asked about: a trace or a value, missing or a value."""
+        asked = (q for q in self.questions if q.field in ("missing", "trace"))
+        return tuple(code for q in asked for code in q.facts["codes"])
+
+    def tentative(self) -> Mapping | None:
+        """A mapping to look at the file with before the questions are answered: codes that
+        are asked about count as missing. None if the dates or columns can't be read yet."""
+        asked = {q.field for q in self.questions}
+        if asked - {"missing", "trace", "prcp_unit", "temp_unit", "sheet"}:
+            return None
+        return self.mapping.with_(missing=(*self.mapping.missing, *self.open_codes()))
 
 
 # ---- column names ------------------------------------------------------------------------
@@ -196,22 +238,25 @@ def _day_columns(row: list[Cell]) -> tuple[int, int] | None:
 class _Guesser:
     def __init__(self, table: Table, given: dict):
         self.table = table
+        self.value_columns: list[int] = []  # where the values are, from 0
         self.given = given  # the user's settings, which are never changed
         self.found: dict = {}
         self.questions: list[Question] = []
         self.notes: list[str] = []
+        self.reasons: dict[str, Reason] = {}
         self.doubtful: tuple[str, ...] = ()  # codes asked about: not used to judge the units
 
     def get(self, name: str):
         return self.given.get(name, self.found.get(name))
 
-    def set(self, name: str, value) -> None:
+    def set(self, name: str, value, why: str = "file", **facts) -> None:
         if name not in self.given:
             self.found[name] = value
+            self.reasons[name] = Reason(why, facts)
 
-    def ask(self, name: str, message: str, options: tuple[str, ...] = ()) -> None:
+    def ask(self, name: str, message: str, options: tuple[str, ...] = (), **facts) -> None:
         if name not in self.given:
-            self.questions.append(Question(name, message, options))
+            self.questions.append(Question(name, message, options, facts))
 
     # ---- columns ---------------------------------------------------------------------
 
@@ -241,6 +286,20 @@ class _Guesser:
         rows = self.table.rows[self.first_row - 1 : end]
         return [c for row in rows if i < len(row) and not is_blank(c := row[i])]
 
+    def row_of(self, text: str) -> int | None:
+        """The first row where a value is written as ``text``."""
+        for n, row in enumerate(self.table.rows[self.first_row - 1 :], start=self.first_row):
+            if any(i < len(row) and isinstance(row[i], str) and row[i].strip() == text
+                   for i in self.value_columns):  # fmt: skip
+                return n
+        return None
+
+    def rows_of(self, codes: Iterable[str]) -> dict[str, int]:
+        """The first row of each code, among the values."""
+        return rows_of_codes(
+            self.table, self.first_row, dict.fromkeys(codes, tuple(self.value_columns))
+        )
+
     def match(self, role: str, taken: set[int]) -> None:
         """Set ``role``'s column from the names, or ask when several fit."""
         if role in self.given:
@@ -266,7 +325,7 @@ class _Guesser:
             names = tuple(str(self.ref(i)) for i in found)
             self.ask(role, f"Several columns could be {_WORDS[role]}: {', '.join(names)}.", names)
         elif found:
-            self.set(role, self.ref(found[0]))
+            self.set(role, self.ref(found[0]), "name")
             taken.add(found[0])
 
     # ---- steps -----------------------------------------------------------------------
@@ -293,6 +352,7 @@ class _Guesser:
         if monthly and days:
             taken |= {days[0] + d * days[1] for d in range(31)}
         self.date_columns(taken, monthly)
+        self.dates_known(monthly)
         if monthly:
             self.match("station", taken)
             self.elements(taken)
@@ -309,7 +369,8 @@ class _Guesser:
             mapping = Mapping(**{**self.found, **self.given})
         except TypeError as exc:
             raise MappingError(str(exc)) from None
-        return Guess(mapping, self.questions, self.notes)
+        reasons = {name: Reason("given") for name in self.given} | self.reasons
+        return Guess(mapping, self.questions, self.notes, reasons)
 
     def rows(self) -> None:
         table = self.table
@@ -317,7 +378,10 @@ class _Guesser:
             self.header_row = self.given["header_row"]
             if self.header_row is not None and not 1 <= self.header_row <= len(table.rows):
                 raise MappingError(f"{table.name}: no row {self.header_row}")
-            self.set("first_row", after_header(table, self.header_row or 0))
+            if self.header_row is None:
+                self.set("first_row", first_data(table))
+            else:
+                self.set("first_row", after_header(table, self.header_row))
         else:
             self.header_row, first_row = _find_rows(table)
             self.set("header_row", self.header_row)
@@ -332,7 +396,8 @@ class _Guesser:
                     f"The names in row {self.header_row} were not used: they make {len(top)} "
                     f"columns and the data {width}. Give each column's number."
                 )
-                self.set("header_row", None)
+                self.set("header_row", None, "unmatched", names=len(top), columns=width,
+                         row=self.header_row)  # fmt: skip
                 self.header_row, top = None, []
         self.header = ["" if is_blank(c) else plain(c) for c in top]
 
@@ -345,6 +410,7 @@ class _Guesser:
         if all(self.get(p) is not None for p in parts):
             return
         for p in parts:  # "Day" alone holds dates; "Month" of a monthly file, 1961-01
+            self.reasons.pop(p, None)
             if (i := self.index(self.found.pop(p, None))) is not None:
                 taken.discard(i)
         self.questions = [q for q in self.questions if q.field not in parts]
@@ -371,13 +437,24 @@ class _Guesser:
             else:
                 self.ask("date", "Which column is the date, or which are the year, month and day?")
 
+    def dates_known(self, monthly: bool) -> None:
+        """Ask for the date when the user has given only some of its columns, or none."""
+        parts = ("year", "month") if monthly else ("year", "month", "day")
+        if (
+            self.get("date") is None
+            and any(self.get(p) is None for p in parts)
+            and not {"date", *parts} & {q.field for q in self.questions}
+        ):
+            text = "Which column is the date, or which are the year, month and day?"
+            self.questions.append(Question("date", text))
+
     def any_variable(self) -> None:
         asked = {q.field for q in self.questions}
         if not any(self.get(v) is not None or v in asked for v in VARIABLES):
-            self.ask(
-                "prcp",
-                "Which columns are the rain, the maximum temperature and the minimum temperature?",
+            text = (
+                "Which columns are the rain, the maximum temperature and the minimum temperature?"
             )
+            self.questions.append(Question("prcp", text))
             return
         absent = [v for v in VARIABLES if self.get(v) is None and v not in asked]
         if absent:
@@ -410,6 +487,7 @@ class _Guesser:
                 taken.add(i)
                 return
         self.found.pop("element", None)
+        self.reasons.pop("element", None)
         self.ask("variable", "Are the values rain, maximum temperature or minimum temperature?",
                  VARIABLES)  # fmt: skip
 
@@ -422,6 +500,7 @@ class _Guesser:
         names = Counter(str(c).strip() for c in self.values(i))
         if len(names) > 1 and names.total() == len(names) and self.get("layout") == "daily":
             self.found.pop("station")
+            self.reasons.pop("station")
         elif len(names) > 1:
             self.notes.append(f"The file has {len(names)} stations.")
 
@@ -429,39 +508,58 @@ class _Guesser:
         i = self.index(self.get("date"))
         if i is None:
             year = self.index(self.get("year"))
-            short = [c for c in self.values(year) if _short_year(c)] if year is not None else []
-            if short:
-                self.ask_first_year(str(short[0]))
+            if year is None:
+                return
+            for n, row in enumerate(self.table.rows[self.first_row - 1 :], self.first_row):
+                if year < len(row) and _short_year(row[year]):
+                    self.ask_first_year(str(row[year]), n)
+                    return
             return
-        texts, numbers = [], 0
-        for c in self.values(i):
-            if isinstance(c, (int, float)) and not 1000_01_01 <= c <= 9999_12_31:
+        texts, numbers, stored = [], 0, 0
+        for n, row in enumerate(self.table.rows[self.first_row - 1 :], self.first_row):
+            c = row[i] if i < len(row) else None
+            if isinstance(c, dt.datetime):
+                stored += 1
+            elif isinstance(c, (int, float)) and not 1000_01_01 <= c <= 9999_12_31:
                 numbers += 1
             elif isinstance(c, str) and (found := cells.date_parts(c)) is not None:
-                texts.append((c, *found))
+                texts.append((c, *found, n))
+        # How the dates are written: ``stored`` as dates, ``numbers``, ``ymd``, ``named`` (a
+        # month's name) or ``order`` (day and month in the order of ``date_order``).
+        form = (
+            "stored" if stored else "numbers" if numbers
+            else "order" if any(not order for _, _, order, _ in texts)
+            else "named" if any(order == "dmy" for _, _, order, _ in texts) else "ymd"
+        )  # fmt: skip
+        why = self.reasons.get("date", Reason("given"))
+        self.reasons["date"] = Reason(why.kind, {"form": form})
         if numbers and self.table.is_workbook:
             self.notes.append(
                 "The dates are stored as numbers and were read as the workbook's day numbers. "
                 "Check the first and last dates."
             )
-        open_ = [(c, p) for c, p, order in texts if not order]
+        open_ = [(c, p, n) for c, p, order, n in texts if not order]
         if open_ and "date_order" not in self.given:
             self.date_order(open_)
-        if any(order != "ymd" and min(p) >= 0 and _two_digits(c, p) for c, p, order in texts):
-            self.ask_first_year(texts[0][0])
+        for c, p, order, n in texts:
+            if order != "ymd" and _two_digits(c, p):
+                self.ask_first_year(c, n)
+                break
 
-    def date_order(self, dates: list[tuple[str, tuple[int, int, int]]]) -> None:
+    def date_order(self, dates: list[tuple[str, tuple[int, int, int], int]]) -> None:
         """The order that fits every date, or a question when several do."""
         orders = ["dmy", "mdy"]
-        if any(_two_digits(c, p) for c, p in dates):
+        if any(_two_digits(c, p) for c, p, _ in dates):
             orders.append("ymd")  # 61-01-31
         misfit = {}
         for order in orders:
             d, m = order.index("d"), order.index("m")
-            misfit[order] = next((c for c, p in dates if p[m] > 12 or p[d] > 31), None)
+            misfit[order] = next(((c, n) for c, p, n in dates if p[m] > 12 or p[d] > 31), None)
         fit = [order for order in orders if misfit[order] is None]
         if len(fit) == 1:
-            self.set("date_order", fit[0])
+            # The date that rules out the last of the other orders.
+            text, row = max((x for x in misfit.values() if x), key=lambda x: x[1])
+            self.set("date_order", fit[0], "cell", text=text, row=row)
         elif fit:
             words = {"dmy": "day/month/year", "mdy": "month/day/year", "ymd": "year/month/day"}
             self.ask(
@@ -469,19 +567,26 @@ class _Guesser:
                 f"Is {dates[0][0]} {' or '.join(words[o] for o in fit)}? The dates fit "
                 f"{'both' if len(fit) == 2 else 'all of them'}.",
                 tuple(fit),
+                example=dates[0][0],
+                row=dates[0][2],
             )
         else:
             self.ask(
                 "date_order",
-                f"No order of day and month fits every date: {misfit['dmy']} isn't day/month and "
-                f"{misfit['mdy']} isn't month/day. The file mixes both, so it can't be read.",
+                f"No order of day and month fits every date: {misfit['dmy'][0]} isn't day/month "
+                f"and {misfit['mdy'][0]} isn't month/day. The file mixes both, so it can't be "
+                "read.",
+                dmy=misfit["dmy"],
+                mdy=misfit["mdy"],
             )
 
-    def ask_first_year(self, example: str) -> None:
+    def ask_first_year(self, example: str, row: int) -> None:
         self.ask(
             "first_year",
             f"The years have two digits ({example}). What is the first year of the record, "
             "such as 1931?",
+            example=example,
+            row=row,
         )
 
     # ---- values ----------------------------------------------------------------------
@@ -490,8 +595,7 @@ class _Guesser:
         by_variable = self.monthly_values() if monthly else self.daily_values()
         if not by_variable:
             return
-        everything = [c for values in by_variable.values() for c in values]
-        self.decimal(everything)
+        self.decimal([c for values in by_variable.values() for c in values])
         self.missing(by_variable)
         decimal = self.get("decimal") or "."
         known = Mapping(missing=tuple(self.get("missing") or ()))
@@ -499,38 +603,44 @@ class _Guesser:
         texts: Counter = Counter()
         for variable, values in by_variable.items():
             parsed[variable] = []
-            for c in values:
-                if cells.matches(c, (*known.missing_codes(variable), *self.doubtful)):
+            codes = (*known.missing_codes(variable), *self.doubtful)
+            for c, n in values.items():
+                if cells.matches(c, codes):
                     continue
                 try:
-                    parsed[variable].append(cells.number(c, decimal))
+                    parsed[variable] += [cells.number(c, decimal)] * n
                 except cells.CellError:
                     if variable == "prcp":
-                        texts[str(c).strip()] += 1
+                        texts[str(c).strip()] += n
         self.trace(texts, parsed.get("prcp", []))
         self.units(parsed)
 
-    def daily_values(self) -> dict[str, list[Cell]]:
+    # The cells of each variable, as how many times each is there: a long record has few
+    # different values.
+
+    def daily_values(self) -> dict[str, Counter]:
         out = {}
         for v in VARIABLES:
             if (i := self.index(self.get(v))) is not None:
-                out[v] = self.values(i)
+                self.value_columns.append(i)
+                out[v] = Counter(self.values(i))
         return out
 
-    def monthly_values(self) -> dict[str, list[Cell]]:
+    def monthly_values(self) -> dict[str, Counter]:
         first, step = self.index(self.get("day_1")), self.get("day_step") or 1
         if first is None:
             return {}
+        self.value_columns = list(range(first, first + 31 * step, step))
         element = self.index(self.get("element"))
         words = {w.casefold(): v for v, w in (self.get("elements") or {}).items()}
-        out: dict[str, list[Cell]] = {}
+        out: dict[str, Counter] = {}
         for row in self.table.rows[self.first_row - 1 :]:
             variable = self.get("variable")
             if element is not None and element < len(row):
                 variable = words.get(str(row[element]).strip().casefold())
             if variable:
-                values = out.setdefault(variable, [])
-                values += [c for c in row[first : first + 31 * step : step] if not is_blank(c)]
+                days = row[first : first + 31 * step : step]
+                out.setdefault(variable, Counter()).update(c for c in days if not is_blank(c))
         return out
 
     def decimal(self, values: list[Cell]) -> None:
@@ -539,24 +649,32 @@ class _Guesser:
         commas = [c for c in values if isinstance(c, str) and re.fullmatch(r"[+-]?\d*,\d+", c)]
         points = [c for c in values if isinstance(c, str) and re.fullmatch(r"[+-]?\d*\.\d+", c)]
         if not commas:
-            self.set("decimal", ".")
+            if points:
+                self.set("decimal", ".", "cell", text=points[0], row=self.row_of(points[0]))
+            else:
+                self.set("decimal", ".")
         elif points:
             self.ask(
                 "decimal",
                 f"Some values have a decimal comma ({commas[0]}) and others a point "
                 f"({points[0]}). Which is the decimal mark?",
                 (".", ","),
+                comma=commas[0],
+                point=points[0],
+                row=self.row_of(commas[0]),
             )
         elif all(re.fullmatch(r"[+-]?\d{1,3},\d{3}", c) for c in commas):
             self.ask(
                 "decimal",
                 f"Is the comma in {commas[0]} a decimal mark?",
                 (".", ","),
+                comma=commas[0],
+                row=self.row_of(commas[0]),
             )
         else:
-            self.set("decimal", ",")
+            self.set("decimal", ",", "cell", text=commas[0], row=self.row_of(commas[0]))
 
-    def missing(self, by_variable: dict[str, list[Cell]]) -> None:
+    def missing(self, by_variable: dict[str, Counter]) -> None:
         """The codes for missing: known words, and known numbers that stand well away from
         the variable's other values. -99 in a file in tenths of a °C is -9.9 °C."""
         if "missing" in self.given:
@@ -569,12 +687,12 @@ class _Guesser:
         doubtful: Counter = Counter()
         for variable, values in by_variable.items():
             numbers: Counter = Counter()
-            for c in values:
+            for c, n in values.items():
                 if isinstance(c, str) and c.strip().casefold() in _MISSING_TEXT:
-                    words[c.strip()] += 1
+                    words[c.strip()] += n
                     continue
                 try:
-                    numbers[c if isinstance(c, (int, float)) else float(c.replace(",", "."))] += 1
+                    numbers[c if isinstance(c, (int, float)) else float(c.replace(",", "."))] += n
                 except (ValueError, AttributeError):
                     continue
             others = {x: n for x, n in numbers.items()
@@ -595,17 +713,23 @@ class _Guesser:
                     real.add(code)
         codes = sorted(words, key=words.get, reverse=True)
         told = [f"{c} ({words[c]} times)" for c in codes]
+        counts = {c: words[c] for c in codes}
         for code, where in found.items():
             if code in doubtful:
                 doubtful[code] += sum(where.values())
             elif code in real:
                 for variable, n in where.items():
                     codes.append(f"{variable}={code}")
+                    counts[codes[-1]] = n
                     told.append(f"{code} in {variable} only ({n} times)")
             else:
                 codes.append(code)
+                counts[code] = sum(where.values())
                 told.append(f"{code} ({sum(where.values())} times)")
-        self.set("missing", tuple(codes))
+        if codes:
+            self.set("missing", tuple(codes), "assumed", codes=counts)
+        else:
+            self.set("missing", ())
         self.doubtful = tuple(doubtful)
         if codes:
             self.notes.append(f"Read as missing: {', '.join(told)}.")
@@ -616,6 +740,9 @@ class _Guesser:
                 f"Is this a code for missing: {listed}? Give every missing code"
                 + (f", with {', '.join(codes)}" if codes else "")
                 + ", or none if it is a real value.",
+                codes=dict(doubtful),
+                known=tuple(codes),
+                rows=self.rows_of(doubtful),
             )
 
     def trace(self, texts: Counter, rain: list[float]) -> None:
@@ -631,6 +758,8 @@ class _Guesser:
                 f"The rain column has {listed}. Is it a trace (rain too small to measure) or no "
                 "rain? Give the code and the value to use, usually 0, or list it as missing.",
                 tuple(seen),
+                codes=dict(seen.most_common()),
+                rows=self.rows_of(seen),
             )
 
     def units(self, parsed: dict[str, list[float]]) -> None:
@@ -668,10 +797,10 @@ class _Guesser:
             return
         if said == UNKNOWN:
             self.ask("prcp_unit", "What unit is the rain in? The column's name gives one that "
-                     "isn't known.", PRCP_UNITS)  # fmt: skip
+                     "isn't known.", PRCP_UNITS, unknown=True)  # fmt: skip
             return
         if said:
-            self.set("prcp_unit", said)
+            self.set("prcp_unit", said, "name")
             return
         wet = [x for x in rain if x > 0]
         hundredths = [x for x in wet if round(x, 1) != round(x, 4)]
@@ -682,6 +811,7 @@ class _Guesser:
                 "prcp_unit",
                 f"Is the rain in millimetres or inches? The most on one day is {max(wet):g}.",
                 ("mm", "in"),
+                most=max(wet),
             )
         elif wet and whole and (tenths or temp == "0.1C" or (len(wet) >= 30 and max(wet) > 300)):
             self.ask(
@@ -689,24 +819,26 @@ class _Guesser:
                 f"Is the rain in millimetres or tenths of one? The most on one day is "
                 f"{max(wet):g}.",
                 ("mm", "0.1mm"),
+                most=max(wet),
             )
         elif "prcp_unit" not in self.given:
-            self.set("prcp_unit", "mm")
+            self.set("prcp_unit", "mm", "assumed", most=max(rain, default=None))
             self.notes.append("No unit is given for rain. Read as millimetres.")
 
     def temp_unit(self, parsed: dict[str, list[float]], said: str | None) -> str | None:
         """Set the temperatures' unit, or ask. Returns the unit, or the likely one."""
-        temps = parsed.get("tmax") or parsed.get("tmin")
+        variable = "tmax" if parsed.get("tmax") else "tmin"
+        temps = parsed.get(variable)
         if "temp_unit" in self.given:
             return self.given["temp_unit"]
         if not temps:
             return None
         if said == UNKNOWN:
             self.ask("temp_unit", "What unit are the temperatures in? The column's name gives one "
-                     "that isn't known.", TEMP_UNITS)  # fmt: skip
+                     "that isn't known.", TEMP_UNITS, unknown=True)  # fmt: skip
             return None
         if said:
-            self.set("temp_unit", said)
+            self.set("temp_unit", said, "name")
             return said
         middle = statistics.median(temps)
         high = sorted(temps)[int(len(temps) * 0.99)]
@@ -717,7 +849,7 @@ class _Guesser:
         elif high > 57 or middle > 42:
             likely = ("F", "C", "0.1C")
         else:
-            self.set("temp_unit", "C")
+            self.set("temp_unit", "C", "assumed", typical=middle, variable=variable)
             self.notes.append("No unit is given for temperature. Read as °C.")
             return "C"
         what = {"K": "kelvin", "0.1C": "tenths of a °C", "F": "°F"}[likely[0]]
@@ -726,6 +858,8 @@ class _Guesser:
             f"What unit are the temperatures in? A typical one is {middle:g}, which looks "
             f"like {what}.",
             likely,
+            typical=middle,
+            variable=variable,
         )
         return likely[0]
 

@@ -27,7 +27,16 @@ FIRST_YEAR, LAST_YEAR = 1700, 2200
 
 
 class CellError(ValueError):
-    """The cell can't be read. The message completes "row 5, column Date: "."""
+    """The cell can't be read. The message completes "row 5, column Date: ".
+
+    ``kind`` says what is wrong, for a program that words it differently: ``number`` (it
+    isn't one), ``date_as_number``, ``date``, ``order`` (day/month or month/day), ``century``,
+    ``impossible_year``, ``calendar`` (no such day), ``month_of_year``, ``year``, ``month``
+    or ``day``."""
+
+    def __init__(self, message: str, kind: str = ""):
+        super().__init__(message)
+        self.kind = kind
 
 
 def number(cell: Cell, decimal: str) -> float:
@@ -35,10 +44,10 @@ def number(cell: Cell, decimal: str) -> float:
     if isinstance(cell, (int, float)):
         return float(cell)
     if isinstance(cell, dt.datetime):
-        raise CellError(f"a date ({cell.date()}), where a number was expected")
+        raise CellError(f"a date ({cell.date()}), where a number was expected", "date_as_number")
     text = str(cell).strip().replace("−", "-")  # a typographic minus sign
     if not _NUMBER[decimal].fullmatch(text):
-        raise CellError(f"{cell!r} is not a number")
+        raise CellError(f"{cell!r} is not a number", "number")
     return float(text.replace(",", "."))
 
 
@@ -114,13 +123,13 @@ def date(
             from openpyxl.utils.datetime import from_excel
 
             return from_excel(cell, epoch=epoch).date()
-        raise CellError(f"{cell!r} is not a date")
+        raise CellError(f"{cell!r} is not a date", "date")
     if not isinstance(cell, str) or (found := date_parts(cell)) is None:
-        raise CellError(f"{cell!r} is not a date")
+        raise CellError(f"{cell!r} is not a date", "date")
     parts, certain = found
     order = certain or order
     if not order:
-        raise CellError(f"{cell!r}: day/month or month/day?")
+        raise CellError(f"{cell!r}: day/month or month/day?", "order")
     named = dict(zip(order, parts, strict=True))
     year = full_year(named["y"], first_year, cell)
     return _date(year, named["m"], named["d"], cell)
@@ -131,18 +140,20 @@ def full_year(year: int, first_year: int | None, cell: Cell) -> int:
     if year >= 100:
         return year
     if first_year is None:
-        raise CellError(f"{cell!r}: the year has two digits, so the century is not known")
+        raise CellError(
+            f"{cell!r}: the year has two digits, so the century is not known", "century"
+        )
     year += first_year // 100 * 100
     return year + 100 if year < first_year else year
 
 
 def _date(year: int, month: int, day: int, cell: Cell) -> dt.date:
     if not FIRST_YEAR <= year <= LAST_YEAR:
-        raise CellError(f"{cell!r}: the year {year} is not possible")
+        raise CellError(f"{cell!r}: the year {year} is not possible", "impossible_year")
     try:
         return dt.date(year, month, day)
     except ValueError:
-        raise NoSuchDay(f"{cell!r} is not a date in the calendar") from None
+        raise NoSuchDay(f"{cell!r} is not a date in the calendar", "calendar") from None
 
 
 def year_month(cell: Cell) -> tuple[int, int]:
@@ -157,10 +168,10 @@ def year_month(cell: Cell) -> tuple[int, int]:
     else:
         found = date_parts(text)
         if found is None or found[1] != "ymd":
-            raise CellError(f"{cell!r} is not a year and month")
+            raise CellError(f"{cell!r} is not a year and month", "month_of_year")
         year, month = found[0][:2]
     if not (1 <= month <= 12 and FIRST_YEAR <= year <= LAST_YEAR):
-        raise CellError(f"{cell!r} is not a year and month")
+        raise CellError(f"{cell!r} is not a year and month", "month_of_year")
     return year, month
 
 
@@ -173,5 +184,5 @@ def whole(cell: Cell, low: int, high: int, what: str) -> int:
     except ValueError:
         value = float("nan")
     if not value.is_integer() or not low <= value <= high:
-        raise CellError(f"{cell!r} is not a {what}")
+        raise CellError(f"{cell!r} is not a {what}", what)
     return int(value)

@@ -36,9 +36,9 @@ too large in the quality checks, and replace them with -99.9.
 
 ## In this app {#here}
 
-[Add stations](url:stations:add) reads the same files. It lists every problem with its line
-and the value it found, not only the first. These six problems need the same corrections
-here.
+[Add stations](url:stations:add) reads the same files, and these problems need the same
+corrections. It lists every problem with its line, not only the first, and warns about -999,
+-9999 and similar values. `climpact run` gives the same warning.
 
 If your data are in a spreadsheet or a CSV export, [`climpact convert`](guide:command-line#convert)
 can make the station file for you. It reads dates in one column, semicolons, decimal commas

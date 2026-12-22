@@ -35,6 +35,6 @@ Give the names with `--tmax`, `--tmin` and `--prec`:
 climpact gridded-indices data.nc --tmax tmax --tmin tmin --prec precip --out results
 ```
 
-If a name is not in the files, the message says which. On the Gridded pages of
-the version on your own computer, the variables are listed from the files and you choose
-them. [Gridded input files](guide:format-gridded-inputs) has the units that are read.
+If a name is not in the files, the message says which, and lists the variables that are. On
+the Gridded pages of the version on your own computer, you choose the variables from that
+list. [Gridded input files](guide:format-gridded-inputs) has the units that are read.

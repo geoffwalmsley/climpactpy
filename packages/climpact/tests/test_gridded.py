@@ -259,7 +259,7 @@ def test_memory_is_bounded_by_the_block_not_the_grid(tmp_path):
 
 def test_command_line(tmp_path, capsys):
     path = write_grid(tmp_path / "g.nc")
-    out = tmp_path / "thresholds.nc"
+    out = tmp_path / "new" / "folder" / "thresholds.nc"  # made if missing (#444)
     args = ["gridded-thresholds", str(path), "--out", str(out), "--base-start", "1972"]
     assert main([*args, "--base-end", "1979", "--institution", "Uni", "--workers", "2"]) == 0
     assert "Wrote" in capsys.readouterr().out
@@ -270,4 +270,7 @@ def test_command_line(tmp_path, capsys):
         assert nc.dimensions["base_time"].isunlimited()
     with pytest.raises(SystemExit):
         main(["gridded-thresholds", str(path), "--out", str(out), "--tmax", "nope"])
-    assert "not found" in capsys.readouterr().err
+    assert (
+        f"variable 'nope' (maximum temperature) not found in {path}; the other variables there "
+        "are tasmax"
+    ) in capsys.readouterr().err

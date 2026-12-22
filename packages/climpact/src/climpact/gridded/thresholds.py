@@ -447,6 +447,7 @@ def write_grid_thresholds(
     check_base_period(time, base_start, base_end)
     path = Path(path)
     blocks = list(inp.blocks())
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     nc = create_thresholds_file(tmp, inp, base_start, base_end, author)
     try:

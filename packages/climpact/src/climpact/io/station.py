@@ -41,28 +41,109 @@ COLUMNS = ["year", "month", "day", "prcp", "tmax", "tmin"]
 _INTEGER = re.compile(r"^[+-]?\d+$")
 NA_STRING = "NA"  # R read.table's default na.strings
 
+# Numbers other programs write for a missing value. They are data here, as in R, so a file
+# that has them is read, with a warning (missing_codes).
+_NINES = (999, 999.9, 9999, 9999.9, 99999, 99999.9)
+MISSING_CODES = (-99.0, *_NINES, *(-v for v in _NINES))
+_ONE_COLUMN_DATE = re.compile(r"^\d{1,4}([-/.])\d{1,2}\1\d{1,4}$")
+
+
+class StationFileError(ValueError):
+    """A station file that cannot be read, with the line and what to change."""
+
+
+def layout_problem(line: str) -> str | None:
+    """Why a line without six values looks like another layout: ``"semicolons"`` between the
+    values, or the ``"date"`` in one column. None for any other line."""
+    if line.count(";") >= 3:
+        return "semicolons"
+    fields = line.replace(",", " ").split()
+    return "date" if fields and _ONE_COLUMN_DATE.match(fields[0]) else None
+
+
+_LAYOUT_ADVICE = {
+    "semicolons": "the values are separated by semicolons: use spaces, tabs or commas",
+    "date": "the date is in one column: write year, month and day in three",
+}
+_CONVERT = " (or make a station file from it with 'climpact convert')"
+
 
 def read_station_rows(path: str | Path) -> pd.DataFrame:
     """Read a station text file as R's ``read_user_file`` does: every row, in file order.
 
     Returns the six columns ``year``, ``month``, ``day``, ``prcp``, ``tmax``, ``tmin`` as
     floats, with ``-99.9`` in the last three as NaN, and ``NA`` in any column as NaN.
-    Invalid dates are kept.
+    Invalid dates are kept. Raises :class:`StationFileError` for a line that is not six
+    numbers, with its number in the file.
     """
-    lines = [line.replace(",", "\t") for line in Path(path).read_text().splitlines()]
-    lines = [line for line in lines if line.strip()]
-    if lines and not _INTEGER.match(lines[0].split()[0]):
+    try:
+        text = Path(path).read_text()
+    except UnicodeDecodeError:
+        raw = Path(path).read_bytes()
+        if b"\x00" in raw or raw.startswith(b"PK\x03\x04"):
+            raise StationFileError(
+                f"{path} is not a text file: save it as text, or make a station file from it "
+                "with 'climpact convert'"
+            ) from None
+        text = raw.decode("latin-1")  # an accent in an older file's header
+    lines = [(n, line) for n, line in enumerate(text.splitlines(), start=1)]
+    lines = [(n, line) for n, line in lines if line.replace(",", " ").strip()]
+    if lines and not _INTEGER.match(lines[0][1].replace(",", " ").split()[0]):
         lines = lines[1:]
 
-    rows = [["nan" if f == NA_STRING else f for f in line.split()] for line in lines]
-    for number, row in enumerate(rows, start=1):
+    rows = []
+    for number, line in lines:
+        row = line.replace(",", "\t").split()
         if len(row) != len(COLUMNS):
-            raise ValueError(f"{path}: data row {number} has {len(row)} fields, expected 6")
+            why = _LAYOUT_ADVICE.get(layout_problem(line))
+            if why is None:
+                found = "1 value" if len(row) == 1 else f"{len(row)} values"
+                why = f"{found}, expected 6 (year month day precipitation TX TN)"
+            else:
+                why += _CONVERT
+            raise StationFileError(f"{path}, line {number}: {why}")
+        rows.append(["nan" if f == NA_STRING else f for f in row])
+    try:
+        values = np.array(rows, dtype=float)
+    except ValueError:
+        raise _not_a_number(path, lines, rows) from None
 
-    df = pd.DataFrame(np.array(rows, dtype=float).reshape(-1, len(COLUMNS)), columns=COLUMNS)
+    df = pd.DataFrame(values.reshape(-1, len(COLUMNS)), columns=COLUMNS)
     for column in ("prcp", "tmax", "tmin"):
         df.loc[df[column] == MISSING_VALUE, column] = np.nan
     return df
+
+
+def _not_a_number(path, lines: list[tuple[int, str]], rows: list[list[str]]) -> StationFileError:
+    for (number, _line), row in zip(lines, rows, strict=True):
+        for field in row:
+            try:
+                float(field)
+            except ValueError:
+                return StationFileError(
+                    f"{path}, line {number}: {field!r} is not a number (missing values are "
+                    f"written {MISSING_VALUE})"
+                )
+    return StationFileError(f"{path} has a value that is not a number")  # pragma: no cover
+
+
+def missing_codes(df: pd.DataFrame) -> list[tuple[str, float, int]]:
+    """Values that other programs write for missing data, such as -999: the variable, the
+    value and on how many days. They are data here, as in R, and make indices wrong."""
+    found = []
+    for variable in VARIABLES:
+        counts = df.loc[df[variable].isin(MISSING_CODES), variable].value_counts()
+        found += [(variable, float(value), int(n)) for value, n in counts.items()]
+    return found
+
+
+def missing_code_warnings(df: pd.DataFrame) -> list[str]:
+    """:func:`missing_codes` in words, for the command line and ``climpact.calculate``."""
+    return [
+        f"{variable} is {value:g} on {n} day{'' if n == 1 else 's'}, and is used as data: if "
+        f"that means missing, write {MISSING_VALUE}"
+        for variable, value, n in missing_codes(df)
+    ]
 
 
 def read_station_file(path: str | Path) -> pd.DataFrame:
@@ -179,13 +260,13 @@ def merged_rows(df: pd.DataFrame) -> pd.DataFrame:
     dropped. Returns the columns of :func:`read_station_file`.
     """
     if df.empty:
-        raise ValueError("station file contains no valid dates")
+        raise StationFileError("station file contains no valid dates")
     first, last = df["date"].iloc[0], df["date"].iloc[-1]
     if last < first:
         # R's seq(first.date, last.date, "day") fails ("wrong sign in 'by' argument").
-        raise ValueError(
+        raise StationFileError(
             f"the last row of the station file ({last.date()}) is dated before the first "
-            f"({first.date()})"
+            f"({first.date()}): sort it by date"
         )
     rows = df[(df["date"] >= first) & (df["date"] <= last)]
     days = pd.date_range(first, last, freq="D")

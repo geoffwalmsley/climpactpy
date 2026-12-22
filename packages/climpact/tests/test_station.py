@@ -3,7 +3,13 @@ import pandas as pd
 import pytest
 
 from climpact.config import StationMetadata
-from climpact.io.station import read_station_file, station_dataset
+from climpact.io.station import (
+    StationFileError,
+    missing_code_warnings,
+    missing_codes,
+    read_station_file,
+    station_dataset,
+)
 from climpact.station import load_station
 
 from .parity.catalogue import REFERENCE_DIR, STATION
@@ -72,6 +78,47 @@ def test_wrong_number_of_columns_is_an_error(tmp_path):
     path = write(tmp_path, "2001 1 1 0 20\n")
     with pytest.raises(ValueError, match="expected 6"):
         read_station_file(path)
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("year,month\n\n2001 1 1 0 20\n", "line 3: 5 values, expected 6"),
+        ("2001 1 1 0 20 10\n2001 1 2 0 N/A 10\n", "line 2: 'N/A' is not a number"),
+        ("2001;1;1;0;20;10\n2001;1;2;0;20;10\n", "line 2: the values are separated by semicolons"),
+        ("2001;1;1;0,5;20,1;10,2\n" * 2, "line 2: the values are separated by semicolons"),
+        ("2001-01-01 0 20 10\n2001-01-02 0 20 10\n", "line 2: the date is in one column"),
+        ("date,p,tx,tn\n31/01/2001,0,20,10\n", "line 2: the date is in one column"),
+    ],
+)
+def test_an_unreadable_file_names_its_line_and_the_cause(tmp_path, text, message):
+    """#444: line numbers are the file's, with blank lines and the header counted."""
+    path = write(tmp_path, text)
+    with pytest.raises(StationFileError) as raised:
+        read_station_file(path)
+    assert str(raised.value).startswith(f"{path}, {message}")
+    assert ("climpact convert" in str(raised.value)) == ("column" in message or "semi" in message)
+
+
+def test_a_spreadsheet_is_not_text_but_an_old_header_is(tmp_path):
+    path = tmp_path / "s.txt"
+    path.write_bytes(b"PK\x03\x04\x14\x00\xff\xfe")
+    with pytest.raises(StationFileError, match="not a text file"):
+        read_station_file(path)
+    path.write_bytes("année mois jour p tx tn\n2001 1 1 0 20 10\n".encode("latin-1"))
+    assert len(read_station_file(path)) == 1
+
+
+def test_codes_for_missing_values_are_reported_and_used(tmp_path):
+    """#444: -999 is data, as in R, so say so."""
+    path = write(
+        tmp_path,
+        "2001 1 1 -99.9 -999 -9999\n2001 1 2 0 -999 -99\n2001 1 3 99.9 20 NA\n",
+    )
+    df = read_station_file(path)
+    assert df["tmax"].tolist() == [-999, -999, 20]
+    assert missing_codes(df) == [("tmax", -999, 2), ("tmin", -9999, 1), ("tmin", -99, 1)]
+    assert missing_code_warnings(df)[0].startswith("tmax is -999 on 2 days, and is used as data")
 
 
 def test_dataset_covers_full_years_and_last_duplicate_wins(tmp_path):

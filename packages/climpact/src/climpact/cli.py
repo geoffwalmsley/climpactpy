@@ -24,6 +24,7 @@ sector data with a station already run, as the app's step 4 (see :mod:`climpact.
 from __future__ import annotations
 
 import argparse
+import errno
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -613,6 +614,12 @@ def _custom(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Custom
 
 def run_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from climpact.batch import run_station
+    from climpact.io.station import (
+        StationFileError,
+        merged_rows,
+        missing_code_warnings,
+        read_station_file,
+    )
 
     if not args.station_file.is_file():
         parser.error(f"station file not found: {args.station_file}")
@@ -637,6 +644,13 @@ def run_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
     )
     modules = _modules(args, parser)
     _plots_available(args, parser)
+    try:
+        rows = read_station_file(args.station_file)
+        merged_rows(rows)
+    except StationFileError as exc:
+        parser.error(str(exc))
+    for warning in missing_code_warnings(rows):
+        print(f"climpact: warning: {warning}", file=sys.stderr)
     progress = None
     if args.progress:
 
@@ -701,6 +715,8 @@ def batch_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         done += 1
         if result.ok:
             print(f"[{done}/{total}] {result.name}: wrote {result.written} files")
+            for warning in result.warnings:
+                print(f"  {result.name}: warning: {warning}", file=sys.stderr)
         else:
             first_line = result.error.splitlines()[0]
             print(f"[{done}/{total}] {result.name}: FAILED: {first_line}")
@@ -918,9 +934,23 @@ def modules_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -
     return 0
 
 
+# A folder that cannot be written to or a full disk: the user's to fix, so no traceback.
+_OUTPUT_ERRORS = (errno.EACCES, errno.EPERM, errno.EROFS, errno.ENOSPC)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+    try:
+        return _run(args, parser)
+    except OSError as exc:
+        if exc.errno not in _OUTPUT_ERRORS:
+            raise
+        where = f": {exc.filename}" if exc.filename else ""
+        parser.error(f"{exc.strerror}{where}")
+
+
+def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     if args.command == "run":
         return run_command(args, parser)
     if args.command == "batch":

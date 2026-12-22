@@ -29,6 +29,6 @@ A related message, `'names' attribute [6] must be the same length as the vector`
 
 ## In this app {#here}
 
-`climpact gridded-indices` makes the output folder if it can. For
-`climpact gridded-thresholds`, make the folder first. On the Gridded pages of the
-version on your own computer, the results go to a folder of the app.
+`climpact gridded-thresholds` and `climpact gridded-indices` make the output folder if they
+can. If not, they name the folder and say why. On the Gridded pages of the version on your
+own computer, the results go to a folder of the app.

@@ -1,3 +1,5 @@
+import os
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -65,3 +67,35 @@ def test_bad_arguments(station_file, tmp_path, args):
 def test_missing_station_file(tmp_path):
     with pytest.raises(SystemExit):
         main(["run", str(tmp_path / "nope.txt"), "--out", str(tmp_path)])
+
+
+def test_run_says_what_to_fix_in_the_file(station_file, tmp_path, capsys):
+    """#444: a file that cannot be read stops with one line, not a traceback."""
+    lines = station_file.read_text().splitlines()
+    out = tmp_path / "out"
+    station_file.write_text("\n".join([lines[0], lines[1].rsplit(" ", 1)[0], *lines[2:]]))
+    with pytest.raises(SystemExit) as stopped:
+        main(["run", str(station_file), "--out", str(out)])
+    assert stopped.value.code == 2
+    assert f"{station_file}, line 2: 5 values, expected 6" in capsys.readouterr().err
+
+    station_file.write_text("\n".join(reversed(lines)))
+    with pytest.raises(SystemExit):
+        main(["run", str(station_file), "--out", str(out)])
+    assert "is dated before the first (2001-12-31): sort it by date" in capsys.readouterr().err
+
+    station_file.write_text("\n".join(line.replace("-99.9", "-999") for line in lines))
+    assert main(["run", str(station_file), "--out", str(out)]) == 0
+    assert "warning: tmin is -999 on 731 days" in capsys.readouterr().err
+
+
+def test_an_output_folder_that_cannot_be_written_to(station_file, tmp_path, capsys):
+    locked = tmp_path / "locked"
+    locked.mkdir()
+    locked.chmod(0o500)
+    if os.access(locked, os.W_OK):
+        pytest.skip("running as a user who may write anywhere")
+    with pytest.raises(SystemExit) as stopped:
+        main(["run", str(station_file), "--out", str(locked / "out")])
+    assert stopped.value.code == 2
+    assert f"Permission denied: {locked}" in capsys.readouterr().err

@@ -86,6 +86,7 @@ class StationResult:
     skipped: tuple[str, ...] = ()
     error: str | None = None
     error_file: Path | None = None
+    warnings: tuple[str, ...] = ()  # what to check in the file of a station that ran
 
     @property
     def ok(self) -> bool:
@@ -282,6 +283,8 @@ def _process(
     progress: BatchProgress | None = None,
 ) -> StationResult:
     """Run one station, turning any exception into a failed result."""
+    from climpact.io.station import StationFileError, missing_code_warnings, read_station_file
+
     result = StationResult(station.name, station.station_file)
     station_progress = None
     if progress is not None:
@@ -296,6 +299,7 @@ def _process(
         path = data_dir / station.station_file
         if not path.is_file():
             raise FileNotFoundError(f"station file not found: {path}")
+        warnings = tuple(missing_code_warnings(read_station_file(path)))
         written, skipped = run_station(
             path,
             station.metadata(base_start, base_end),
@@ -308,10 +312,12 @@ def _process(
             report=report_dir is not None,
             report_path=None if report_dir is None else report_file(report_dir, station.name),
         )
+    except StationFileError as exc:
+        return replace(result, error=str(exc))
     except Exception as exc:  # noqa: BLE001 - reported per station, the batch carries on
         detail = "".join(traceback.format_exception_only(exc)).strip()
         return replace(result, error=detail)
-    return replace(result, written=len(written), skipped=tuple(skipped))
+    return replace(result, written=len(written), skipped=tuple(skipped), warnings=warnings)
 
 
 # Seconds to wait for the end of a finished station's progress, which is already sent.

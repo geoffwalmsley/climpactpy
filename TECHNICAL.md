@@ -450,7 +450,9 @@ returns them.
 ## Spreadsheets and CSV exports
 
 `climpact.tabular` (#395, `climpact convert`; not in R) turns the files people have into
-Climpact text files. R's reader, `io/station.py`, is unchanged and reads only R's format.
+Climpact text files. R's reader, `io/station.py`, reads only R's format. For a file it cannot
+read it raises `StationFileError`, with the line of the file and what to change;
+`climpact run` prints that as one line, and a batch writes it to the station's error file (#444).
 
 | Module | What it does |
 | --- | --- |
@@ -5957,7 +5959,9 @@ page.
 `station_file.inspect_station_bytes` checks the file before anything is saved:
 
 - *Problems* stop the file: empty, not text (a zip or Excel workbook, or NUL bytes), no
-  data rows, a line without six values, a value that is not a number (`NA` is accepted as
+  data rows, a line without six values, semicolons between the values or the date in one
+  column (`io.station.layout_problem`, #444: one problem for the whole file, which points to
+  `climpact convert`), a value that is not a number (`NA` is accepted as
   missing, as R reads it; "na", "N/A" and similar get "write missing values as -99.9 (or
   NA, in capitals)"; a comma inside a number gets a note that commas
   separate values), no valid date, the last row dated before the first. Each names the
@@ -5970,7 +5974,9 @@ page.
 - *Warnings* do not stop it, for what R accepts silently: dates that do not exist
   (dropped), rows dated outside the first row's and last row's dates (dropped), rows out
   of order (sorted), repeated dates (the indices use the last row), a variable with no
-  values.
+  values, and values that other programs write for missing data (`io.station.missing_codes`:
+  -99 and ±999, ±9999, ±99999 with or without .9, #444). Those are used as data, as in R, so
+  a station with -999 has a TXn of -999 °C; the warning says on how many days.
 - The accepted file is stored as UTF-8 without a byte-order mark: the core reads with
   Python's default encoding, and a BOM would make the first data row a header (as it does
   in R). A header in Latin-1 is decoded as such.

@@ -1,0 +1,53 @@
+name: Zenodo
+
+# Archive a release on Zenodo by hand (#378; RELEASING.md > "Zenodo"). New releases do not
+# need it: release.yml's `zenodo` job archives them. It is for a release made before that
+# job, and for looking at a draft first: without `publish` it only makes a draft, which
+# Zenodo shows to nobody but its owner, and a second run with `publish` publishes it.
+#
+# Run it from main (Actions > Zenodo > Run workflow): the environment `zenodo`, which holds
+# ZENODO_TOKEN, refuses other branches.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release's tag, e.g. v0.3.0
+        type: string
+        required: true
+      publish:
+        description: Publish it (a published record can't be taken back)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenodo
+  cancel-in-progress: false
+
+jobs:
+  zenodo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: zenodo
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: false
+          python-version: "3.12"
+      - name: Archive the release
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          PUBLISH: ${{ inputs.publish && '--publish' || '' }}
+        run: >-
+          uv run --no-project --with pyyaml==6.0.3 python -I scripts/zenodo.py
+          "$TAG" ${PUBLISH:+"$PUBLISH"}

@@ -18,9 +18,11 @@ and then PyPI, attaches the built files to the release, and pushes the
   PyPI. The image is pushed as `X.Y.Z` and `latest`.
 - A final release is then **deployed to climpact.app** by the workflow's last job,
   `deploy` (#126; `deploy/README.md` › "Deploy on release"); pre-releases are not.
-- No API token exists anywhere: both indexes accept uploads from `release.yml` through
-  **Trusted Publishing** (OpenID Connect), and the image is pushed with the workflow's own
-  `GITHUB_TOKEN`.
+- Each final release is also **archived on Zenodo** and gets a DOI (#378).
+- No API token is needed for the packages or the image: both indexes accept uploads from
+  `release.yml` through **Trusted Publishing** (OpenID Connect), and the image is pushed with the
+  workflow's own `GITHUB_TOKEN`. Zenodo has no such thing, so its token is a secret of the
+  `zenodo` environment.
 
 What the workflow checks and in what order is in the header of
 [`.github/workflows/release.yml`](.github/workflows/release.yml) and in TECHNICAL.md ›
@@ -108,17 +110,30 @@ from creating release tags.
 
 ### 4. Zenodo: a DOI for each release
 
-[Zenodo](https://zenodo.org/) archives every GitHub Release and gives it a DOI, so that a
-paper can cite the exact version (#378). It has to be on **before** a release: it doesn't
-pick up earlier ones.
+[Zenodo](https://zenodo.org/) keeps a permanent copy of every final release and gives it a DOI,
+so that a paper can cite the exact version (#378). `release.yml`'s `zenodo` job uploads it with
+Zenodo's API (`scripts/zenodo.py`). Zenodo's own GitHub integration is not used: it asks for more
+access to the GitHub account than this needs.
 
-1. Sign in at <https://zenodo.org/> with GitHub.
-2. Open <https://zenodo.org/account/settings/github/>, press *Sync now* and switch on
-   `geoffwalmsley/climpactpy`.
+1. On Zenodo, open <https://zenodo.org/account/settings/applications/tokens/new/>. Name the token
+   `climpactpy releases`, tick **`deposit:write`** and **`deposit:actions`** only, and create it.
+   Zenodo shows it once. It can publish as you, on your whole Zenodo account, so keep it in the
+   next step's secret and your password manager only.
+2. On GitHub, *Settings → Environments → New environment*, **`zenodo`**: no reviewers. Under
+   *Deployment branches and tags* choose *Selected branches and tags* and add two rules: **Ref
+   type: Tag**, `v*`, and **Ref type: Branch**, `main`. Under *Environment secrets* add
+   **`ZENODO_TOKEN`**.
 
-Zenodo takes the title, author and licence from `CITATION.cff` (don't add a
-`.zenodo.json`: Zenodo would then ignore `CITATION.cff`). It may archive pre-releases too, and
-a DOI can't be deleted, so switch it on after the last `rc` if you don't want one for it.
+**What is archived:** the source at the tag, without `reference/` and
+`packages/climpact/tests/data/ghcn_oxford.csv`. Some countries' GHCN-Daily records may not be used
+commercially, and the archive is under the GPL. Add any new file of such data to `NOT_ARCHIVED` in
+the script. The title, author, licence, repository and related works are those of `CITATION.cff`.
+
+**An earlier release, or a look at a draft first:** *Actions → Zenodo → Run workflow*, from `main`,
+with the tag. Without *Publish* it makes a draft that only you can see; run it again with *Publish*
+to publish it. Treat publishing as final: a record's text can be edited later, but its files only
+for a short time, by hand on Zenodo. To see the files and the text without Zenodo:
+`uv run python scripts/zenodo.py v0.3.0 --dry-run out/`.
 
 ## Cutting a release
 
@@ -160,6 +175,8 @@ The same steps for every version; the first two are below.
      and smoke-tests the wheels downloaded from it.
    - `pypi` (final releases only) waits for you: open the run, *Review deployments*, tick
      `pypi`, *Approve and deploy*.
+   - `zenodo` (final releases only) archives the source on Zenodo; its summary has the DOI. If
+     it fails, re-run it: nothing else waits for it.
    - `assets` attaches the four files to the GitHub Release; `image` builds, smoke-tests
      and scans the image; `publish` pushes it to ghcr.io.
    - `deploy` (final releases only) asks climpact.app to deploy the version and waits
@@ -183,8 +200,8 @@ The same steps for every version; the first two are below.
    climpact-web → Package settings*) and make it **public** if it isn't, so the Droplet
    can pull it without credentials (TECHNICAL.md › "Image in CI and on ghcr.io").
 
-5. **The DOI.** On Zenodo, open the new record and check its title, author and version. It has
-   two DOIs: one for this version, and one for *all versions*, which always leads to the
+5. **The DOI.** Open the record from the `zenodo` job's summary and check its title, author and
+   version. It has two DOIs: one for this version, and one for *all versions*, which always leads to the
    latest. After the **first** release with a DOI, open a pull request that puts the
    all-versions one:
    - in `CITE_URL` (`packages/climpact/src/climpact/io/output_files.py`), as

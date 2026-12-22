@@ -3,7 +3,7 @@ name: Release
 # Publishing a GitHub Release vX.Y.Z releases everything (#131, #122; RELEASING.md):
 #
 #   version ─┬─ test ──┬─ testpypi ── testpypi-check ─┬─ pypi ─┬─ assets
-#            └─ build ─┘                              │        │
+#            └─ build ─┘                              │        ├─ zenodo
 #                                                     └────────┴─ image ── publish ── deploy
 #
 # - version: the tag equals both packages' __version__ (and climpact-web's pin on the
@@ -13,11 +13,13 @@ name: Release
 # - build: the sdists and wheels of climpact and climpact-web, checked (contents, metadata,
 #   twine check) and smoke-tested from a clean virtualenv; kept as the `dists` artifact.
 # - testpypi, then (unless a pre-release) pypi: upload those files with `uv publish` and
-#   Trusted Publishing (OIDC): no API token is stored anywhere. Each is the only job with
+#   Trusted Publishing (OIDC): no API token is stored for them. Each is the only job with
 #   `id-token: write`, in its own environment; `pypi` requires the maintainer's approval.
 # - testpypi-check: TestPyPI serves exactly the built files; the wheels downloaded from it
 #   are smoke-tested again.
 # - assets: the dists attached to the GitHub Release (the only job with `contents: write`).
+# - zenodo (#378): unless a pre-release, the source archived on Zenodo, which gives the
+#   version a DOI (scripts/zenodo.py; environment `zenodo`). Nothing waits for it.
 # - image, publish: the climpact-web image (#122), published to
 #   ghcr.io/geoffwalmsley/climpact-web only after the packages: after PyPI for a release,
 #   after TestPyPI for a pre-release. Tagged X.Y.Z, and `latest` unless a pre-release.
@@ -268,6 +270,35 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.event.release.tag_name }}
         run: gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+
+  zenodo:
+    # Archive the source on Zenodo, once PyPI has the release: never a pre-release. The
+    # `zenodo` environment holds ZENODO_TOKEN. Safe to re-run: a published version is left
+    # alone. Nothing needs this job, so Zenodo being down does not stop the image or deploy.
+    if: github.event_name == 'release' && needs.version.outputs.prerelease == 'false'
+    needs: [version, pypi]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: zenodo
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2  # v10.3.3
+        with:
+          version: "0.13.8"
+          enable-cache: false
+          python-version: "3.12"
+      - name: Archive the release on Zenodo
+        env:
+          ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: >-
+          uv run --no-project --with pyyaml==6.0.3 python -I scripts/zenodo.py
+          "$TAG" --publish
 
   image:
     # Build from the release tag, smoke-test, scan and keep the tested image as an

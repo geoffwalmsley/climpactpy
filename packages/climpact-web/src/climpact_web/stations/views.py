@@ -32,9 +32,9 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import Http404, HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import translation
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -743,22 +743,25 @@ def qc_flagged(request, workspace_id, slug):
     job = workspace.shown_qc(analysis)
     if job is None:
         raise Http404
-    try:
-        review = qc_review.review(job)
-    except FileNotFoundError as exc:
-        raise Http404 from exc
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    name = safe_station_name(analysis.station_name or "station") or "station"
     # One check's values (#264): ?check= and, for an outliers group, &group=.
     key, group = request.GET.get("check", ""), request.GET.get("group", "")
-    if key and review.table(key, group) is None:
-        raise Http404
+    # A file for other programs: in English, with a decimal point, in every language (#385).
+    with translation.override(settings.LANGUAGE_CODE):
+        try:
+            review = qc_review.review(job)
+        except FileNotFoundError as exc:
+            raise Http404 from exc
+        if key and review.table(key, group) is None:
+            raise Http404
+        rows = qc_review.flagged_rows(review, key, group)
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    name = safe_station_name(analysis.station_name or "station") or "station"
     part = f"{key}-{group}" if group else key
     file_name = f"{name}_{part}_values.csv" if key else f"{name}_flagged_values.csv"
     response["Content-Disposition"] = f'attachment; filename="{file_name}"'
     writer = csv.writer(response)
     writer.writerow(qc_review.FLAGGED_COLUMNS)
-    writer.writerows(qc_review.flagged_rows(review, key, group))
+    writer.writerows(rows)
     return response
 
 
@@ -815,27 +818,29 @@ def old_station_url(request, station_id, rest=""):
 # Each sheet's title and the line under it (stations/_input_form.html).
 INPUT_SHEETS = {
     "file": (
-        _lazy("Replace the file"),
-        _lazy("Load a corrected or longer file of this station."),
+        gettext_lazy("Replace the file"),
+        gettext_lazy("Load a corrected or longer file of this station."),
     ),
     "station": (
-        _lazy("Station"),
-        _lazy(
+        gettext_lazy("Station"),
+        gettext_lazy(
             "The name titles the results and names their files. The latitude decides the "
             "seasons of the growing season length and heatwaves."
         ),
     ),
     "base-period": (
-        _lazy("Base period"),
-        _lazy("The years the percentile indices are compared with."),
+        gettext_lazy("Base period"),
+        gettext_lazy("The years the percentile indices are compared with."),
     ),
     "thresholds": (
-        _lazy("Quality thresholds"),
-        _lazy("The limits the quality checks flag values beyond. R's defaults suit most data."),
+        gettext_lazy("Quality thresholds"),
+        gettext_lazy(
+            "The limits the quality checks flag values beyond. R's defaults suit most data."
+        ),
     ),
     "settings": (
-        _lazy("Index settings"),
-        _lazy("The choices some indices depend on, and the files a run writes."),
+        gettext_lazy("Index settings"),
+        gettext_lazy("The choices some indices depend on, and the files a run writes."),
     ),
 }
 

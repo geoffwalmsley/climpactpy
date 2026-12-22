@@ -1,4 +1,4 @@
-{% load i18n ui %}{% comment %}
+{% load i18n l10n ui %}{% comment %}
 One series' possible breaks on Quality (#365, the QualityBreaks board), in the detail's
 place as a check's (stations/_qc_detail.html), hidden unless it is the one shown. Top to
 bottom: the kicker ("Possible breaks · TX annual · 79 years"), the title and its sentences
@@ -32,7 +32,7 @@ lede, note), breaks (breaks.BreaksReview), shown (the qc job), analysis.
   {% if chart %}
   <figure class="qc-fig breaks-fig" data-qc-months>
     <figcaption class="qc-fig__caption qc-fig__caption--split"><span>{{ chart.caption }} <span class="qc-fig__note">{{ "·" }} {{ chart.note }}</span></span><button type="button" class="qc-fig__toggle" data-qc-js hidden data-qc-months-toggle aria-pressed="false">{% translate "Table" %}</button></figcaption>
-    <svg class="qc-fig__plot breaks-chart breaks-chart--{{ chart.role }}" viewBox="0 0 1000 {{ chart.height }}" role="img" focusable="false" aria-label="{{ chart.aria }}" data-qc-months-chart data-readout='{{ chart.readout }}' data-readout-keys="{{ s.anchor }}-chart-keys" data-readout-role="{% translate 'chart' %}">
+    {% localize off %}<svg class="qc-fig__plot breaks-chart breaks-chart--{{ chart.role }}" viewBox="0 0 1000 {{ chart.height }}" role="img" focusable="false" aria-label="{{ chart.aria }}" data-qc-months-chart data-readout='{{ chart.readout }}' data-readout-keys="{{ s.anchor }}-chart-keys" data-readout-role="{% translate 'chart' %}">
       {% for tick in chart.y_ticks %}<line class="qc-chart__grid" x1="56" y1="{{ tick.y }}" x2="990" y2="{{ tick.y }}"/><text class="qc-chart__tick" x="48" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.text }}</text>{% endfor %}
       <text class="qc-chart__tick" x="4" y="14">{{ chart.unit }}</text>
       <line class="qc-chart__axis" x1="56" y1="200" x2="990" y2="200"/>
@@ -43,7 +43,7 @@ lede, note), breaks (breaks.BreaksReview), shown (the qc job), analysis.
       <path class="breaks-chart__line" d="{{ chart.line }}"/>
       <path class="breaks-chart__dots" d="{{ chart.dots }}"/>
       <path class="breaks-chart__steps" d="{{ chart.steps }}"/>
-    </svg>
+    </svg>{% endlocalize %}
     {% include "components/readout.html" with id=s.anchor|add:"-chart" %}
     <ul class="breaks-legend" aria-label="{% translate 'Key' %}">
       <li><span class="breaks-legend__dot breaks-chart--{{ chart.role }}" aria-hidden="true"></span>{{ chart.legend_value }}</li>

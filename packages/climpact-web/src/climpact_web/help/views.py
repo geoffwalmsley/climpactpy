@@ -85,7 +85,7 @@ def guide(request, slug):
         "previous": previous,
         "next": following,
         "toc": page.toc,
-        "page_meta": page_meta(request, page.summary),
+        "page_meta": page_meta(request, page.summary, guide=page.slug),
     }
     return render(request, "help/guide.html", context)
 
@@ -263,7 +263,7 @@ def command_line(request):
         "toc": [{**item, "children": []} for item in page.toc],
         "crumbs": _crumbs((_("Reference"), None)),
         "page_title": _("Command line: climpact run, batch and gridded"),
-        "page_meta": page_meta(request, page.summary),
+        "page_meta": page_meta(request, page.summary, guide=page.slug),
     }
     return render(request, "help/guide.html", context)
 
@@ -329,7 +329,7 @@ def format_page(request, slug):
         "crumbs": _crumbs((_("File formats"), reverse("help:formats"))),
         "other_formats": _format_cards(slug),
         "help_action": check_a_file() if slug in ("station-file", "batch-metadata") else None,
-        "page_meta": page_meta(request, page.summary),
+        "page_meta": page_meta(request, page.summary, guide=page.slug),
     }
     return render(request, "help/guide.html", context)
 
@@ -373,7 +373,7 @@ def error_page(request, slug):
         "toc": page.toc,
         "crumbs": _crumbs((_("Error messages"), reverse("help:errors"))),
         "page_title": _("Climpact error: %(message)s") % {"message": page.title},
-        "page_meta": page_meta(request, page.summary),
+        "page_meta": page_meta(request, page.summary, guide=page.slug),
     }
     return render(request, "help/guide.html", context)
 

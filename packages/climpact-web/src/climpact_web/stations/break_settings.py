@@ -34,8 +34,7 @@ from dataclasses import dataclass, field
 from django import forms
 from django.utils.html import format_html
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 
 from climpact_web.core import numbers
 from climpact_web.stations import breaks
@@ -52,12 +51,12 @@ SECONDS_AT_LEAST = 5
 
 # Each test in a few words, codes first (the board); "How the break tests work" has more.
 TEST_NOTES = {
-    "pettitt": _lazy("a rank test, robust to outliers; one break at a time"),
-    "snht": _lazy("standard normal homogeneity test; most sensitive near the ends"),
-    "pmf": _lazy("RHtests' penalised maximal F test; allows for a trend"),
-    "pmt": _lazy("RHtests' penalised maximal t test; assumes no trend, so finds more"),
+    "pettitt": gettext_lazy("a rank test, robust to outliers; one break at a time"),
+    "snht": gettext_lazy("standard normal homogeneity test; most sensitive near the ends"),
+    "pmf": gettext_lazy("RHtests' penalised maximal F test; allows for a trend"),
+    "pmt": gettext_lazy("RHtests' penalised maximal t test; assumes no trend, so finds more"),
 }
-SERIES_LABELS = {"annual": _lazy("Annual"), "monthly": _lazy("Monthly")}
+SERIES_LABELS = {"annual": gettext_lazy("Annual"), "monthly": gettext_lazy("Monthly")}
 DATE_FORMATS = ("%Y-%m-%d", "%Y-%m", "%Y")
 
 
@@ -338,38 +337,38 @@ class BreakDetectionForm(forms.Form):
     """Break detection's form. Its tests, variables and series need one choice each while
     detection is on (the core refuses an empty choice); off, they keep what they hold."""
 
-    on = forms.BooleanField(label=_lazy("Look for breaks"), required=False)
+    on = forms.BooleanField(label=gettext_lazy("Look for breaks"), required=False)
     methods = forms.MultipleChoiceField(
-        label=_lazy("Tests"),
+        label=gettext_lazy("Tests"),
         choices=[(m, breaks.METHOD_NAMES[m]) for m in breaks.METHODS],
         widget=forms.CheckboxSelectMultiple,
         required=False,
     )
     variables = forms.MultipleChoiceField(
-        label=_lazy("Variables"),
+        label=gettext_lazy("Variables"),
         choices=[(v, v) for v in breaks.VARIABLES],
         widget=forms.CheckboxSelectMultiple,
         required=False,
     )
     series = forms.MultipleChoiceField(
-        label=_lazy("Series"),
+        label=gettext_lazy("Series"),
         choices=[(s, SERIES_LABELS[s]) for s in breaks.FREQUENCIES],
         widget=forms.CheckboxSelectMultiple,
         required=False,
     )
     level = forms.TypedChoiceField(
-        label=_lazy("Significance level"),
+        label=gettext_lazy("Significance level"),
         choices=[(str(level), level_label(level)) for level in breaks.LEVELS],
         coerce=float,
     )
     min_years = forms.IntegerField(
-        label=_lazy("Shortest segment"), min_value=1, max_value=MAX_SEGMENT_YEARS
+        label=gettext_lazy("Shortest segment"), min_value=1, max_value=MAX_SEGMENT_YEARS
     )
-    history = forms.FileField(label=_lazy("Station history"), required=False)
+    history = forms.FileField(label=gettext_lazy("Station history"), required=False)
     # A file chosen and read when the form was sent with another problem: kept with the
     # workspace already, so it need not be chosen again (the browser forgets it).
     history_sha = forms.RegexField(regex=r"^[0-9a-f]{64}$", required=False)
-    remove_history = forms.BooleanField(label=_lazy("Remove"), required=False)
+    remove_history = forms.BooleanField(label=gettext_lazy("Remove"), required=False)
 
     def __init__(self, *args, space=None, **kwargs):
         self.space = space

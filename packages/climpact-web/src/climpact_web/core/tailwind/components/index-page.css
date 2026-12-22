@@ -28,9 +28,11 @@
   }
 
   /* == The segmented control: one choice of two or three, the current one ink. Links,
-     so each works without JavaScript; js/index-page.js switches the chart in place. == */
+     so each works without JavaScript; js/index-page.js switches the chart in place.
+     Longer words than English on a phone go to a second line (#385). == */
   .segmented {
     display: inline-flex;
+    flex-wrap: wrap;
   }
 
   .segmented__item {
@@ -47,7 +49,7 @@
   }
 
   .segmented__item + .segmented__item {
-    border-inline-start-width: 0;
+    margin-inline-start: -1px;
   }
 
   .segmented__item:first-child {
@@ -66,6 +68,8 @@
   }
 
   .segmented__item[aria-current] {
+    position: relative; /* over the next item's border */
+    z-index: 1;
     border-color: var(--color-ink);
     background: var(--color-ink);
     color: var(--color-ink-contrast);

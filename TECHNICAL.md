@@ -3319,7 +3319,8 @@ packages/climpact-web/src/climpact_web/
   urls.py            root URLs: i18n/ (set_language), jobs/, station/, batch/, gridded/, help/, charts/ and the core app;
                      later apps add their own include here
   wsgi.py            WSGI application, for waitress and hosted servers
-  middleware.py      ContentSecurityPolicyMiddleware (Django's, with a nonce on every
+  middleware.py      LocaleMiddleware (the help's language is in its address, #385);
+                     ContentSecurityPolicyMiddleware (Django's, with a nonce on every
                      HTML page, #164); UploadSizeLimitMiddleware: 413 for request bodies over MAX_UPLOAD_MB
                      (GRIDDED_MAX_UPLOAD_MB under /gridded/); StaticFilesMiddleware
                      (WhiteNoise); CompressionMiddleware (gzip for text answers, #82);
@@ -3344,11 +3345,14 @@ packages/climpact-web/src/climpact_web/
     storage.py       the static files storage: hashed names, gzip and Brotli copies,
                      minified CSS (StaticFilesStorage, LocalStaticFilesStorage; #82)
     forms.py         PatternDemoForm, the example form on the pattern library
+    catalogues.py    the translations' completeness and mistakes (#385): reads django.po,
+                     writes django.mo, the first slice, the guides' source: fingerprints
     limits.py        the hosted site's abuse limits (#125): client_ip, Turnstile
                      (verify_turnstile, human_required), the quotas (check_job_quotas),
                      the disk guard (check_disk, disk_required), Refused
     templatetags/ui.py  `{% icon %}`, `{% turnstile %}`, the `times` and `token_name` filters
-    management/commands/design_snapshots.py  static HTML copies of the pages for review
+    management/commands/design_snapshots.py  static HTML copies of the pages for review;
+                     translationstatus.py, pseudolanguage.py (#385, Translations)
     templates/       base.html (the page shell), 404.html, 413.html, 500.html, refused.html,
                      core/home.html (landing), core/patterns.html (pattern library),
                      core/language_switcher.html, components/*.html (the components)
@@ -3652,7 +3656,8 @@ packages/climpact-web/src/climpact_web/
     reference.py     the index reference (#319): the list by theme and each index's page,
                      generated from the catalogue, the core and index-notes.md
     command_line.py  the command-line guide's option tables, from climpact.cli's parser
-    seo.py           titles' descriptions, canonical links, /sitemap.xml, /robots.txt (#319)
+    seo.py           titles' descriptions, canonical links, /sitemap.xml, /robots.txt (#319),
+                     the translations' hreflang links (#385)
     contents.py      the help frame's contents (#325: the groups, the current page, the
                      Reference pages of #319 by URL name) and the help home's lists
     tour.py          the landing page's tour steps
@@ -3770,6 +3775,7 @@ the variable.
 | `CLIMPACT_WEB_JOB_HEARTBEAT_SECONDS` | `10` | seconds between worker heartbeats |
 | `CLIMPACT_WEB_JOB_STALE_SECONDS` | `60` | seconds without a heartbeat before a running job counts as dead |
 | `CLIMPACT_WEB_JOB_POLL_SECONDS` | `1` | seconds between a worker's checks for queued jobs |
+| `CLIMPACT_WEB_PREVIEW_LANGUAGES` | none | languages still being translated to offer, for their reviewers: `es` or `en-xa,es` (#385, see [Translations](#translations)) |
 | `CLIMPACT_WEB_JOB_STORAGE` | `climpact_web.jobs.storage.LocalJobStorage` | class that manages job folders |
 | `CLIMPACT_WEB_MAX_UPLOAD_MB` | `50` | largest request body, uploads included |
 | `CLIMPACT_WEB_GRIDDED_HOSTED` | `false` | hosted mode: offer gridded runs (`GRIDDED_ENABLED`; always on in local mode) |
@@ -5180,10 +5186,56 @@ and the icon sprite inlined, so they open from disk without a server.
 
 ### Translations
 
-`LocaleMiddleware` picks the language from the request (`Accept-Language`, or the
-`django_language` cookie set by `set_language` at `/i18n/setlang/`). Only English is in
-`LANGUAGES` for now; the language switcher in the header appears once a second language
-is added. `<html>` carries `lang` and `dir` (`rtl` for right-to-left languages), and the
+[docs/translating.md](docs/translating.md) is for translators: what is translated first,
+the steps, the review and the release of a language; [docs/glossary.md](docs/glossary.md)
+has the terms and their sources. This section is how it works (#385).
+
+**Languages.** `RELEASED_LANGUAGES` in `settings.py` holds English only.
+`CLIMPACT_WEB_PREVIEW_LANGUAGES` (`es`, `en-xa,es`) adds languages being translated, for
+their reviewers: they are in `LANGUAGES`, and so in the switcher, but `noindex` and absent
+from the sitemap and `hreflang`. The language switcher (`core/language_switcher.html`: a
+select and Change, a POST to `/i18n/setlang/`, no script) is in the header, and on phones in
+the menu, once there are two languages.
+
+**Which language.** `middleware.LocaleMiddleware`: the help's language is the one in its
+address, `/help/…` in English and `/es/help/…` in Spanish (`i18n_patterns` in `urls.py`),
+so each translation is a page of its own for search engines and a link shows everybody the
+same page. Every other page has one address, and takes the `django_language` cookie, then
+`Accept-Language`. Django's own middleware would serve those in English once any address
+has a language.
+
+**Numbers in templates.** Django localises `{{ number }}`: `12,5` in Spanish. In SVG
+geometry and in attributes a script reads that breaks the chart, so every template that
+draws has its drawing in `{% localize off %}`, and its labels are text made by
+`core/numbers.py`, which localises them. `test_languages.py` compares the geometry of the
+station pages in Spanish and in English.
+
+**Files stay in English.** The CSV files, `climpact_run.json` and the workspace file are the
+same whatever the page's language (`workspace_files.in_english`, and the same override
+around "Flagged values (CSV)"): other programs read them, and the workspace's files are made
+once for every reader. The core has no translations, so its plots, PDF report and command
+line are in English too.
+
+**The core's texts.** Index names and definitions come from the core
+(`help/index_messages.py`, see [Help](#help)). `indices.translated` finds those that hold a
+setting ("Annual sum of TM - 7.5") by `PARAMETER_DEFINITIONS`, one message with `%(n)s`.
+Code that compares units uses `numbers.unit_key` (English); `unit_label` is for people.
+
+**Completeness.** `core/catalogues.py` reads the catalogues and guides.
+`climpact-web manage translationstatus` reports, in Markdown, the messages and guides
+translated in the first slice (`FIRST_GUIDES`, everything but `LATER_AREAS`) and in the
+rest, and the guides whose English has changed since (`source:`, the start of the English
+file's SHA-256). CI's `web` job writes it to the run's summary. It fails only for mistakes:
+a lost placeholder, a guide without `source:`, a `django.mo` older than its `django.po`
+(both are committed, since the wheel is built from the repository).
+
+**The test language.** `climpact-web manage pseudolanguage` writes `en-xa`, accented and
+about 30% longer English (`locale/en_XA/`, git-ignored). `test_languages.py` makes it in a
+temporary folder. Text it leaves in plain English is text a translator never gets:
+`from django.utils.translation import gettext_lazy as _lazy` was one cause (makemessages
+looks for the function's name), and a test allows no alias but `_`.
+
+`<html>` carries `lang` and `dir` (`rtl` for right-to-left languages), and the
 stylesheet uses logical properties only, so layouts mirror. Every template string is in
 `{% translate %}` or `{% blocktranslate %}`: `tests/test_i18n.py` strips those,
 `{% comment %}` blocks, tags and `<code>` from each template and fails on any text left. It
@@ -5203,10 +5255,7 @@ refresh. Keep `\u` escapes out of Python messages: Ubuntu 24.04's xgettext 0.21 
 one never matches at run time). `core/numbers.py` joins every value and its units with a
 no-break space outside the messages for this reason (#226), and
 `tests/test_numbers.py` checks that no msgid holds one. Without GNU gettext (`xgettext`, `msgmerge`, `msguniq`, `msgattrib`) it skips,
-unless `CLIMPACT_REQUIRE_GETTEXT` is set (CI), when it fails. To add a
-language, add it to `LANGUAGES` in `settings.py`, run `makemessages -l <code>`, translate
-the `.po` file and run `compilemessages`. The help guides are translated as Markdown files, one folder per
-language, with English as the fallback (see [Help](#help)).
+unless `CLIMPACT_REQUIRE_GETTEXT` is set (CI), when it fails.
 
 ### Tests
 
@@ -7816,12 +7865,13 @@ No library is used.
 
 **Translations.** Template strings and topic texts are marked as usual. Guides are
 translated as files: a guide missing in the interface language (`pt-br`, then `pt`) falls
-back to English, with a notice and `lang="en"` on the article. The index names and
-definitions are core data that `makemessages` cannot find, so
-`help/index_messages.py` lists them with `gettext_noop`; regenerate it with
-`uv run python -m climpact_web.help.indices` when `climate.indices.csv` changes (a test
-fails when it is out of date; ruff's line-length rule is off for that file only). They
-are passed through `gettext` when shown.
+back to English, with a notice and `lang="en"` on the article, and the English page as its
+canonical address; `index-notes.md` falls back too, each paragraph marked `lang="en"`. The
+index names and definitions, the heatwaves' and the plots' descriptions are core data that
+`makemessages` cannot find, so `help/index_messages.py` lists them with `gettext_noop`;
+regenerate it with `uv run python -m climpact_web.help.indices` when the core's texts change
+(a test fails when it is out of date; ruff's line-length rule is off for that file only).
+They are passed through `indices.translated` when shown.
 
 **Tests** (`tests/test_help.py`). Every guide renders with a table of contents and no
 unresolved `guide:`/`url:` link; **no broken help link**: every link on the help pages,

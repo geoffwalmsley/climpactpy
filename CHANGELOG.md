@@ -79,6 +79,10 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 - Error messages (#382): ten help pages on the common errors of Climpact for R, such as "line 1
   did not have 13 elements" and "Error in nc_create!": what each means, how to fix the file or
   the script, and what this app does with the same file.
+- Ready for a second language (#385). The app is still in English only.
+  [Translating the web app](docs/translating.md) says what is needed for Spanish, French or
+  Portuguese, and who checks it. Charts, numbers and the help's addresses work in other
+  languages, and the CSV files stay the same in all of them.
 - Rain-only stations (#400): a station that measures only rain, or only temperature, is judged
   on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
   first" with 66.7% missing, and the indices that need the other variables are one closed line

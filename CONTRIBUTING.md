@@ -26,6 +26,12 @@ give its definition and a reference. There are two ways to add one:
 The files Climpact for R also writes must stay identical to R's. A change that alters them
 needs a very good reason and a way to get R's result.
 
+## Translating
+
+The web app is in English only, and ready for a second language. Climate scientists who
+write in Spanish, French or Portuguese are very welcome, to translate or to review:
+[Translating the web app](docs/translating.md) says how.
+
 ## Setting up
 
 You need Python 3.12 or later and [uv](https://docs.astral.sh/uv/).

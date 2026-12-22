@@ -321,7 +321,8 @@ jobs list keeps the plain table.
   "Climpact", which go to the landing page; Workspaces and Gridded; then Index reference,
   Help and the theme toggle at the end, and on the landing page Get started (from 40rem).
   Below 600px the destinations and Index reference are in the Menu, and so is the theme
-  toggle, #203. Workspaces opens the Workspaces page, `/w/` (#242), and is current on
+  toggle, #203. Once there are two languages, the language switcher is after the theme
+  toggle, and below 600px in the Menu, #385. Workspaces opens the Workspaces page, `/w/` (#242), and is current on
   workspace and station pages too; Gridded is current on every gridded page). The header
   stays in view at the top of every page as it scrolls (#284), with the context bar under
   it where there is one; not in a window under 30rem high, where nothing sticks → step
@@ -650,6 +651,7 @@ shown on `/patterns/`. Use them rather than composing new markup.
 | Component | Level | Purpose | Variants |
 | --- | --- | --- | --- |
 | `button` | Primitive | Action, or a link styled as one. Primary is ink | primary, secondary, ghost, danger; lg, sm; icon, icon only |
+| `language-switcher` | Primitive | The interface language: a select of the languages in their own names, and Change (small, secondary), so it works without JavaScript. Not shown while there is one language. No board yet: built from the select and the button (#385) | compact (the header: the label is for screen readers only), with its label (the phones' Menu) |
 | `badge` | Primitive | Status in words, never colour alone. Info is neutral; `hue` is a theme's pill (its hue on its tint) | info, success, warning, danger, hue |
 | `hue-dot`, `hue-*` | Primitive | A theme's colour: `hue-heat`, `hue-cold`, `hue-rain`, `hue-drought`, `hue-other` on a block set `--hue` and `--hue-soft` for what is inside it; `hue-dot` is its dot, always beside the theme's or index's name | — |
 | `stat` | Primitive | One number with label and note; the label is a group label | — |

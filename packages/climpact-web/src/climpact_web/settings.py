@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from django.conf.locale import LANG_INFO
 from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 from django.utils.csp import CSP
@@ -115,7 +116,7 @@ MIDDLEWARE = [
     "climpact_web.middleware.CompressionMiddleware",  # gzip for pages and fragments
     "climpact_web.middleware.UploadSizeLimitMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
-    "django.middleware.locale.LocaleMiddleware",
+    "climpact_web.middleware.LocaleMiddleware",  # the help's language is in its address
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -170,10 +171,37 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 
-# Internationalisation: English only for now; the language switcher appears once LANGUAGES
-# has a second entry and its catalogue is in locale/.
+# Internationalisation (docs/translating.md). RELEASED_LANGUAGES are those a fluent climate
+# scientist has signed off: English only for now. CLIMPACT_WEB_PREVIEW_LANGUAGES (such as
+# "es" or "en-xa,es") adds languages still being translated, for their reviewers; search
+# engines are not told about them. The language switcher appears once there are two.
+# "en-xa" is made up: accented, longer English that shows text missed by the translation
+# and layouts too tight for other languages (`climpact-web manage pseudolanguage`).
 LANGUAGE_CODE = "en"
-LANGUAGES = [("en", _("English"))]
+RELEASED_LANGUAGES = [("en", _("English"))]
+PSEUDO_LANGUAGE = "en-xa"
+LANG_INFO[PSEUDO_LANGUAGE] = {
+    "bidi": False,
+    "code": PSEUDO_LANGUAGE,
+    "name": "Test language",
+    "name_local": "[Ţéšţ ļåñĝûåĝé]",
+}
+
+
+def languages(preview: list[str]) -> list[tuple[str, str]]:
+    """The released languages and those of ``CLIMPACT_WEB_PREVIEW_LANGUAGES``."""
+    out = dict(RELEASED_LANGUAGES)
+    for code in (item.lower() for item in preview):
+        if code not in LANG_INFO or "name" not in LANG_INFO[code]:
+            raise ImproperlyConfigured(
+                f"CLIMPACT_WEB_PREVIEW_LANGUAGES: unknown language {code!r} (use a code such as "
+                "es, fr or pt-br)"
+            )
+        out.setdefault(code, LANG_INFO[code]["name"])
+    return list(out.items())
+
+
+LANGUAGES = languages(env_list("PREVIEW_LANGUAGES", []))
 LOCALE_PATHS = [PACKAGE_DIR / "locale"]
 USE_I18N = True
 USE_TZ = True

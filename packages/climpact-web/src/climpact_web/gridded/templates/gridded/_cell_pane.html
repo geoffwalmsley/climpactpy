@@ -1,4 +1,4 @@
-{% load i18n ui %}{% comment %}
+{% load i18n l10n ui %}{% comment %}
 The cell pane of a gridded run's Map (#295, the GridMap board), read like a station's
 detail pane: "Selected cell" or "Mean over the grid" (#296: the cos-latitude weighted mean
 from trends.nc, of the chosen month for a monthly file, #348, titled "Mean over N cells";
@@ -32,7 +32,7 @@ unavailable.
     {% if pane.has_values %}
     <figure class="gmap-pane__chart hue-{{ pane.hue }}" id="cell-chart" aria-labelledby="cell-chart-title" data-chart-data="cell-chart-data"{% if pane.chart_at %} data-chart-at="{{ pane.chart_at }}"{% endif %}>
       <figcaption class="gmap-pane__caption" id="cell-chart-title"><span class="font-mono">{{ entry.code }}</span>{{ pane.caption_tail }}{% if pane.unit_label %} <span class="gmap-pane__unit">{% blocktranslate with units=pane.unit_label %}({{ units }}){% endblocktranslate %}</span>{% endif %}</figcaption>
-      {% if pane.chart %}<svg class="index-chart__plot" viewBox="{{ pane.chart.box }}" role="img" aria-label="{{ pane.chart_label }}" focusable="false" data-chart-fallback>
+      {% if pane.chart %}{% localize off %}<svg class="index-chart__plot" viewBox="{{ pane.chart.box }}" role="img" aria-label="{{ pane.chart_label }}" focusable="false" data-chart-fallback>
         {% if pane.chart.band %}<rect class="index-chart__band" x="{{ pane.chart.band.x }}" y="{{ pane.chart.top }}" width="{{ pane.chart.band.width }}" height="{{ pane.chart.height }}"/><text class="index-chart__band-label" x="{{ pane.chart.band.label_x }}" y="{{ pane.chart.band.label_y }}" text-anchor="middle">{% translate "base period" %}</text>{% endif %}
         <line class="index-chart__grid" x1="{{ pane.chart.left }}" y1="{{ pane.chart.grid_y }}" x2="{{ pane.chart.right }}" y2="{{ pane.chart.grid_y }}"/>
         <line class="index-chart__axis" x1="{{ pane.chart.left }}" y1="{{ pane.chart.top }}" x2="{{ pane.chart.left }}" y2="{{ pane.chart.bottom }}"/>
@@ -41,7 +41,7 @@ unavailable.
         {% for tick in pane.chart.x_ticks %}<text class="index-chart__tick" x="{{ tick.x }}" y="{{ pane.chart.label_y }}" text-anchor="{{ tick.anchor }}">{{ tick.text }}</text>{% endfor %}
         {% if pane.chart.line %}<path class="index-chart__line" d="{{ pane.chart.line }}"/>{% else %}<line class="index-chart__zero" x1="{{ pane.chart.left }}" y1="{{ pane.chart.zero }}" x2="{{ pane.chart.right }}" y2="{{ pane.chart.zero }}"/><path class="index-chart__pos" stroke-width="{{ pane.chart.bar_width }}" d="{{ pane.chart.pos }}"/><path class="index-chart__neg" stroke-width="{{ pane.chart.bar_width }}" d="{{ pane.chart.neg }}"/>{% endif %}
         {% if pane.chart.trend %}<line class="index-chart__trend" x1="{{ pane.chart.left }}" y1="{{ pane.chart.trend.y1 }}" x2="{{ pane.chart.right }}" y2="{{ pane.chart.trend.y2 }}"/>{% endif %}
-      </svg>{% endif %}
+      </svg>{% endlocalize %}{% endif %}
       <div class="chart__plot gmap-pane__plot" id="cell-chart-plot" data-chart-plot hidden tabindex="0" role="group" aria-roledescription="{% translate 'chart' %}" aria-labelledby="cell-chart-title" aria-describedby="cell-chart-summary cell-chart-keys"></div>
       <p class="sr-only" id="cell-chart-summary">{{ pane.chart_label }}</p>
       <div hidden data-chart-reveal>{% include "components/chart_readout.html" with id="cell-chart" %}</div>

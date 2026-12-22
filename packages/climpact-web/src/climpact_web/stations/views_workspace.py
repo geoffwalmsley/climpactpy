@@ -21,8 +21,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
@@ -75,18 +74,6 @@ class Tab:
         self.key, self.label, self.url, self.current = key, label, url, current
 
 
-def settings_text(space: Workspace) -> str:
-    """ "ET-SCI defaults", or how many settings of the workspace are not the default."""
-    custom = workspace.thresholds_count(
-        QCParamsForm.initial_for(space.qc_params)
-    ) + workspace.settings_count(workspace.workspace_settings(space))
-    if not custom:
-        return _("ET-SCI defaults")
-    return ngettext(
-        "%(count)s setting not the default", "%(count)s settings not the default", custom
-    ) % {"count": custom}
-
-
 def bar_context(request, space: Workspace, current: str = "overview") -> dict:
     """The workspace's context bar (the Workspace board): "Workspace", its name as the
     h1, the provenance line (stations, base period, settings, version, deletion date) with
@@ -98,7 +85,7 @@ def bar_context(request, space: Workspace, current: str = "overview") -> dict:
     parts = [
         ngettext("%(count)s station", "%(count)s stations", count) % {"count": count},
         _("base %(start)s–%(end)s") % {"start": space.base_start, "end": space.base_end},
-        settings_text(space),
+        workspace_files.settings_text(space),
     ]
     if found := workspace.core_version():
         parts.append(f"climpact {found}")
@@ -375,10 +362,10 @@ def overlay_csv(request, workspace_id, code):
 
 class RenameForm(forms.Form):
     name = forms.CharField(
-        label=_lazy("Workspace name"),
+        label=gettext_lazy("Workspace name"),
         max_length=100,
         required=False,
-        help_text=_lazy("Leave it empty for the default name."),
+        help_text=gettext_lazy("Leave it empty for the default name."),
     )
 
 

@@ -24,3 +24,6 @@ deploy/.env
 deploy/hook/
 deploy/.previous/
 deploy/deploy.log
+
+# The web app's test language, made by `climpact-web manage pseudolanguage`
+packages/climpact-web/src/climpact_web/locale/en_XA/

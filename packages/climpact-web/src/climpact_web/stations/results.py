@@ -461,18 +461,15 @@ with_units = chart_data.with_units
 
 def _units(plot) -> str:
     if plot.name.startswith("day_of_"):  # its trend is in days per decade
-        return _("days")
-    return numbers.unit_label(plot.units)
+        return "days"
+    return numbers.unit_key(plot.units)
 
 
 def _definition(description: str, key: str) -> str:
     """R's plot subtitle without the leading ``name: `` (``txx: Annual warmest daily
     TX`` -> ``Annual warmest daily TX``), with °C, in the interface language."""
-    text = description
-    prefix = re.match(r"^[^:]{1,40}: ", text)
-    if prefix and not text.startswith(("TX90-", "TN90-")):
-        text = text[prefix.end() :]
-    return numbers.in_text(_(catalogue.plain(text)))
+    heatwave = description.startswith(("TX90-", "TN90-"))
+    return numbers.in_text(catalogue.described(description, prefix=heatwave))
 
 
 @dataclass

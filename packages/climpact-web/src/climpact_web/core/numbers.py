@@ -25,9 +25,9 @@ import math
 import re
 from decimal import ROUND_HALF_UP, Decimal
 
-from django.utils.formats import number_format
+from django.utils.formats import get_format, number_format
 from django.utils.translation import gettext as _
-from django.utils.translation import pgettext
+from django.utils.translation import gettext_lazy, pgettext
 
 MINUS = "\u2212"
 NBSP = "\u00a0"
@@ -37,6 +37,17 @@ _UNIT_IN_TEXT = re.compile(r"(\d) (°C|mm|days?)(?![\w])")
 
 # Units whose slopes, intervals and values take one decimal (#226): large amounts.
 ONE_DECIMAL_UNITS = {"mm", "mm/day", "degree-days"}
+
+# The core's units, as the number rules write them ("" for none), and those that are words,
+# in the interface language. A comparison uses :func:`unit_key`, never the translated label.
+_UNIT_KEYS = {"degrees_C": "°C", "°C^2": "°C²", "unitless": ""}
+_UNIT_WORDS = {
+    "days": gettext_lazy("days"),
+    "degree-days": gettext_lazy("degree-days"),
+    "events": gettext_lazy("events"),
+    "heatwaves": gettext_lazy("heatwaves"),
+    "mm/day": gettext_lazy("mm/day"),
+}
 
 
 def minus(text: str) -> str:
@@ -66,11 +77,12 @@ def in_text(text: str) -> str:
 
 def parse(text: str | None) -> float | None:
     """A number written by this module (or a file) back to a float; ``None`` if it is
-    not one."""
+    not one. Reads the interface language's decimal mark as well as the point."""
     if text is None:
         return None
+    text = str(text).replace(MINUS, "-").replace(get_format("DECIMAL_SEPARATOR"), ".")
     try:
-        value = float(str(text).replace(MINUS, "-"))
+        value = float(text)
     except ValueError:
         return None
     return None if value != value else value
@@ -126,30 +138,48 @@ def number(value: float, decimals: int | None = None) -> str:
     return _localised(float(text), places)
 
 
+def as_written(text: str) -> str:
+    """A number already written as text (``-0.35``), every digit kept: U+2212 for minus and
+    the interface language's decimal mark; never ``−0``."""
+    if text == "-0":
+        return "0"
+    return minus(text).replace(".", get_format("DECIMAL_SEPARATOR"))
+
+
 def file_value(value: float | None) -> str:
-    """A value as the files write it (at most 15 significant digits, no trailing zeros),
-    with U+2212 for minus: the Quality tables show the file's own precision."""
-    if value is None:
-        return ""
-    text = f"{value:.15g}"
-    return "0" if text == "-0" else minus(text)
+    """A value with the file's own precision (at most 15 significant digits, no trailing
+    zeros), for the Quality tables."""
+    return "" if value is None else as_written(f"{value:.15g}")
 
 
 def slope_decimals(units: str) -> int:
     """Places for a slope, its interval and an index's values: one in mm (and
     degree-days), two otherwise (°C, days, %, events, no units)."""
-    return 1 if units in ONE_DECIMAL_UNITS else 2
+    return 1 if unit_key(units) in ONE_DECIMAL_UNITS else 2
+
+
+def unit_key(units: str) -> str:
+    """The units in English, for comparisons and files: ``degrees_C`` -> ``°C``,
+    ``unitless`` -> none, ``days`` -> ``days``."""
+    return _UNIT_KEYS.get(units, units or "")
 
 
 def unit_label(units: str) -> str:
-    """The units as shown: ``degrees_C`` -> ``°C``; ``unitless`` -> none."""
-    return {"degrees_C": "°C", "°C^2": "°C²", "unitless": ""}.get(units, units or "")
+    """The units as shown, in the interface language: ``degrees_C`` -> ``°C``, ``days`` ->
+    ``días``; ``unitless`` -> none."""
+    key = unit_key(units)
+    return str(_UNIT_WORDS.get(key, key))
+
+
+def trend_unit_key(units: str) -> str:
+    """:func:`trend_units` in English, for files."""
+    key = unit_key(units)
+    return "pp" if key == "%" else key
 
 
 def trend_units(units: str) -> str:
     """The units of a change: percentage points (``pp``) for a percentage."""
-    units = unit_label(units)
-    return _("pp") if units == "%" else units
+    return _("pp") if unit_key(units) == "%" else unit_label(units)
 
 
 def with_unit(value: str, units: str) -> str:
@@ -164,7 +194,7 @@ def with_unit(value: str, units: str) -> str:
 
 def slope(value: float, units: str) -> str:
     """The signed slope with the places its units take, no units: ``+0.21``."""
-    return signed(value, slope_decimals(unit_label(units)))
+    return signed(value, slope_decimals(units))
 
 
 def per_decade(value: float, units: str) -> str:
@@ -178,7 +208,7 @@ def per_decade(value: float, units: str) -> str:
 
 def interval(lower: float, upper: float, units: str) -> str:
     """A 95% interval: ``−0.22 to 0.31``, with the places of its slope."""
-    places = slope_decimals(unit_label(units))
+    places = slope_decimals(units)
     return _("%(lower)s to %(upper)s") % {
         "lower": fixed(lower, places),
         "upper": fixed(upper, places),

@@ -371,12 +371,19 @@ def index_plots(source: IndexSource, only: str | None = None) -> list:
 def series_list(source: IndexSource) -> list[dict]:
     """Every plotted series of a run: ``name``, ``title``, ``step``, ``bars``."""
     return [
-        {"name": p.name, "title": p.description, "step": p.step, "bars": p.bars}
+        {"name": p.name, "title": described(p.description), "step": p.step, "bars": p.bars}
         for p in index_plots(source)
     ]
 
 
 PER_DECADE = {"year": 10, "month": 120}
+
+
+def described(description: str) -> str:
+    """R's subtitle (``txx: Monthly warmest daily TX``) in the interface language."""
+    from climpact_web.help import indices as catalogue
+
+    return numbers.in_text(catalogue.described(description))
 
 
 def index_payload(source: IndexSource, name: str) -> dict | None:
@@ -396,7 +403,7 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
         "kind": "index",
         "version": SCHEMA_VERSION,
         "name": plot.name,
-        "title": plot.description,
+        "title": described(plot.description),
         "units": units,
         "axis": axis,
         "step": plot.step,
@@ -421,7 +428,7 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
             "p_value": trend.p_value,
             "label": _("Sen's slope trend"),
         }
-    payload["summary"] = index_summary(payload)
+    payload["summary"] = index_summary(payload, plot.units)
     return payload
 
 
@@ -435,7 +442,7 @@ def _x_label(step: str, x: float) -> str:
     return str(int(round(x)))
 
 
-def index_summary(payload: dict) -> str:
+def index_summary(payload: dict, core_units: str) -> str:
     x, y, step, units = payload["x"], payload["y"], payload["step"], payload["units"]
     present = [(v, i) for i, v in enumerate(y) if v is not None]
     parts = [
@@ -470,12 +477,12 @@ def index_summary(payload: dict) -> str:
     if trend is not None:
         per = PER_DECADE.get(step, 1)
         slope = trend["slope"] * per
-        change = trend_units(units)
-        places = numbers.slope_decimals(units)
+        change = trend_units(core_units)
+        places = numbers.slope_decimals(core_units)
         values = {
             "slope": with_units(numbers.fixed(abs(slope), places), change),
             "zero": with_units(numbers.fixed(0, places), change),
-            "interval": numbers.interval(trend["lower"] * per, trend["upper"] * per, units),
+            "interval": numbers.interval(trend["lower"] * per, trend["upper"] * per, core_units),
         }
         if slope > 0:
             text = _("Trend: rising by %(slope)s per decade")

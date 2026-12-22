@@ -65,7 +65,7 @@ def test_untranslated_attributes_are_caught():
 
 
 def test_locale_middleware():
-    assert "django.middleware.locale.LocaleMiddleware" in settings.MIDDLEWARE
+    assert "climpact_web.middleware.LocaleMiddleware" in settings.MIDDLEWARE
     assert settings.USE_I18N
 
 

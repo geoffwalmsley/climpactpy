@@ -38,6 +38,7 @@ from functools import lru_cache
 from pathlib import Path
 
 import markdown
+from django.conf import settings
 from django.urls import NoReverseMatch, reverse
 from django.utils.translation import get_language, gettext
 
@@ -142,16 +143,15 @@ class Guide:
         return guide_url(self.slug)
 
 
+def own_candidates(language: str) -> list[str]:
+    """``pt-br`` -> ``["pt-br", "pt"]``: the language and its base, without English."""
+    return list(dict.fromkeys((language, language.split("-", 1)[0])))
+
+
 def language_candidates(language: str | None) -> list[str]:
     """``pt-br`` -> ``["pt-br", "pt", "en"]``."""
-    out = []
-    if language:
-        language = language.lower()
-        out.append(language)
-        if "-" in language:
-            out.append(language.split("-", 1)[0])
-    out.append(DEFAULT_LANGUAGE)
-    return list(dict.fromkeys(out))
+    out = own_candidates(language.lower()) if language else []
+    return list(dict.fromkeys([*out, DEFAULT_LANGUAGE]))
 
 
 def guide_path(slug: str, language: str | None = None) -> tuple[Path, str] | None:
@@ -162,6 +162,15 @@ def guide_path(slug: str, language: str | None = None) -> tuple[Path, str] | Non
         if path.is_file():
             return path, code
     return None
+
+
+def translations(slug: str) -> list[str]:
+    """The released languages the guide is written in (English first)."""
+    return [
+        code
+        for code, _name in settings.RELEASED_LANGUAGES
+        if any((GUIDES_DIR / c / f"{slug}.md").is_file() for c in own_candidates(code))
+    ]
 
 
 def get_guide(slug: str, language: str | None = None) -> Guide | None:

@@ -19,8 +19,7 @@ from __future__ import annotations
 from django import forms
 from django.db import transaction
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 
 from climpact_web.stations import calculation, workspace
 from climpact_web.stations.models import Source, Station, Step, Workspace
@@ -64,9 +63,9 @@ class CopyForm(forms.Form):
     """Where the copy goes: a workspace of the owner's, or a new one."""
 
     target = forms.ChoiceField(
-        label=_lazy("Copy to"),
+        label=gettext_lazy("Copy to"),
         widget=forms.RadioSelect,
-        error_messages={"required": _lazy("Choose a workspace.")},
+        error_messages={"required": gettext_lazy("Choose a workspace.")},
     )
 
     def __init__(self, station: Station, *args, **kwargs):

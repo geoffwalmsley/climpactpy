@@ -1,4 +1,4 @@
-{% load i18n ui %}{% comment %}
+{% load i18n l10n ui %}{% comment %}
 The Overlay chart (#276, Overlay the series; stations/overlay.py): the text summary, the
 chart in its frame (the legend of the drawn stations, each a categorical slot, --chart-1 to
 --chart-8, with "Choose the stations drawn" when there are more than eight; the chart
@@ -35,7 +35,7 @@ overlay.Overlay), chart_data (its payload), overlay_url (the page, for the form)
     {% endif %}
   </div>
   {% blocktranslate with code=code asvar chart_region %}Chart of {{ code }} at each station{% endblocktranslate %}<div class="index-figure__scroll" role="region" aria-label="{{ chart_region }}" tabindex="0">
-    {% with chart=overlay.chart %}<svg class="index-plot" viewBox="{{ chart.box }}" role="img" aria-label="{{ overlay.summary }}" focusable="false">
+    {% with chart=overlay.chart %}{% localize off %}<svg class="index-plot" viewBox="{{ chart.box }}" role="img" aria-label="{{ overlay.summary }}" focusable="false">
       {% for tick in chart.y_ticks %}<line class="index-plot__grid" x1="{{ chart.left }}" y1="{{ tick.y }}" x2="{{ chart.right }}" y2="{{ tick.y }}"/><text class="index-plot__tick" x="{{ chart.tick_x }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.text }}</text>{% endfor %}
       <line class="index-plot__axis" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.left }}" y2="{{ chart.bottom }}"/>
       <line class="index-plot__axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
@@ -43,7 +43,7 @@ overlay.Overlay), chart_data (its payload), overlay_url (the page, for the form)
       <text class="index-plot__title" x="{{ chart.title_x }}" y="{{ chart.title_y }}" text-anchor="middle" transform="rotate(-90 {{ chart.title_x }} {{ chart.title_y }})">{{ chart.y_title }}</text>
       {% for tick in chart.x_ticks %}<text class="index-plot__tick" x="{{ tick.x }}" y="{{ chart.label_y }}" text-anchor="{{ tick.anchor }}">{{ tick.text }}</text>{% endfor %}
       {% for line in overlay.drawn %}<g class="overlay-plot__station--{{ line.slot }}">{% if line.path %}<path class="overlay-plot__line" d="{{ line.path }}"/>{% endif %}{% for dot in line.dots %}<circle class="overlay-plot__dot" cx="{{ dot.x }}" cy="{{ dot.y }}" r="2.5"/>{% endfor %}</g>{% endfor %}
-    </svg>{% endwith %}
+    </svg>{% endlocalize %}{% endwith %}
   </div>
   {% include "components/chart_toolbar.html" with id="overlay-chart" %}
   <div class="chart__plot index-figure__plot" id="overlay-chart-plot" data-chart-plot hidden tabindex="0" role="group" aria-roledescription="{% translate 'chart' %}" aria-labelledby="overlay-title" aria-describedby="overlay-chart-summary overlay-chart-keys"></div>

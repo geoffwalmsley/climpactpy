@@ -528,22 +528,22 @@ def _duplicate_rows(qcfile: QCFile, station: StationRows) -> list[Row]:
 
 def _jump_rows(qcfile: QCFile, station: StationRows, variable: str, params) -> list[Row]:
     rows = []
-    values = station.values[variable]
+    series = station.values[variable]
     for _section, file_values in qcfile.rows:
         date = iso_date(file_values[0])
         # The jump compares the reported row with the next one; for a repeated date, the
         # row whose change reaches the threshold.
-        candidates = [i for i in station.indices_of(date) if i + 1 < len(values)]
+        candidates = [i for i in station.indices_of(date) if i + 1 < len(series)]
         pick = next(
             (
                 i
                 for i in candidates
-                if (c := _change(values[i], values[i + 1])) is not None and c >= params.jump
+                if (c := _change(series[i], series[i + 1])) is not None and c >= params.jump
             ),
             candidates[0] if candidates else None,
         )
-        this = values[pick] if pick is not None else None
-        nxt = values[pick + 1] if pick is not None else None
+        this = series[pick] if pick is not None else None
+        nxt = series[pick + 1] if pick is not None else None
         next_date = station.dates[pick + 1] if pick is not None else ""
         change = _change(this, nxt)
         cells = [

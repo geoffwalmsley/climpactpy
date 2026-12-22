@@ -630,7 +630,9 @@ def record(card, plot) -> str:
 
 def citation(analysis, card, plot, base, version: str, today: datetime.date) -> str:
     """The citation "Copy citation" copies: the station, the index, its years and base
-    period, the software and the date."""
+    period, the software, where to find it (#378) and the date."""
+    from climpact.io.output_files import CITE_URL, SOFTWARE_NAME
+
     station = analysis.station_name or analysis.file_name
     first = chart_data._x_label("year", float(plot.x[0])) if plot.step != "day" else ""
     last = chart_data._x_label("year", float(plot.x[-1])) if plot.step != "day" else ""
@@ -640,25 +642,27 @@ def citation(analysis, card, plot, base, version: str, today: datetime.date) -> 
         "name": card.title,
         "first": first,
         "last": last,
+        "software": SOFTWARE_NAME,
         "version": version,
+        "url": CITE_URL,
         "date": today.isoformat(),
     }
     if base and first:
         parts.update(start=base[0], end=base[1])
         text = _(
             "%(station)s, %(code)s (%(name)s), %(first)s–%(last)s, base period "
-            "%(start)s–%(end)s. Calculated with Climpact (climpact %(version)s), ET-SCI "
-            "indices; trend by Sen's slope. Accessed %(date)s."
+            "%(start)s–%(end)s. Calculated with %(software)s "
+            "%(version)s (%(url)s), ET-SCI indices; trend by Sen's slope. Accessed %(date)s."
         )
     elif first:
         text = _(
             "%(station)s, %(code)s (%(name)s), %(first)s–%(last)s. Calculated with "
-            "Climpact (climpact %(version)s), ET-SCI indices; trend by Sen's slope. "
+            "%(software)s %(version)s (%(url)s), ET-SCI indices; trend by Sen's slope. "
             "Accessed %(date)s."
         )
     else:
         text = _(
-            "%(station)s, %(code)s (%(name)s). Calculated with Climpact (climpact "
-            "%(version)s), ET-SCI indices. Accessed %(date)s."
+            "%(station)s, %(code)s (%(name)s). Calculated with %(software)s "
+            "%(version)s (%(url)s), ET-SCI indices. Accessed %(date)s."
         )
     return text % parts

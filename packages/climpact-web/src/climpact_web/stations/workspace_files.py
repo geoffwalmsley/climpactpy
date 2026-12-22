@@ -312,7 +312,7 @@ def provenance_text(record: dict) -> str:
 
 def methods_text(record: dict) -> str:
     """ "Copy methods text": the provenance file in a sentence, for a paper's methods."""
-    from climpact.io.output_files import CLIMPACT_VERSION
+    from climpact.io.output_files import CITE_URL, CLIMPACT_VERSION, SOFTWARE_NAME
 
     count = len([s for s in record["stations"] if "folder" in s])
     start, end = record["base_period"]
@@ -323,16 +323,18 @@ def methods_text(record: dict) -> str:
     else:
         settings_part = _("%(settings)s (otherwise the ET-SCI defaults)") % {"settings": settings}
     first = ngettext(
-        "Climate indices for %(count)s station were calculated with climpact %(version)s, "
-        "a Python port of Climpact %(r)s, using the base period %(start)s–%(end)s and "
-        "%(settings)s.",
-        "Climate indices for %(count)s stations were calculated with climpact %(version)s, "
-        "a Python port of Climpact %(r)s, using the base period %(start)s–%(end)s and "
-        "%(settings)s.",
+        "Climate indices for %(count)s station were calculated with %(software)s "
+        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
+        "%(start)s–%(end)s and %(settings)s.",
+        "Climate indices for %(count)s stations were calculated with %(software)s "
+        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
+        "%(start)s–%(end)s and %(settings)s.",
         count,
     ) % {
         "count": count,
+        "software": SOFTWARE_NAME,
         "version": version,
+        "url": CITE_URL,
         "r": CLIMPACT_VERSION,
         "start": start,
         "end": end,

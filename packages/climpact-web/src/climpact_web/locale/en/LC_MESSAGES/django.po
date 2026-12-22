@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 22:19+0000\n"
+"POT-Creation-Date: 2026-12-21 22:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -4077,7 +4077,7 @@ msgid "calculating"
 msgstr ""
 
 #: gridded/runs.py:435 gridded/setup_page.py:623 gridded/setup_page.py:864
-#: gridded/stages.py:746 stations/workspace_files.py:623
+#: gridded/stages.py:746 stations/workspace_files.py:625
 #, python-format
 msgid "%(count)s file"
 msgid_plural "%(count)s files"
@@ -9987,27 +9987,27 @@ msgstr[1] ""
 msgid "%(value)s, %(when)s"
 msgstr ""
 
-#: stations/index_page.py:649
+#: stations/index_page.py:653
 #, python-format
 msgid ""
 "%(station)s, %(code)s (%(name)s), %(first)s–%(last)s, base period %(start)s–"
-"%(end)s. Calculated with Climpact (climpact %(version)s), ET-SCI indices; "
+"%(end)s. Calculated with %(software)s %(version)s (%(url)s), ET-SCI indices; "
 "trend by Sen's slope. Accessed %(date)s."
 msgstr ""
 
-#: stations/index_page.py:655
+#: stations/index_page.py:659
 #, python-format
 msgid ""
 "%(station)s, %(code)s (%(name)s), %(first)s–%(last)s. Calculated with "
-"Climpact (climpact %(version)s), ET-SCI indices; trend by Sen's slope. "
+"%(software)s %(version)s (%(url)s), ET-SCI indices; trend by Sen's slope. "
 "Accessed %(date)s."
 msgstr ""
 
-#: stations/index_page.py:661
+#: stations/index_page.py:665
 #, python-format
 msgid ""
-"%(station)s, %(code)s (%(name)s). Calculated with Climpact (climpact "
-"%(version)s), ET-SCI indices. Accessed %(date)s."
+"%(station)s, %(code)s (%(name)s). Calculated with %(software)s %(version)s "
+"(%(url)s), ET-SCI indices. Accessed %(date)s."
 msgstr ""
 
 #: stations/models.py:52
@@ -10280,7 +10280,7 @@ msgstr[1] ""
 msgid "%(name)s failed:"
 msgstr ""
 
-#: stations/overview.py:506 stations/workspace_files.py:452
+#: stations/overview.py:506 stations/workspace_files.py:454
 msgid "The station could not be calculated."
 msgstr ""
 
@@ -14496,7 +14496,7 @@ msgstr ""
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""
 
-#: stations/workspace_files.py:96 stations/workspace_files.py:605
+#: stations/workspace_files.py:96 stations/workspace_files.py:607
 msgid "checking"
 msgstr ""
 
@@ -14524,17 +14524,17 @@ msgstr ""
 #: stations/workspace_files.py:326
 #, python-format
 msgid ""
-"Climate indices for %(count)s station were calculated with climpact "
-"%(version)s, a Python port of Climpact %(r)s, using the base period "
+"Climate indices for %(count)s station were calculated with %(software)s "
+"%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
 "%(start)s–%(end)s and %(settings)s."
 msgid_plural ""
-"Climate indices for %(count)s stations were calculated with climpact "
-"%(version)s, a Python port of Climpact %(r)s, using the base period "
+"Climate indices for %(count)s stations were calculated with %(software)s "
+"%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
 "%(start)s–%(end)s and %(settings)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace_files.py:342
+#: stations/workspace_files.py:344
 #, python-format
 msgid ""
 "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "

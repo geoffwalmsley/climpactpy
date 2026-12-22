@@ -173,7 +173,7 @@ def _render(slug: str, language: str, mtime: int, active_language: str) -> Guide
     text = path.read_text(encoding="utf-8")
     if CATALOGUE_MARKER in text:
         text = text.replace(CATALOGUE_MARKER, catalogue_markdown())
-    if slug == "command-line":
+    if "[[cli-" in text:
         from climpact_web.help.command_line import expand
 
         text = expand(text)

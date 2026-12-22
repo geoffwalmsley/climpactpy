@@ -37,6 +37,9 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   for R.
 - Getting help (#377): the help says how to report a file that doesn't work or a result that
   looks wrong, and the "Something went wrong" page links to the form.
+- Citing (#378): "Copy citation" and "Copy methods text" name Climpact for Python, its
+  version and its address, and the help says how to cite it. `CITATION.cff` gives the
+  reference on GitHub.
 
 ### climpact-web
 

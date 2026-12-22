@@ -8,6 +8,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
+from climpact.io.output_files import CITE_URL
 from climpact.plots import IndexPlot
 from climpact.trends import PlotTrend
 from climpact_web.core import numbers
@@ -168,7 +169,8 @@ def test_the_citation_names_the_station_index_years_and_software(base):
     )
     assert text.startswith("Sydney, TXx (Hottest day), 1961–2015")
     assert ("base period 1961–1990" in text) == bool(base)
-    assert "climpact 0.1.3" in text and text.endswith("Accessed 2026-11-17.")
+    assert f"Calculated with Climpact for Python 0.1.3 ({CITE_URL}), ET-SCI" in text
+    assert text.endswith("Accessed 2026-11-17.")
 
 
 def test_the_interactive_charts_data():

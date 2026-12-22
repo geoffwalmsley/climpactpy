@@ -1,5 +1,5 @@
 title: About Climpact for Python
-summary: Who makes this software, how it relates to Climpact for R, what Climpact for R does not have, and where to get help.
+summary: Who makes this software, how it relates to Climpact for R, how to cite it, and where to get help.
 
 ## An independent project {#independent}
 
@@ -36,6 +36,25 @@ layout and values. Results from the two can be compared directly.
 
 Name this software and its version when you report results from any of these. A reader
 cannot repeat them with Climpact for R.
+
+## How to cite it {#cite}
+
+Give the name, the version and the address:
+
+> Walmsley, G. Climpact for Python (version [[cli-version]]).
+> [github.com/geoffwalmsley/climpactpy](https://github.com/geoffwalmsley/climpactpy)
+
+Use the version you calculated with: it is at the foot of every page, in
+`climpact_run.json`, and from `climpact --version`. Please cite the work it is built on as
+well:
+
+- [Climpact for R](https://github.com/ARCCSS-extremes/climpact);
+- the paper that defines the indices you use, such as Zhang, X. and others (2011),
+  [Indices for monitoring changes in extremes based on daily temperature and precipitation
+  data](https://doi.org/10.1002/wcc.147), *WIREs Climate Change* 2, 851–870.
+
+**Copy citation** on an index's page gives the station, the index, its years and the base
+period. **Copy methods text** on the workspace's Files gives a paragraph for a paper.
 
 ## Which one made a file {#which-one}
 

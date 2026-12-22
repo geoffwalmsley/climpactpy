@@ -1,7 +1,11 @@
 """The two packages release together with one version number (#131, RELEASING.md)."""
 
+import datetime
+import importlib.util
 import tomllib
 from pathlib import Path
+
+import yaml
 
 import climpact
 import climpact_web
@@ -12,11 +16,32 @@ WEB = ROOT / "packages" / "climpact-web"
 
 def test_one_version_and_the_core_pinned_to_it():
     """climpact-web requires climpact at exactly its own version, so a web install never
-    gets a mismatched core; scripts/set_version.py changes all three together."""
+    gets a mismatched core; scripts/set_version.py changes them, and CITATION.cff's, together."""
     assert climpact.__version__ == climpact_web.__version__
     deps = tomllib.loads((WEB / "pyproject.toml").read_text())["project"]["dependencies"]
     core = [d for d in deps if d.startswith("climpact")]
     assert core == [f"climpact[plots]=={climpact.__version__}"]
+    assert yaml.safe_load((ROOT / "CITATION.cff").read_text())["version"] == climpact.__version__
+
+
+def test_set_version_changes_every_copy(tmp_path, monkeypatch):
+    """#378: CITATION.cff's version and release date go with the packages' versions."""
+    spec = importlib.util.spec_from_file_location("set_version", ROOT / "scripts/set_version.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    copies = []
+    for path, pattern, template in script.FILES:
+        copy = tmp_path / path.relative_to(ROOT)
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        copy.write_text(path.read_text())
+        copies.append((copy, pattern, template))
+    monkeypatch.setattr(script, "ROOT", tmp_path)
+    monkeypatch.setattr(script, "FILES", copies)
+    assert script.main(["9.8.7"]) == 0
+    citation = yaml.safe_load((tmp_path / "CITATION.cff").read_text())
+    assert citation["version"] == "9.8.7"
+    assert citation["date-released"] == datetime.date.today()
+    assert all("9.8.7" in copy.read_text() for copy, _, _ in copies)
 
 
 def test_license_copies_match():

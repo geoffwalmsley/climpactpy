@@ -302,7 +302,8 @@ def _made_from(entry: Entry) -> dict:
     read (#307, ``workspace.recorded_inputs``), so after "Replace file" or new coordinates
     the old results in the zip are not described by the new file. What the run did not
     record is the current one: the file of a job from before #269, which has no ``data``,
-    and the coordinates of one from before #179."""
+    and the coordinates of one from before #179. A file made from one in another format has
+    ``converted_from`` (#396): the originals' names and SHA-256, and how each was read."""
     station = entry.station
     summary = station.summary or {}
     made = {
@@ -312,16 +313,22 @@ def _made_from(entry: Entry) -> dict:
         "lon": station.longitude,
         "years": [summary.get("first_year"), summary.get("last_year")],
     }
-    if not entry.out_of_date:
-        return made
-    recorded = workspace.recorded_inputs(station, entry.job)
+    if entry.out_of_date:
+        _as_recorded(made, entry)
+    converted = (station.origin or {}).get("converted") or {}
+    if converted.get("sha256") == made["sha256"]:  # not of a file that replaced it (#396)
+        made["converted_from"] = converted["from"]
+    return made
+
+
+def _as_recorded(made: dict, entry: Entry) -> None:
+    recorded = workspace.recorded_inputs(entry.station, entry.job)
     if data := recorded.get("data"):  # the name, hash and years of one file, never mixed
         made["file"] = data.get("name") or made["file"]
         made["sha256"] = recorded.get("file") or made["sha256"]
         made["years"] = [data.get("first_year"), data.get("last_year")]
     if meta := recorded.get("metadata"):
         made["lat"], made["lon"] = meta.get("latitude"), meta.get("longitude")
-    return made
 
 
 def _out_of_date(entry: Entry) -> str:

@@ -104,6 +104,9 @@ class Workspace(models.Model):
     # workspace's folder, breaks.history_path). With a default in the database too: 0.2.0,
     # which a failed deploy of 0.3.0 rolls back to, adds workspaces without it (#452).
     break_detection = models.JSONField(default=dict, db_default={}, blank=True)
+    # The layouts of files that are not in Climpact's format, as they were read (#396,
+    # stations.imports.remember): a later file with the same columns is read the same way.
+    imports = models.JSONField(default=dict, db_default={}, blank=True)
     # The last change to the settings, while it can be undone (#254, workspace.undo): its
     # id (the ``change`` of the jobs it queued), the settings before it, and each station's
     # jobs and own index values before it. Empty when there is nothing to undo.

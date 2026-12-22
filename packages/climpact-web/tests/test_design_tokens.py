@@ -373,9 +373,11 @@ def test_compiled_css_is_up_to_date(tmp_path):
 # gridded set-up page and its summary panel, #293; 170,000 before the help frame, #325;
 # 176,000 before the gridded map's diverging scales, #296; 180,000 before the help's
 # Reference pages, #319; 186,000 before Quality's possible breaks, #365; 190,000 before
-# break detection's settings and the framed settings list, #367)
-CSS_BUDGET = 194_000
-# gzipped: 30,500 before #367 (break detection's settings), 29,500 before #365 (Quality's
+# break detection's settings and the framed settings list, #367; 194,000 before the
+# columns page of files in other formats, #396)
+CSS_BUDGET = 204_000
+# gzipped: 31,250 before #396 (the columns page of files in other formats),
+# 30,500 before #367 (break detection's settings), 29,500 before #365 (Quality's
 # possible breaks), 28,500 before #296 (the
 # map's diverging scales), 27,500 before #325 (the help
 # frame), 27,250 before #294 (a gridded run's stages), 25 KB before #295 (the gridded
@@ -385,7 +387,7 @@ CSS_BUDGET = 194_000
 # #237, 17.5 KB before #236, 17 KB before #235, 16.25 KB before #227, 15.5 KB before #203, 15 KB
 # before #202, 14.75 KB before #201, 14 KB before #198, 13.5 KB before #197, 13 KB before
 # #196
-CSS_GZIP_BUDGET = 31_250
+CSS_GZIP_BUDGET = 32_750
 JS_BUDGET = 14_500  # ui.js, uncompressed (12 KB before #83, 14 KB before #174)
 
 

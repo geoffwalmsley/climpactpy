@@ -1,0 +1,566 @@
+/* The columns page of Add stations (#396, board ImportFiles.dc.html): the questions, the file
+   beside how it is read, row by row, and the settings with their reasons. The page's frame,
+   crumbs and foot are Add stations' (add.css). */
+@layer components {
+  .import__body {
+    display: grid;
+    gap: --spacing(4);
+  }
+
+  .import__lead {
+    max-inline-size: 47.5rem;
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .import .add-stations__head + form {
+    margin-block-start: --spacing(-3);
+  }
+
+  .import__layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18.5rem;
+    align-items: start;
+    gap: --spacing(5);
+  }
+
+  .import__main {
+    display: grid;
+    gap: --spacing(4);
+    min-inline-size: 0;
+  }
+
+  /* The strip: a step for each layout. */
+  .import-steps ol {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    list-style: none;
+  }
+
+  .import-steps li {
+    flex: 1 1 17.5rem;
+  }
+
+  .import-steps a {
+    display: block;
+    padding: --spacing(2.5) --spacing(3.5);
+    color: var(--color-text);
+    font-size: var(--text-xs);
+    text-decoration: none;
+  }
+
+  .import-steps a:hover {
+    background: var(--color-surface-sunken);
+  }
+
+  .import-steps a[aria-current] {
+    background: var(--color-selected);
+    box-shadow: inset 0 -2px 0 var(--color-ink);
+  }
+
+  .import-steps .code {
+    font-family: var(--font-mono);
+  }
+
+  .import-steps__state {
+    color: var(--color-text-muted);
+  }
+
+  .import-steps__state--question {
+    color: var(--color-warning);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .import-steps__state--done {
+    color: var(--color-success);
+  }
+
+  /* A question: what the file doesn't say. */
+  .import-question {
+    min-inline-size: 0;
+    margin: 0;
+    padding: --spacing(3) --spacing(4) --spacing(3.5);
+    border: 1px solid color-mix(in oklab, var(--color-warning) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: var(--color-warning-soft);
+  }
+
+  .import-question legend {
+    float: inline-start;
+    inline-size: 100%;
+    margin-block-end: --spacing(1);
+    padding: 0;
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .import-question__why {
+    clear: both;
+    margin: 0 0 --spacing(2);
+    color: var(--color-warning);
+    font-size: var(--text-xs);
+  }
+
+  .import-question__options {
+    display: flex;
+    clear: both;
+    flex-wrap: wrap;
+    gap: --spacing(2);
+  }
+
+  .import-option {
+    display: flex;
+    flex: 1 1 12.5rem;
+    align-items: flex-start;
+    gap: --spacing(2.5);
+    padding: --spacing(2) --spacing(3);
+    border: 1px solid color-mix(in oklab, var(--color-warning) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    cursor: pointer;
+  }
+
+  .import-option:has(input:checked) {
+    border-color: var(--color-ink);
+  }
+
+  .import-option input {
+    flex: none;
+    margin-block-start: 0.2em;
+    accent-color: var(--color-ink);
+  }
+
+  .import-option__title {
+    display: block;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .import-option__hint {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .import-question__entry {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: --spacing(1) --spacing(2.5);
+    padding-block-start: --spacing(2.5);
+    font-size: var(--text-sm);
+  }
+
+  .import-question__entry input {
+    inline-size: 7rem;
+    min-block-size: var(--control-height-sm);
+    padding-block: 0;
+  }
+
+  /* The amount belongs to one of the answers. */
+  .import-question:has([data-entry]:not(:checked)) .import-question__entry {
+    display: none;
+  }
+
+  /* Cells that can't be read. */
+  .import-problems {
+    display: grid;
+    gap: --spacing(1);
+    padding: --spacing(3) --spacing(4) --spacing(3.5);
+    border: 1px solid color-mix(in oklab, var(--color-danger) 55%, transparent);
+    border-radius: var(--radius-sm);
+    background: color-mix(in oklab, var(--color-danger-soft) 60%, var(--color-surface));
+    font-size: var(--text-xs);
+  }
+
+  .import-problems h2 {
+    color: var(--color-danger);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .import-problems p {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .import-problems ul {
+    display: grid;
+    margin: --spacing(1) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .import-problems li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: --spacing(1) --spacing(3);
+    padding-block: --spacing(1.5);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .import-problems li > :first-child {
+    flex: 1 1 20rem;
+    overflow-wrap: anywhere;
+  }
+
+  .import-problems__file {
+    display: flex;
+    flex-wrap: wrap;
+    gap: --spacing(2);
+  }
+
+  .import__others,
+  .import__remarks {
+    margin: 0;
+    padding: 0;
+    color: var(--color-warning);
+    font-size: var(--text-xs);
+    list-style: none;
+  }
+
+  .import__others,
+  .import__remarks li {
+    display: flex;
+    gap: --spacing(1.5);
+  }
+
+  .import__remarks {
+    display: grid;
+    gap: --spacing(1);
+  }
+
+  /* The file and, row beside row, how it is read: two tables with rows of one height. */
+  .import-preview {
+    min-inline-size: 0;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .import-preview__pair {
+    display: grid;
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  }
+
+  .import-preview__side {
+    min-inline-size: 0;
+  }
+
+  .import-preview__side + .import-preview__side {
+    border-inline-start: 1px solid var(--color-border);
+  }
+
+  .import-preview__head {
+    display: grid;
+    align-content: center;
+    gap: --spacing(0.5);
+    block-size: 4.25rem;
+    padding: --spacing(2) --spacing(3);
+  }
+
+  .import-preview__title {
+    display: flex;
+    align-items: center;
+    gap: --spacing(2);
+    min-inline-size: 0;
+  }
+
+  .import-preview__title .code {
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .import-preview h3 {
+    flex: none;
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .import-preview__head p {
+    margin: 0;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .import-preview__scroll {
+    overflow-x: auto;
+  }
+
+  .import-preview__under {
+    margin: 0;
+    padding: --spacing(2) --spacing(3);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .import-table {
+    inline-size: 100%;
+  }
+
+  .import-table :is(th, td) {
+    max-inline-size: 7.75rem;
+    padding-inline: --spacing(2);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .import-table [colspan] {
+    max-inline-size: 0;
+  }
+
+  .import-table thead th {
+    block-size: 2.75rem;
+    padding-block: 0;
+    --table-head-bg: var(--color-surface);
+  }
+
+  .import-table thead th.is-used {
+    --table-head-bg: var(--color-selected);
+  }
+
+  .import-table .import-table__row {
+    inline-size: 2.5rem;
+    color: var(--color-text-muted);
+    text-align: end;
+  }
+
+  .import-table__fixed {
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
+  .import-table--read .is-number {
+    text-align: end;
+  }
+
+  .import-row--names td.code {
+    background: var(--color-surface-sunken);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .import-row--gap td {
+    background: var(--color-surface-sunken);
+  }
+
+  .import-table :is(.import-cell--unused, .import-cell--note, .import-cell--none, .import-cell--gap, .import-cell--word) {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .import-table .import-cell--missing {
+    color: var(--color-text-muted);
+  }
+
+  .import-table--read .import-cell--missing {
+    font-style: italic;
+  }
+
+  .import-table .import-cell--open {
+    background: var(--color-warning-soft);
+  }
+
+  .import-table--read .import-cell--open {
+    color: var(--color-warning);
+    font-family: inherit;
+  }
+
+  .import-table .import-cell--problem {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  .import-table--read .import-cell--problem {
+    font-family: inherit;
+  }
+
+  /* A list as small as a row. */
+  .import-select {
+    inline-size: 100%;
+    min-block-size: 0;
+    block-size: 1.75rem;
+    padding-block: 0;
+    padding-inline-start: --spacing(1.5);
+    font-size: var(--text-xs);
+    text-overflow: ellipsis;
+  }
+
+  .import-table .import-select {
+    inline-size: 6.5rem;
+    font-weight: var(--font-weight-medium);
+  }
+
+  .import-table .import-select--unused {
+    color: var(--color-text-muted);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .import-select--file {
+    inline-size: auto;
+    min-inline-size: 0;
+    font-family: var(--font-mono);
+  }
+
+  .import-stations {
+    max-block-size: 24rem;
+    overflow-y: auto;
+  }
+
+  .import-stations input {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    vertical-align: middle;
+    accent-color: var(--color-ink);
+  }
+
+  .import-settings {
+    display: grid;
+    gap: --spacing(3);
+    padding: --spacing(3.5) --spacing(4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .import-settings h2 {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .import-setting {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    align-items: center;
+    gap: --spacing(0.75) --spacing(2);
+    font-size: var(--text-xs);
+  }
+
+  .import-setting__label {
+    color: var(--color-text-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .import-setting__value {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .import-setting__entry,
+  .import-setting__why {
+    grid-column: 2;
+  }
+
+  .import-setting__entry input[type="text"] {
+    min-block-size: 0;
+    block-size: 1.75rem;
+    padding-block: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+  }
+
+  .import-setting__why {
+    color: var(--color-text-muted);
+    line-height: 1.4;
+  }
+
+  .import-setting__why.is-check {
+    color: var(--color-warning);
+  }
+
+  .import-settings__note {
+    margin: 0;
+    padding-block-start: --spacing(2.5);
+    border-block-start: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    line-height: 1.5;
+  }
+
+  @media (width < 72rem) {
+    .import__layout {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (width < 48rem) {
+    .import-preview__pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .import-preview__side + .import-preview__side {
+      border-block-start: 1px solid var(--color-border);
+      border-inline-start: 0;
+    }
+
+    .import .add-stations__buttons .button {
+      flex: 1 1 auto;
+    }
+  }
+
+  /* On Add stations: the files whose columns are not set. */
+  .add-waiting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: --spacing(2) --spacing(4);
+    padding: --spacing(2.5) --spacing(3.5);
+    border: 1px solid var(--color-border);
+    border-inline-start: 3px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+  }
+
+  .add-waiting p {
+    flex: 1 1 24rem;
+    margin: 0;
+  }
+
+  .add-status--waiting {
+    font-weight: var(--font-weight-medium);
+  }
+
+  /* How the files not in Climpact's format were read. */
+  .add-stations__form > * {
+    min-inline-size: 0;
+  }
+
+  .add-how table {
+    inline-size: 100%;
+  }
+
+  .add-how :is(td, th) {
+    block-size: auto;
+    padding-block: --spacing(1.5);
+    font-size: var(--text-xs);
+    line-height: 1.45;
+    vertical-align: top;
+    white-space: normal;
+  }
+
+  .add-how tbody th {
+    min-inline-size: 13rem;
+    overflow-wrap: anywhere;
+  }
+
+  .add-how__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: --spacing(1) --spacing(3);
+  }
+}

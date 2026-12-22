@@ -5,13 +5,13 @@ found. Context: review and rows (stations/add_stations.review). On /patterns/ to
 {% endcomment %}{% url 'help:guide' 'batch' as batch_guide %}
 <div class="table-wrap table-wrap--data add-review">
   <div class="add-review__head">
-    <h2 id="review-title">{% blocktranslate count counter=review.station_files trimmed %}{{ counter }} file read{% plural %}{{ counter }} files read{% endblocktranslate %}<span class="add-review__note"> {% if review.metadata.name %}{% blocktranslate with name=review.metadata.name %}· metadata from {{ name }} · paste latitude and longitude columns from a spreadsheet{% endblocktranslate %}{% else %}{% translate "· paste latitude and longitude columns from a spreadsheet" %}{% endif %}</span></h2>
+    <h2 id="review-title">{{ review.heading }}<span class="add-review__note"> {% if review.metadata.name %}{% blocktranslate with name=review.metadata.name %}· metadata from {{ name }} · paste latitude and longitude columns from a spreadsheet{% endblocktranslate %}{% else %}{% translate "· paste latitude and longitude columns from a spreadsheet" %}{% endif %}</span></h2>
     <a href="{{ batch_guide }}#the-metadata-file" class="text-xs">{% translate "Metadata file format" %}</a>
   </div>
   <div class="add-review__scroll" role="region" aria-labelledby="review-title" tabindex="0">
     <table class="table table--data add-table">
       <thead><tr>
-        <th scope="col">{% translate "File" %}</th>
+        <th scope="col">{% translate "From" context "station file" %}</th>
         <th scope="col">{% translate "Station name" %}</th>
         <th scope="col">{% translate "Latitude" %}</th>
         <th scope="col">{% translate "Longitude" %}</th>
@@ -23,12 +23,12 @@ found. Context: review and rows (stations/add_stations.review). On /patterns/ to
       <tbody>
         {% for row in rows %}
         <tr{% if not row.addable %} class="is-problem"{% endif %} data-add-row="{{ row.file }}" data-state="{{ row.state }}">
-          <th scope="row" class="code add-table__file" title="{{ row.file }}"><span>{{ row.file }}</span></th>
+          <th scope="row" class="code add-table__file" title="{{ row.title }}"><span>{{ row.label }}</span></th>
           {% if row.readable %}
           <td><input type="hidden" name="file-{{ forloop.counter0 }}" value="{{ row.file }}">
-            <input class="cell cell--name{% if row.name_error %} is-invalid{% endif %}" name="name-{{ forloop.counter0 }}" value="{{ row.name }}" maxlength="100" autocomplete="off" aria-label="{% blocktranslate with file=row.file %}Station name for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.name_error %} aria-invalid="true"{% endif %} data-cell="name"></td>
-          <td><input class="cell cell--coord{% if row.latitude_error %} is-invalid{% endif %}" name="lat-{{ forloop.counter0 }}" value="{{ row.latitude }}" inputmode="decimal" autocomplete="off" aria-label="{% blocktranslate with file=row.file %}Latitude for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.latitude_error %} aria-invalid="true"{% endif %} data-cell="latitude"></td>
-          <td><input class="cell cell--coord{% if row.longitude_error %} is-invalid{% endif %}" name="lon-{{ forloop.counter0 }}" value="{{ row.longitude }}" inputmode="decimal" autocomplete="off" aria-label="{% blocktranslate with file=row.file %}Longitude for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.longitude_error %} aria-invalid="true"{% endif %} data-cell="longitude"></td>
+            <input class="cell cell--name{% if row.name_error %} is-invalid{% endif %}" name="name-{{ forloop.counter0 }}" value="{{ row.name }}" maxlength="100" autocomplete="off" aria-label="{% blocktranslate with file=row.label %}Station name for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.name_error %} aria-invalid="true"{% endif %} data-cell="name"></td>
+          <td><input class="cell cell--coord{% if row.latitude_error %} is-invalid{% endif %}" name="lat-{{ forloop.counter0 }}" value="{{ row.latitude }}" inputmode="decimal" autocomplete="off" aria-label="{% blocktranslate with file=row.label %}Latitude for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.latitude_error %} aria-invalid="true"{% endif %} data-cell="latitude"></td>
+          <td><input class="cell cell--coord{% if row.longitude_error %} is-invalid{% endif %}" name="lon-{{ forloop.counter0 }}" value="{{ row.longitude }}" inputmode="decimal" autocomplete="off" aria-label="{% blocktranslate with file=row.label %}Longitude for {{ file }}{% endblocktranslate %}" aria-describedby="status-{{ forloop.counter0 }}"{% if row.longitude_error %} aria-invalid="true"{% endif %} data-cell="longitude"></td>
           {% else %}
           <td>{{ row.name|default:"–" }}</td>
           <td class="code">{{ row.latitude|default:"–" }}</td>

@@ -50,7 +50,7 @@ from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Job
 from climpact_web.jobs.views import OWNER_KEY, create_job, owner_token
 from climpact_web.stations import add_stations as review_module
-from climpact_web.stations import calculation, workspace
+from climpact_web.stations import calculation, imports, imports_page, workspace
 from climpact_web.stations.models import Source, Station, Step, Workspace
 from climpact_web.stations.station_file import decode, inspect_station_bytes
 
@@ -188,6 +188,11 @@ def page_context(request, space: Workspace | None, run: BatchRun | None, **extra
         "sample_file": review_module.SAMPLE_FILE,
         "file_sample": FILE_SAMPLE,
         "action": review_url(run) if run is not None else add_url(space if existing else None),
+        "how_read": imports_page.describe(run) if run is not None else [],
+        "columns_url": reverse("stations:columns_start", args=[run.workspace_id, run.pk])
+        if run is not None and review.waiting
+        else "",
+        "waiting": waiting_text(run) if run is not None and review.waiting else ("", ""),
         "labels": {
             "one": review_module.button_label(1),
             "many": review_module.button_label(2).replace("2", "{n}"),
@@ -199,9 +204,27 @@ def page_context(request, space: Workspace | None, run: BatchRun | None, **extra
 
 
 def check_accept() -> str:
-    from climpact_web.batch.forms import ACCEPT_FILES
+    return f"{imports.ACCEPT},.zip,application/zip"
 
-    return ACCEPT_FILES
+
+def waiting_text(run: BatchRun) -> tuple[str, str]:
+    """ "4 files need their columns." and what that is."""
+    layouts = [len(one["files"]) for _key, one in imports.waiting(run.report)]
+    total = sum(layouts)
+    lead = ngettext(
+        "%(count)d file needs its columns.", "%(count)d files need their columns.", total
+    ) % {"count": total}
+    rest = ngettext(
+        "It is not in Climpact's own format, so say which column is which.",
+        "They are not in Climpact's own format, so say which column is which.",
+        total,
+    )
+    same = max(layouts)
+    if 1 < same < total:
+        rest += " " + _("%(count)d of them have the same columns.") % {"count": same}
+    elif same == total > 1:
+        rest += " " + _("You say it once for all of them.")
+    return lead, rest
 
 
 def add_url(space: Workspace | None) -> str:
@@ -232,16 +255,29 @@ def take(run: BatchRun, uploads, sample: bool = False) -> None:
         from climpact_web.stations.views import sample_bytes
 
         uploads = [(review_module.SAMPLE_FILE, sample_bytes())]
-    report, files, metadata = review_module.read_files(run.report, uploads)
+    report, files, metadata, others = review_module.read_files(run.report, uploads)
     if sample:
         report["sample"] = True
-    run.save_files(files)
     if metadata is not None:
         run.metadata_name = metadata[0][:255]
         run.save_metadata(metadata[1])
     run.report = report
+    # A file that was in another format and is not any more, or the other way round.
+    imports.replaced(run, [*files, *others])
+    run.save_files(files)
+    refused = imports.take(run, others)
+    run.report = review_module.refuse(run.report, refused, others)
+    run.save_files({name: others[name] for name in refused})
     run.touch()
     run.save()
+
+
+def after_files(run: BatchRun) -> str:
+    """Where to go once files came: the columns of those in another format (#396), or the
+    review table."""
+    if imports.waiting(run.report):
+        return reverse("stations:columns_start", args=[run.workspace_id, run.pk])
+    return review_url(run)
 
 
 @never_cache
@@ -253,7 +289,7 @@ def start(request):
         uploads = read_uploads(request)
         if uploads:
             run = stage(request, None, uploads)
-            return redirect(review_url(run))
+            return redirect(after_files(run))
         context = start_context(request, upload_error=_("Choose the station files."))
         return render(request, "stations/add.html", context, status=400)
     return render(request, "stations/add.html", start_context(request))
@@ -337,7 +373,7 @@ def add_to(request, workspace_id):
         uploads = read_uploads(request)
         if uploads or sample:
             run = stage(request, space, uploads, sample=sample)
-            return redirect(review_url(run))
+            return redirect(after_files(run))
         context = page_context(request, space, None, upload_error=_("Choose the station files."))
         return render(request, "stations/add.html", context, status=400)
     return render(request, "stations/add.html", page_context(request, space, None))
@@ -381,6 +417,10 @@ def review_page(request, workspace_id, run_id):
     intent = request.POST.get("intent", "")
     if intent == "cancel":
         return cancel(request, run)
+    if intent == "corrected":  # from the columns page (#396)
+        from climpact_web.stations.views_import import corrected
+
+        return corrected(request, run)
     keep_typed(request, run)
     form = None
     if settings_editable(space) and "base_start" in request.POST:
@@ -395,6 +435,8 @@ def review_page(request, workspace_id, run_id):
         uploads = read_uploads(request)
         if uploads or intent == "sample":
             take(run, uploads, sample=intent == "sample")
+            if uploads:
+                return redirect(after_files(run))
         return redirect(review_url(run))
     if intent != "add":
         # Apply ("settings"), Enter ("check": a settings field, or a cell without
@@ -411,14 +453,36 @@ def review_page(request, workspace_id, run_id):
             add_error=_("Nothing can be added yet. Fix the problems in the table first."),
         )
         return render(request, "stations/add.html", context, status=400)
+    left = imports.carry_over(run)
     if len(rows) == 1:
-        station = add_one(request, run, rows[0])
+        try:
+            station = add_one(request, run, rows[0])
+        except Refused:
+            imports.carry_back(run, left)
+            raise
+        if left:
+            return _to_left(request, left)
         if space.stations.count() == 1:
             return redirect(station.url("qc"))
         messages.success(request, _("%(name)s was added and is being checked.") % {"name": station})
         return redirect(space.get_absolute_url())
-    add_many(request, run, rows)
+    try:
+        add_many(request, run, rows)
+    except Refused:
+        imports.carry_back(run, left)
+        raise
+    if left:
+        return _to_left(request, left)
     return redirect(space.get_absolute_url())
+
+
+def _to_left(request, left: BatchRun):
+    """The files whose columns were not set, once the others are added."""
+    messages.success(
+        request,
+        _("The stations that were ready are added and being checked. These files are left."),
+    )
+    return redirect(review_url(left))
 
 
 @require_POST
@@ -490,6 +554,8 @@ def add_one(request, run: BatchRun, row) -> Station:
         )
         if row.params:
             station.origin = {"params": row.params}  # the metadata line's own values
+        if converted := run.report["files"][row.file].get("converted"):
+            station.origin = {**(station.origin or {}), "converted": converted}  # (#396)
         _keep_file(station, inspection, row.file)
         station.advance_to(Step.QC)
         several = space.stations.exists()
@@ -605,6 +671,7 @@ def add_many(request, run: BatchRun, rows) -> str:
                 "own_params": row.params,
                 "warnings": row.warnings,
                 "summary": summary,
+                "converted": run.report["files"][row.file].get("converted"),
             }
         )
     report = dict(run.report)
@@ -618,6 +685,7 @@ def add_many(request, run: BatchRun, rows) -> str:
         len(stations),
     ) % {"name": space.display_name, "count": len(stations)}
     queue_batch(request, run, title, change, names={s["name"]: s["station_name"] for s in stations})
+    imports.delete_originals(run)
     for station in Station.objects.filter(workspace=space, origin__batch=str(run.pk)):
         if workspace.set_up(station):
             calculation.queue_qc(request, station, change)

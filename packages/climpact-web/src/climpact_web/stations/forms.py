@@ -15,7 +15,13 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 
 from climpact_web.jobs.forms import STATION_NAME
-from climpact_web.stations.station_file import base_period_days
+from climpact_web.stations.station_file import (
+    VARIABLES,
+    base_period_days,
+    base_years,
+    codes,
+    year_counts,
+)
 
 # climdex.pcic computes no thresholds when this many days of the base period or fewer lie
 # between the data's first and last dates (climpact.thresholds.MIN_BASE_DAYS).
@@ -213,7 +219,10 @@ class MetadataForm(forms.Form):
         self.summary = summary or {}
         self.warnings: dict[str, list[str]] = {}
         self.base_short = False  # under a year of data in the base period
-        self.base_years: int | None = None  # its years with data, when not all of them (#438)
+        # Its years with data, at most 15 days missing, when that is not nearly all of them
+        # (#438, #396): of the variables with the fewest, named when others have more.
+        self.base_years: int | None = None
+        self.base_codes = ""
 
     def warn(self, unit: str, message: str) -> None:
         self.warnings.setdefault(unit, []).append(message)
@@ -262,20 +271,54 @@ class MetadataForm(forms.Form):
                     "R95p and others) cannot be calculated."
                 ),
             )
-        elif start < first or end > last:
-            covered = self.base_years = min(end, last) - max(start, first) + 1
-            self.warn(
-                "base_period",
-                ngettext(
-                    "The file covers only %(covered)d year of the base period "
-                    "(%(first)s to %(last)s). The thresholds use the years with data.",
-                    "The file covers only %(covered)d years of the base period "
-                    "(%(first)s to %(last)s). The thresholds use the years with data.",
-                    covered,
-                )
-                % {"covered": covered, "first": first, "last": last},
-            )
+        else:
+            self._check_base_years(start, end, first, last)
         return data
+
+    def _check_base_years(self, start: int, end: int, first: int, last: int) -> None:
+        """Warn when the file doesn't reach over the whole base period, or fewer than five
+        in six of its years have data: a file can have a row for every day and no values."""
+        total = end - start + 1
+        outside = start < first or end > last
+        counts = year_counts(self.summary)
+        if counts is None:  # read before the years were kept: those the file covers
+            if outside:
+                self.base_years = min(end, last) - max(start, first) + 1
+        else:
+            measured = [v for v in VARIABLES if any(counts[v])]
+            by_variable = base_years(counts, measured, start, end)
+            lowest = min(by_variable.values(), default=0)
+            if outside or 6 * lowest < 5 * total:
+                self.base_years = lowest
+                if len(set(by_variable.values())) > 1:
+                    self.base_codes = codes(v for v, n in by_variable.items() if n == lowest)
+        if self.base_years is None:
+            return
+        words = {"covered": self.base_years, "total": total, "start": start, "end": end}
+        if self.base_codes:
+            text = ngettext(
+                "%(variables)s: only %(covered)d of the %(total)d years of the base period "
+                "(%(start)s–%(end)s) has data, with at most 15 days missing. The thresholds use "
+                "the values there are.",
+                "%(variables)s: only %(covered)d of the %(total)d years of the base period "
+                "(%(start)s–%(end)s) have data, with at most 15 days missing. The thresholds use "
+                "the values there are.",
+                self.base_years,
+            ) % {**words, "variables": self.base_codes}
+        else:
+            text = (
+                ngettext(
+                    "Only %(covered)d of the %(total)d years of the base period (%(start)s–"
+                    "%(end)s) has data, with at most 15 days missing. The thresholds use the "
+                    "values there are.",
+                    "Only %(covered)d of the %(total)d years of the base period (%(start)s–"
+                    "%(end)s) have data, with at most 15 days missing. The thresholds use the "
+                    "values there are.",
+                    self.base_years,
+                )
+                % words
+            )
+        self.warn("base_period", text)
 
     def unit_errors(self, unit: str) -> bool:
         return any(self[name].errors for name in self.UNITS[unit])

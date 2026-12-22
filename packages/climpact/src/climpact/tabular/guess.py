@@ -529,15 +529,18 @@ class _Guesser:
                     self.ask_first_year(str(row[year]), n)
                     return
             return
-        texts, numbers, stored = [], 0, 0
+        # The dates that are text, with the first row of each.
+        texts, seen, numbers, stored = [], set(), 0, 0
         for n, row in enumerate(self.table.rows[self.first_row - 1 :], self.first_row):
             c = row[i] if i < len(row) else None
             if isinstance(c, dt.datetime):
                 stored += 1
             elif isinstance(c, (int, float)) and not 1000_01_01 <= c <= 9999_12_31:
                 numbers += 1
-            elif isinstance(c, str) and (found := cells.date_parts(c)) is not None:
-                texts.append((c, *found, n))
+            elif isinstance(c, str) and c not in seen:
+                seen.add(c)
+                if (found := cells.date_parts(c)) is not None:
+                    texts.append((c, *found, n))
         # How the dates are written: ``stored`` as dates, ``numbers``, ``ymd``, ``named`` (a
         # month's name) or ``order`` (day and month in the order of ``date_order``).
         form = (

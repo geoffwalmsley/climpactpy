@@ -306,9 +306,10 @@ STATIONS_PER_FETCH = 10  # stations in one job (#394)
 MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "50"))
 MAX_UPLOAD_BYTES = MAX_UPLOAD_MB * 1024 * 1024
 # The largest file in another format than Climpact's that Add stations reads (#396): a text
-# file, and a workbook once unpacked. Their cells take several times that in memory.
-IMPORT_MAX_TEXT_MB = int(env("IMPORT_MAX_TEXT_MB", "20" if IS_HOSTED else "200"))
-IMPORT_MAX_WORKBOOK_MB = int(env("IMPORT_MAX_WORKBOOK_MB", "100" if IS_HOSTED else "200"))
+# file, and a workbook once unpacked. Reading 10 MB of text takes some 200 MB of memory, and
+# the hosted web container has 768 MB.
+IMPORT_MAX_TEXT_MB = int(env("IMPORT_MAX_TEXT_MB", "10" if IS_HOSTED else "200"))
+IMPORT_MAX_WORKBOOK_MB = int(env("IMPORT_MAX_WORKBOOK_MB", "50" if IS_HOSTED else "200"))
 
 # Gridded (netCDF) runs (#85): on in the local install, as in R; off in hosted mode unless
 # CLIMPACT_WEB_GRIDDED_HOSTED is set (large uploads and long jobs; decided 2026-11-14).

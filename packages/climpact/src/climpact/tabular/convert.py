@@ -5,6 +5,7 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import math
+from array import array
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
@@ -265,8 +266,34 @@ class Values:
 
 # ---- the layouts -------------------------------------------------------------------------
 
-# (station, date, variable values)
-_Row = tuple[str, dt.date, dict[str, float]]
+
+class _Days:
+    """The days that are read, held as columns: a file can have a million rows."""
+
+    def __init__(self):
+        self.stations: list[str] = []
+        self.ordinals = array("l")
+        self.values = {v: array("d") for v in VARIABLES}
+
+    def __len__(self) -> int:
+        return len(self.stations)
+
+    def add(self, station: str, day: dt.date, values: dict[str, float]) -> None:
+        self.stations.append(station)
+        self.ordinals.append(day.toordinal())
+        for v, column in self.values.items():
+            column.append(values.get(v, math.nan))
+
+    def frame(self) -> pd.DataFrame:
+        days = np.array(self.ordinals, dtype="int64") - dt.date(1970, 1, 1).toordinal()
+        kind = pd.to_datetime(["1970-01-01"]).dtype  # as pandas reads dates: its versions differ
+        return pd.DataFrame(
+            {
+                "station": self.stations,
+                "date": days.astype("datetime64[D]").astype(kind),
+                **{v: np.array(column) for v, column in self.values.items()},
+            }
+        )
 
 
 _Rows = list[tuple[int, list[Cell]]]  # row numbers and their cells
@@ -402,7 +429,7 @@ def read_month(
         return None, where, exc
 
 
-def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> list[_Row]:
+def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> _Days:
     at = {
         name: column_index(table, mapping, column)
         for name in ("station", "date", "year", "month", "day", *VARIABLES)
@@ -413,7 +440,7 @@ def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> 
     if "date" in at:
         _check_dates_mixed(table, rows, at["date"], problems)
     only_station = _only_station(rows, at.get("station"))
-    out: list[_Row] = []
+    out = _Days()
     for number, row in rows:
         values = {}
         for v in variables:
@@ -438,7 +465,7 @@ def _daily(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> 
             if not station:
                 problems.add(number, at["station"], "no station", "no_station")
                 continue
-        out.append((station, day, values))
+        out.add(station, day, values)
     return out
 
 
@@ -471,7 +498,7 @@ def _check_dates_mixed(table, all_rows, index, problems) -> None:
             problems.check()
 
 
-def _monthly(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> list[_Row]:
+def _monthly(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -> _Days:
     at = {
         name: column_index(table, mapping, column)
         for name in ("station", "date", "year", "month", "element", "day_1")
@@ -520,7 +547,10 @@ def _monthly(table: Table, mapping: Mapping, rows: _Rows, problems: _Problems) -
                 problems.add(number, index, f"{year}-{month:02} is given twice", "twice")
                 break
             values[variable] = x
-    return [(station, day, values) for (station, day), values in days.items()]
+    out = _Days()
+    for (station, day), values in days.items():
+        out.add(station, day, values)
+    return out
 
 
 def convert(table: Table, mapping: Mapping) -> Conversion:
@@ -555,13 +585,7 @@ def attempt(table: Table, mapping: Mapping) -> Attempt:
         return Attempt(None, problems.error())
     if not rows:
         raise MappingError(f"{table.name}: no rows of data from row {mapping.first_row}", "no_data")
-    frame = pd.DataFrame(
-        {
-            "station": [r[0] for r in rows],
-            "date": pd.to_datetime([r[1].isoformat() for r in rows], format="%Y-%m-%d"),
-            **{v: np.array([r[2].get(v, math.nan) for r in rows]) for v in VARIABLES},
-        }
-    )
+    frame = rows.frame()
     stations = {
         str(name): group.drop(columns="station")
         .sort_values("date", kind="stable")

@@ -35,7 +35,9 @@ import hashlib
 import json
 import re
 import shutil
+import threading
 import zipfile
+from contextlib import nullcontext
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
@@ -53,6 +55,8 @@ MADE = "made"  # of the zips of what was made from each layout
 MAX_REMEMBERED = 30  # layouts a workspace keeps
 MAX_SHEETS = 12  # looked at for daily data
 KEEP_TABLES = 5 * 1024 * 1024  # bytes: a larger file is read again each time
+LARGE = 1024 * 1024  # bytes: such files are read one at a time
+_large = threading.RLock()
 ROLES = ("date", "prcp", "tmax", "tmin", "station", "year", "month", "day", "element")
 # What is set for every file of a layout and answers a question of the core's.
 SHARED = ("date_order", "first_year", "decimal", "prcp_unit", "temp_unit", "variable")
@@ -118,9 +122,20 @@ def folder(run) -> Path:
     return run.folder / FOLDER
 
 
-@functools.lru_cache(maxsize=6)
+@functools.lru_cache(maxsize=4)
 def _kept_table(path: str, digest: str, sheet: str | None, delimiter: str | None):
     return _read_table(path, sheet, delimiter)
+
+
+def in_turn(sizes):
+    """Hold while files of these sizes are read. A large one takes many times its size in
+    memory, and the hosted web server has little, so they are read one after the other.
+    Not inside a transaction: the one before may be waiting for it."""
+    return _large if any(size > LARGE for size in sizes) else nullcontext()
+
+
+def sizes(run) -> list[int]:
+    return [f["size"] for f in state(run.report)["files"].values()]
 
 
 def _read_table(path: str, sheet: str | None, delimiter: str | None):
@@ -392,10 +407,15 @@ def take(run, uploads: dict[str, bytes]) -> dict[str, Exception]:
     """Keep files in other formats, look at each once and put them in layouts. A layout this
     workspace has read before is read at once if nothing about the files is new. Returns
     why a file isn't a table of daily data, by name; those files are not kept."""
-    from climpact.tabular import MappingError, TableError
-
     if not uploads:
         return {}
+    with in_turn([*map(len, uploads.values()), *sizes(run)]):
+        return _take(run, uploads)
+
+
+def _take(run, uploads: dict[str, bytes]) -> dict[str, Exception]:
+    from climpact.tabular import MappingError, TableError
+
     found = state(run.report)
     folder(run).mkdir(parents=True, exist_ok=True)
     refused = {}

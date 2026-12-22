@@ -68,6 +68,11 @@ def columns(request, workspace_id, run_id, key):
     run = get_staged(request, workspace_id, run_id)
     if key not in imports.state(run.report)["layouts"]:
         return redirect(next_url(run))  # left out, or read as another: an old address
+    with imports.in_turn(imports.sizes(run)):
+        return _columns(request, run, key)
+
+
+def _columns(request, run: BatchRun, key: str):
     if request.method != "POST":
         return show(request, run, key, request.GET.get("file", ""))
     intent = request.POST.get("intent", "")

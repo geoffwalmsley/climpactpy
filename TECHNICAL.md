@@ -494,6 +494,9 @@ own reads their parts instead (#396): a `Question`, `Reason`, `Remark`, `Problem
 `TableError`, `MappingError` and `CombineError` each have a `kind` and `facts` (the row,
 the column, the example). `column_role` and `column_unit` give what a column's name says.
 
+To save memory, equal cells of a table are one object and the days read are kept as columns
+(#396): 713,000 rows of five columns take 95 MB.
+
 A saved mapping finds its header row by the column names, so files of one layout can have
 different notes above it. Unit conversion keeps 6 decimals, so 77 °F is exactly 25 °C and
 counts the same against a threshold.
@@ -3818,8 +3821,8 @@ the variable.
 | `CLIMPACT_WEB_PREVIEW_LANGUAGES` | none | languages still being translated to offer, for their reviewers: `es` or `en-xa,es` (#385, see [Translations](#translations)) |
 | `CLIMPACT_WEB_JOB_STORAGE` | `climpact_web.jobs.storage.LocalJobStorage` | class that manages job folders |
 | `CLIMPACT_WEB_MAX_UPLOAD_MB` | `50` | largest request body, uploads included |
-| `CLIMPACT_WEB_IMPORT_MAX_TEXT_MB` | `20` hosted, `200` local | largest text file in another format that Add stations reads (#396) |
-| `CLIMPACT_WEB_IMPORT_MAX_WORKBOOK_MB` | `100` hosted, `200` local | the same for a workbook, once unpacked (#396) |
+| `CLIMPACT_WEB_IMPORT_MAX_TEXT_MB` | `10` hosted, `200` local | largest text file in another format that Add stations reads (#396) |
+| `CLIMPACT_WEB_IMPORT_MAX_WORKBOOK_MB` | `50` hosted, `200` local | the same for a workbook, once unpacked (#396) |
 | `CLIMPACT_WEB_GRIDDED_HOSTED` | `false` | hosted mode: offer gridded runs (`GRIDDED_ENABLED`; always on in local mode) |
 | `CLIMPACT_WEB_GRIDDED_MAX_UPLOAD_MB` | `200` | largest request body under `/gridded/` (netCDF uploads), when gridded runs are offered |
 | `CLIMPACT_WEB_SSL_REDIRECT` | `true` | hosted mode: redirect HTTP to HTTPS |
@@ -7123,9 +7126,11 @@ the words, `stations/views_import.py` the page.
   originals' names and SHA-256, and each mapping. It is `converted_from` in
   `climpact_run.json` and in the workspace file, while the station's file is still the one
   that was made (its hash is compared). The originals are deleted once the stations are added.
-- **Limits.** A text file of 20 MB and a workbook of 100 MB unpacked on the hosted site
-  ([Settings](#settings)): their cells take several times that in memory. Workbooks are read
-  with openpyxl and defusedxml, now direct dependencies of the web package.
+- **Limits.** A text file of 10 MB (some 350,000 days) and a workbook of 50 MB unpacked on the
+  hosted site ([Settings](#settings)), whose web container has 768 MB of memory: reading
+  either takes at most some 200 MB. Files over 1 MB are read one at a time
+  (`imports.in_turn`). Workbooks are read with openpyxl and defusedxml, now direct
+  dependencies of the web package.
 
 The review table's "12 of 30 base years" (#438) counts a year for a variable only when at most
 15 of its days are missing (`station_file.base_years`), as annual index values need, and

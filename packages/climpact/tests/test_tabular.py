@@ -1167,3 +1167,14 @@ def test_errors_and_warnings_have_a_kind(tmp_path):
 )
 def test_what_a_columns_name_says(name, role, variable, unit):
     assert (column_role(name), column_unit(name, variable)) == (role, unit)
+
+
+def test_equal_cells_are_one_object_and_keep_their_type(tmp_path):
+    """A large table fits in memory (#396), and 1 and 1.0 still show as they are."""
+    path = tmp_path / "a.csv"
+    path.write_text("Date;Rain\r\n1961-01-01;12.5\r\n\r\n1961-01-02;12.5", newline="")
+    rows = open_table(path).rows
+    assert rows == [["Date", "Rain"], ["1961-01-01", "12.5"], [], ["1961-01-02", "12.5"]]
+    assert rows[1][1] is rows[3][1]
+    workbook(tmp_path / "a.xlsx", [["Station", "Rain"], [1, 1.5], [1, 1]])
+    assert [type(c) for c in open_table(tmp_path / "a.xlsx").rows[2]] == [int, int]

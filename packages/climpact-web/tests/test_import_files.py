@@ -5,6 +5,7 @@ stations it makes, and what the workspace remembers."""
 import io
 import json
 import re
+import threading
 import zipfile
 from html import unescape
 
@@ -546,3 +547,13 @@ def test_another_session_cannot_see_the_files(client):
     for path in (address, address + "/files.zip", address.rsplit("/", 1)[0]):
         assert other.get(path).status_code == 404
     assert other.post(address, {"intent": "leave"}).status_code == 404
+
+
+def test_large_files_are_read_one_at_a_time():
+    small, large = imports.in_turn([1000, 2000]), imports.in_turn([1000, 5_000_000])
+    other = []
+    with small, large:
+        thread = threading.Thread(target=lambda: other.append(imports._large.acquire(timeout=0.1)))
+        thread.start()
+        thread.join()
+    assert other == [False]

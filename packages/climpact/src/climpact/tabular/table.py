@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import csv
 import datetime as dt
-import io
 import re
 import zipfile
 import zlib
 from collections import Counter
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -97,7 +97,8 @@ def open_table(
     if delimiter != WHITESPACE and len(delimiter) != 1:
         raise TableError(f"the delimiter is one character, or {WHITESPACE!r}: got {delimiter!r}")
     if delimiter == WHITESPACE:
-        rows = [_split_spaces(line) for line in text.splitlines()]
+        same = _Same()
+        rows = [[same(c) for c in _split_spaces(line)] for line in text.splitlines()]
     else:
         rows = _csv_rows(text, delimiter, path.name)
     if not any(not is_blank(c) for row in rows for c in row):
@@ -124,11 +125,34 @@ def _split_spaces(line: str) -> list[Cell]:
     return [quoted or bare for quoted, bare in re.findall(r'"([^"]*)"|([^\s"]+)', line)]
 
 
+class _Same:
+    """Equal cells as one object. A long record has few different values, so its cells take
+    a fifth of the memory."""
+
+    def __init__(self):
+        self.seen: dict[type, dict[Cell, Cell]] = {}
+
+    def __call__(self, cell: Cell) -> Cell:
+        # By type, as 1 and 1.0 are equal but are not shown the same.
+        return self.seen.setdefault(type(cell), {}).setdefault(cell, cell)
+
+
+def _lines(text: str) -> Iterator[str]:
+    """The lines with their ends, one at a time (``io.StringIO`` takes four bytes a letter)."""
+    start = 0
+    while end := text.find("\n", start) + 1:
+        yield text[start:end]
+        start = end
+    if start < len(text):
+        yield text[start:]
+
+
 def _csv_rows(text: str, delimiter: str, name: str) -> list[list[Cell]]:
     """The CSV's rows, one a line of the file: a quoted cell with line breaks leaves the
     lines it covers empty, so that row numbers are the file's."""
-    reader = csv.reader(io.StringIO(text), delimiter=delimiter)
+    reader = csv.reader(_lines(text), delimiter=delimiter)
     rows: list[list[Cell]] = []
+    same = _Same()
     line = 0  # the last one read
     try:
         for cells in reader:
@@ -142,7 +166,7 @@ def _csv_rows(text: str, delimiter: str, name: str) -> list[list[Cell]]:
                     f"{reader.line_num}, so the rows between can't be read. Remove it",
                     "quote",
                 )
-            rows.append([c.strip() for c in cells])
+            rows.append([same(c.strip()) for c in cells])
     except csv.Error as exc:
         raise TableError(f"{name}: line {reader.line_num}: {exc}", "damaged") from None
     return rows
@@ -256,8 +280,9 @@ def _sheet_rows(ws) -> list[list[Cell]]:
     # A sheet's stated size can be wrong, or a million empty rows: read what is there.
     ws.reset_dimensions()
     rows: list[list[Cell]] = []
+    same = _Same()
     for cells in ws.iter_rows(values_only=True):
-        row = [_workbook_cell(c) for c in cells]
+        row = [same(_workbook_cell(c)) for c in cells]
         while row and row[-1] is None:
             row.pop()
         rows.append(row)

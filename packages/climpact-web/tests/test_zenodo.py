@@ -62,7 +62,7 @@ def zenodo(script):
                 stored = body[:-1] if self.damage else body
                 return {"checksum": f"md5:{hashlib.md5(stored).hexdigest()}"}
             if path.startswith("/deposit/depositions?"):
-                return list(self.depositions.values())
+                return [d | {"files": []} for d in self.depositions.values()]  # as Zenodo does
             if path == "/deposit/depositions":
                 return self.add(body["metadata"])
             deposition = self.depositions[int(parts[2])]
@@ -150,7 +150,7 @@ def test_running_it_again_changes_nothing(script, citation, zenodo):
     first = script.deposit(zenodo, *args)
     zenodo.calls.clear()
     assert script.deposit(zenodo, *args) == first
-    assert [method for method, _ in zenodo.calls] == ["GET"]
+    assert {method for method, _ in zenodo.calls} == {"GET"}
 
 
 @pytest.mark.parametrize("earlier", [False, True])
@@ -158,6 +158,7 @@ def test_a_draft_is_not_published_and_is_used_again(script, citation, zenodo, ea
     if earlier:
         script.deposit(zenodo, details(script, citation, "0.9.0"), "a-0.tar.gz", b"0", True)
     args = (details(script, citation, "1.0.0"), "a.tar.gz", b"1")
+    script.deposit(zenodo, args[0], "left-over.tar.gz", b"1", False)
     draft = script.deposit(zenodo, *args, False)
     assert not draft["submitted"]
     assert "Not published" in script.report(draft, "1.0.0")

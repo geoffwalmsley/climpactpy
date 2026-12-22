@@ -72,7 +72,8 @@ class Zenodo:
         return json.loads(answer) if answer else None
 
     def uploads(self, title: str) -> list[dict]:
-        """Every upload of the token's owner with this title, all versions and drafts too."""
+        """Every upload of the token's owner with this title, all versions and drafts too.
+        Zenodo's list has no files: ``get`` an upload for those."""
         found, page = [], 1
         while True:
             query = urllib.parse.urlencode({"all_versions": "true", "size": 100, "page": page})
@@ -81,6 +82,9 @@ class Zenodo:
             if len(batch) < 100:
                 return found
             page += 1
+
+    def get(self, number: int) -> dict:
+        return self.call("GET", f"/deposit/depositions/{number}")
 
 
 def git(*args: str) -> bytes:
@@ -154,7 +158,7 @@ def draft_for(zenodo: Zenodo, details: dict) -> tuple[dict, bool]:
     published = [u for u in uploads if u["submitted"]]
     for upload in published:
         if upload["metadata"].get("version") == details["version"]:
-            return upload, True
+            return zenodo.get(upload["id"]), True
     if published:
         if len({u["conceptrecid"] for u in published}) > 1:
             raise ZenodoError("more than one record has this title: which one is not clear")
@@ -162,7 +166,7 @@ def draft_for(zenodo: Zenodo, details: dict) -> tuple[dict, bool]:
         answer = zenodo.call("POST", f"/deposit/depositions/{latest['id']}/actions/newversion")
         return zenodo.call("GET", answer["links"]["latest_draft"]), False
     if uploads:
-        return uploads[0], False
+        return zenodo.get(uploads[0]["id"]), False
     return zenodo.call("POST", "/deposit/depositions", {"metadata": details}), False
 
 
@@ -182,7 +186,7 @@ def deposit(zenodo: Zenodo, details: dict, name: str, content: bytes, publish: b
         raise ZenodoError(f"{name} arrived damaged: {stored['checksum']}, not {checksum}")
     if publish:
         return zenodo.call("POST", f"{own}/actions/publish")
-    return zenodo.call("GET", own)
+    return zenodo.get(draft["id"])
 
 
 def report(upload: dict, version: str) -> str:

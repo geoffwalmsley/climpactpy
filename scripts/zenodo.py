@@ -24,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -37,6 +38,7 @@ NAME = "climpactpy"
 # GHCN-Daily records and the R results made from them (reference/README.md > Licence): an
 # archive under the GPL must not hold data that is not free to use commercially.
 NOT_ARCHIVED = ("reference", "packages/climpact/tests/data/ghcn_oxford.csv")
+RETRIES = (5, 20, 60)  # s to wait when Zenodo is busy or down for a moment
 DERIVED_FROM = "https://github.com/ARCCSS-extremes/climpact"
 
 
@@ -63,13 +65,19 @@ class Zenodo:
         elif body is not None:
             headers["Content-Type"] = "application/octet-stream"
         request = urllib.request.Request(url, data=data, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(request, timeout=300) as response:
-                answer = response.read()
-        except urllib.error.HTTPError as error:
-            detail = error.read().decode(errors="replace")[:2000]
-            raise ZenodoError(f"{method} {url}: HTTP {error.code}\n{detail}") from None
-        return json.loads(answer) if answer else None
+        # A POST may have worked although its answer was lost: run the script again instead.
+        waits = [] if method == "POST" else list(RETRIES)
+        while True:
+            try:
+                with urllib.request.urlopen(request, timeout=300) as response:
+                    answer = response.read()
+                return json.loads(answer) if answer else None
+            except urllib.error.HTTPError as error:
+                if error.code in (429, 502, 503, 504) and waits:
+                    time.sleep(waits.pop(0))
+                    continue
+                detail = error.read().decode(errors="replace")[:2000]
+                raise ZenodoError(f"{method} {url}: HTTP {error.code}\n{detail}") from None
 
     def uploads(self, title: str) -> list[dict]:
         """Every upload of the token's owner with this title, all versions and drafts too.

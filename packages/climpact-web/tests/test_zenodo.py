@@ -6,6 +6,7 @@ import importlib.util
 import io
 import subprocess
 import tarfile
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -178,6 +179,22 @@ def test_a_damaged_upload_is_not_published(script, citation, zenodo):
 def test_the_token_goes_to_zenodo_only(script):
     with pytest.raises(script.ZenodoError, match="unexpected address"):
         script.Zenodo("token").call("GET", "https://zenodo.org.example.com/api/x")
+
+
+@pytest.mark.parametrize(("method", "tries"), [("GET", 4), ("PUT", 4), ("POST", 1)])
+def test_a_busy_zenodo_is_asked_again_except_to_act(script, monkeypatch, method, tries):
+    """A POST may have worked although its answer was lost, so it is not repeated."""
+    asked = []
+
+    def busy(request, timeout):
+        asked.append(request.get_method())
+        raise urllib.error.HTTPError(request.full_url, 504, "", {}, io.BytesIO(b"busy"))
+
+    monkeypatch.setattr(script.urllib.request, "urlopen", busy)
+    monkeypatch.setattr(script.time, "sleep", lambda seconds: None)
+    with pytest.raises(script.ZenodoError, match="HTTP 504"):
+        script.Zenodo("token").call(method, "/deposit/depositions", {})
+    assert asked == [method] * tries
 
 
 @pytest.mark.parametrize("tag", ["v1.0.0rc1", "main", "1.0.0"])

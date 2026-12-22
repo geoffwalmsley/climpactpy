@@ -55,8 +55,10 @@ Every station of a workspace uses the **same base period**, so in a batch choose
 that every station has data for. Add stations checks each file against it before anything
 is calculated. A station with less than a year of data in the base period says "Read ·
 under a year in the base period": it can be added, and is calculated without its
-percentile indices. A file with no data in the base period is a problem, and is not added
-until the base period or the file changes.
+percentile indices. A station that covers only some of the years says how many, for example
+"Read · 0.4% missing · 12 of 30 base years", and its thresholds use those years. A file
+with no data in the base period is a problem, and is not added until the base period or
+the file changes.
 
 ## The threshold file {#the-threshold-file}
 

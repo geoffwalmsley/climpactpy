@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 import unicodedata
+from collections.abc import Iterable
 
 from climpact.tabular import cells
 from climpact.tabular.table import Cell, Table, is_blank
@@ -53,6 +54,11 @@ def has_hour(cell: Cell) -> bool:
     return cells.has_time(cell) and not re.search(r"[T ]0?0:00(:00(\.0+)?)?\s*Z?$", str(cell))
 
 
+def first_data(table: Table) -> int:
+    """The first row of data, wherever it is; 1 if none looks like it."""
+    return next((n for n in filled(table) if is_data(table.rows[n - 1])), 1)
+
+
 def is_data(row: list[Cell]) -> bool:
     """Whether a row looks like data: a date, or three numbers."""
     return any(is_date(c) or is_compact_date(c) for c in row) or (
@@ -98,3 +104,19 @@ def before_notes(table: Table, numbers: list[int]) -> list[int]:
             return numbers[:end]
         end -= 1
     return numbers
+
+
+def rows_of_codes(
+    table: Table, first_row: int, columns: dict[str, Iterable[int]]
+) -> dict[str, int]:
+    """The first row, from ``first_row``, where each code is in one of its columns."""
+    out = {}
+    for code, where in columns.items():
+        others: set[Cell] = set()  # cells seen that are not the code
+        for n, row in enumerate(table.rows[first_row - 1 :], start=first_row):
+            here = {row[i] for i in where if i < len(row)} - others
+            if any(cells.matches(c, (code,)) for c in here if not is_blank(c)):
+                out[code] = n
+                break
+            others |= here
+    return out

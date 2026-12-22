@@ -29,8 +29,8 @@ pasted from a spreadsheet fills the cells under the one pasted into
 
         <section class="add-drop" aria-labelledby="drop-title" data-add-drop>
           <div class="add-drop__text">
-            <h2 class="add-drop__title" id="drop-title">{% translate "Drop station files, a metadata file or a zip" %}</h2>
-            <p class="add-drop__format" id="drop-format">{% translate "year month day PR TX TN · missing as −99.9 · spaces or tabs" %}</p>
+            <h2 class="add-drop__title" id="drop-title">{% translate "Drop station files, spreadsheets, a metadata file or a zip" %}</h2>
+            <p class="add-drop__format" id="drop-format">{% blocktranslate trimmed %}Daily rain, maximum and minimum temperature, as <span class="code">.txt .csv .xlsx</span>{% endblocktranslate %}</p>
           </div>
           <div class="add-drop__actions">
             <label class="button button--secondary add-drop__choose">{% icon "upload" %}<span>{% translate "Choose files" %}</span><input type="file" name="files" multiple accept="{{ accept }}" aria-describedby="drop-format" data-add-files></label>
@@ -54,8 +54,30 @@ pasted from a spreadsheet fills the cells under the one pasted into
         </div>
         {% endif %}
 
+        {% if columns_url %}
+        <section class="add-waiting" aria-label="{% translate 'Files to set up' %}"><p><strong>{{ waiting.0 }}</strong> {{ waiting.1 }}</p><a href="{{ columns_url }}" class="button">{% translate "Set the columns" %}</a></section>
+        {% endif %}
+
         {% if rows %}
         {% include "stations/_add_table.html" %}
+
+        {% if how_read %}
+        <details class="disclosure add-how">
+          <summary><span>{% translate "How the files not in Climpact's format were read" %}</span>{% icon "chevron-down" %}</summary>
+          <div class="disclosure__body">
+            <div class="table-wrap table-wrap--data" role="region" aria-label="{% translate 'How the files were read' %}" tabindex="0">
+            <table class="table table--data">
+              <thead><tr><th scope="col">{% translate "Files" %}</th><th scope="col">{% translate "Columns" %}</th><th scope="col">{% translate "Values" %}</th><th scope="col"><span class="sr-only">{% translate "Actions" %}</span></th></tr></thead>
+              <tbody>
+                {% for h in how_read %}
+                <tr><th scope="row" class="code">{{ h.files }}</th><td>{{ h.columns }}{% if h.remembered %} {{ "·" }} {% translate "as this workspace has read such files before" %}{% endif %}</td><td>{{ h.values }}</td><td><span class="add-how__links"><a href="{% url 'stations:columns' run.workspace_id run.pk h.key %}">{% translate "Change" %}</a>{% if h.size %}<a href="{% url 'stations:columns_zip' run.workspace_id run.pk h.key %}" download>{% blocktranslate with size=h.size|filesizeformat %}Climpact files (zip, {{ size }}){% endblocktranslate %}</a>{% endif %}</span></td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+            </div>
+          </div>
+        </details>
+        {% endif %}
 
         {% if review.noted_rows %}
         <details class="disclosure add-problems">
@@ -78,7 +100,7 @@ pasted from a spreadsheet fills the cells under the one pasted into
           <p class="add-stations__summary" aria-live="polite" data-add-summary>{% if add_error %}<strong>{{ add_error }}</strong> {% endif %}{{ summary }}</p>
           <div class="add-stations__buttons">
             <button type="submit" name="intent" value="cancel" class="button button--secondary">{% translate "Cancel" %}</button>
-            <button type="submit" name="intent" value="add" class="button" data-add-button data-label-one="{{ labels.one }}" data-label-many="{{ labels.many }}" data-label-none="{{ labels.none }}">{{ button_label }}</button>
+            <button type="submit" name="intent" value="add" class="button{% if columns_url %} button--secondary{% endif %}" data-add-button data-label-one="{{ labels.one }}" data-label-many="{{ labels.many }}" data-label-none="{{ labels.none }}">{{ button_label }}</button>
           </div>
         </div>
         {% elif space %}
@@ -126,8 +148,8 @@ pasted from a spreadsheet fills the cells under the one pasted into
     <form method="post" action="{{ action }}" enctype="multipart/form-data" id="add-form" class="add-start__drop" aria-labelledby="start-drop-title" data-add-drop novalidate>
       {% csrf_token %}
       {% icon "upload" "" "add-start__icon" %}
-      <h2 id="start-drop-title">{% translate "Drop station files here" %}</h2>
-      <p id="start-drop-hint">{% translate "One file per station. Add a metadata file for coordinates and per-station settings, or drop a zip of everything." %}</p>
+      <h2 id="start-drop-title">{% translate "Drop your station files here" %}</h2>
+      <p id="start-drop-hint">{% translate "Text files, CSV exports or Excel workbooks, as you have them. You say which column is which if Climpact can't tell. A metadata file or a zip of everything works too." %}</p>
       {% if upload_error %}<p class="field__error" role="alert">{% icon "error" %}{{ upload_error }}</p>{% endif %}
       <div class="add-start__buttons">
         <label class="button button--lg add-drop__choose">{% icon "upload" %}<span>{% translate "Choose files" %}</span><input type="file" name="files" multiple accept="{{ accept }}" aria-describedby="start-drop-hint" data-add-files></label>
@@ -139,10 +161,11 @@ pasted from a spreadsheet fills the cells under the one pasted into
     </form>
     <div class="add-start__side">
       <section class="add-start__card" aria-labelledby="format-title">
-        <h2 id="format-title">{% translate "File format" %}</h2>
+        <h2 id="format-title">{% translate "What a file needs" %}</h2>
+        <p>{% translate "A date and at least one of daily rain (PR), maximum (TX) and minimum temperature (TN). Any column order, mm or inches, °C or °F." %}</p>
+        <p>{% translate "In Climpact's own format there is nothing to set:" %}</p>
         <pre class="add-start__sample" tabindex="0" aria-label="{% translate 'Two lines of a station file' %}">{{ file_sample }}</pre>
-        <p>{% translate "year month day PR TX TN, separated by spaces or tabs; −99.9 for missing." %}</p>
-        <p class="add-start__links"><a href="{{ template_url }}" download>{% translate "Template" %}</a><a href="{{ metadata_url }}" download>{% translate "Metadata file" %}</a><a href="{{ file_guide }}">{% translate "Converting from other formats" %}</a></p>
+        <p class="add-start__links"><a href="{{ template_url }}" download>{% translate "Template" %}</a><a href="{{ metadata_url }}" download>{% translate "Metadata file" %}</a><a href="{{ file_guide }}">{% translate "File formats" %}</a></p>
       </section>
       <section class="add-start__card" aria-labelledby="start-settings-title">
         <h2 id="start-settings-title">{% translate "Settings" %}</h2>

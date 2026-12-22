@@ -75,6 +75,7 @@
 @import "./components/stations.css";
 @import "./components/setup.css";
 @import "./components/add.css";
+@import "./components/import-files.css";
 @import "./components/workspace.css";
 @import "./components/overview.css";
 @import "./components/workspaces.css";

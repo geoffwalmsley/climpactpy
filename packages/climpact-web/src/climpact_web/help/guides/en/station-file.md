@@ -1,6 +1,10 @@
 title: Preparing a station file
 summary: The file format Climpact reads, how to write missing values, adding a station, and changing its file and details later.
 
+A spreadsheet or a CSV export with other columns works too: see
+[Spreadsheets and other files](#other-files). This page describes Climpact's own format, which
+is read as it is.
+
 ## The format
 
 A station file is a plain text file with **one row per day** and **six columns**:
@@ -64,15 +68,38 @@ dropped with a warning.
 | --- | --- |
 | A line without six values | A value is missing from that line. Write -99.9 in its place. |
 | A value that is not a number | It has letters, or a comma as the decimal mark. Fix that line. |
-| The date in one column, or semicolons | Write year, month and day in three columns, separated by spaces, tabs or commas. Or use [`climpact convert`](guide:command-line#convert). |
+| The date in one column, or semicolons | [Add stations](url:stations:add) reads such files. Otherwise write year, month and day in three columns, separated by spaces, tabs or commas. |
 | "is -999 on 312 days, and is used as data" | Other programs write -999 or -9999 for a missing value. If yours does, replace it with -99.9. Until then the indices are wrong. |
-| The file is not text | Save the spreadsheet as text (tab-delimited) or CSV first. Or turn it into a station file with [`climpact convert`](guide:command-line#convert). |
+| The file is not text | Add stations reads `.xlsx` and `.xlsm` workbooks. Save an older `.xls` file as `.xlsx` or CSV first. |
 | "Write missing values as -99.9" | The file uses a code for missing values other than -99.9 or `NA`, such as `na` or `N/A`. |
 
 Add stations shows the first problem in the file's row of the table. Under the table,
 "Every problem and warning, with its line in the file" lists them all with the **line
 number in your file**, so you can find them in any text editor. Fix the file and choose
 it again: it replaces the one in the table.
+
+## Spreadsheets and other files {#other-files}
+
+[Add stations](url:stations:add) also reads Excel workbooks (`.xlsx`, `.xlsm`), CSV exports
+and text files whose columns are in another order. The date can be in one column. A row
+can be a day, or a month with a column for each day. One file can hold several stations,
+and a station can have one file for each variable.
+
+Climpact shows the first rows of your file beside the same rows as it reads them: which
+column is which, the units, the codes for missing values, and why. Lines that start with
+"Check" are assumptions, so read those. **When the file can't settle something, it asks**:
+for example, whether 01/02/1961 is in January or February. Nothing in your file is changed.
+
+- Files with the same columns are set together, once. The workspace remembers them, so a later
+  file with the same columns goes straight to the table.
+- A cell that can't be read is named by its row and column in your file. Correct it and
+  choose the file again, or say that the text means a missing value.
+- Under the table, "How the files not in Climpact's format were read" has Change, and the files in Climpact's format
+  to download.
+
+`climpact_run.json`, in every download, records the original's name and how it was read. To
+do the same for many files on your computer, use
+[`climpact convert`](guide:command-line#convert).
 
 ## Adding a station {#adding-a-station}
 

@@ -6,6 +6,7 @@ from climpact_web.stations import (
     views_copy,
     views_downloads,
     views_files,
+    views_import,
     views_indices,
     views_sector,
     views_workspace,
@@ -71,6 +72,22 @@ urlpatterns = [
     path("w/<uuid:workspace_id>/add/", views_add.add_to, name="add_to"),
     path("w/<uuid:workspace_id>/add/<uuid:run_id>/", views_add.review_page, name="add_review"),
     path("w/<uuid:workspace_id>/add/<uuid:run_id>/check", views_add.add_check, name="add_check"),
+    # The columns of files in other formats (#396): stations/views_import.py.
+    path(
+        "w/<uuid:workspace_id>/add/<uuid:run_id>/columns",
+        views_import.start,
+        name="columns_start",
+    ),
+    path(
+        "w/<uuid:workspace_id>/add/<uuid:run_id>/columns/<slug:key>",
+        views_import.columns,
+        name="columns",
+    ),
+    path(
+        "w/<uuid:workspace_id>/add/<uuid:run_id>/columns/<slug:key>/files.zip",
+        views_import.columns_zip,
+        name="columns_zip",
+    ),
     path("station/", views.upload, name="upload"),
     path("station/new", views.upload, name="new"),
     path("station/validate", views.validate, name="validate_new"),

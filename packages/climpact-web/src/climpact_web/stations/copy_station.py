@@ -3,7 +3,8 @@ from a station to put it in another; it is recalculated with that workspace's se
 
 The copy is a new station of the workspace chosen, or of a new one: the station's file,
 its name and location, and its own index values (a batch metadata line's,
-``origin["params"]``). Nothing else goes with it: its checks and its run are queued again
+``origin["params"]``), and how its file was made from one in another format
+(``origin["converted"]``, #396). Nothing else goes with it: its checks and its run are queued again
 with the settings of the workspace it goes to (:func:`calculation.bring_up_to_date`). The
 station copied is not changed.
 
@@ -138,9 +139,10 @@ def copy_to(request, station: Station, target: Workspace | None) -> Station:
             latitude=station.latitude,
             longitude=station.longitude,
         )
-        own = (station.origin or {}).get("params")
-        if own:
-            copy.origin = {"params": dict(own)}
+        origin = station.origin or {}
+        kept = {k: dict(origin[k]) for k in ("params", "converted") if origin.get(k)}
+        if kept:
+            copy.origin = kept
         copy.save_station_text(text)
         copy.advance_to(Step.QC)
         if several or workspace.committed(station):

@@ -353,6 +353,19 @@
       {% include "stations/_add_table.html" with review=add_review rows=add_review.rows %}
     </section>
 
+    <section class="pattern" id="import-question" aria-labelledby="import-question-title">
+      <h2 id="import-question-title">{% translate "Question about a file" %}</h2>
+      <p class="text-sm text-text-muted">{% translate "On the columns page of Add stations: what a file doesn't say and Climpact won't guess. In the warning tint above the file, with why it matters, and no answer chosen beforehand; a setting that was assumed says “Check:” with its reason instead." %}</p>
+      <fieldset class="import-question">
+        <legend>{% translate "Is 03/04/2011 in April or in March?" %}</legend>
+        <p class="import-question__why">{% translate "Every date in this file fits both orders. A wrong choice moves the rain to other months, and nothing would show it." %}</p>
+        <div class="import-question__options">
+          <label class="import-option"><input type="radio" name="pattern-order" value="dmy"><span><span class="import-option__title">{% translate "3 April 2011" %}</span><span class="import-option__hint">{% translate "day/month/year" %}</span></span></label>
+          <label class="import-option"><input type="radio" name="pattern-order" value="mdy"><span><span class="import-option__title">{% translate "4 March 2011" %}</span><span class="import-option__hint">{% translate "month/day/year" %}</span></span></label>
+        </div>
+      </fieldset>
+    </section>
+
     <section class="pattern" id="files" aria-labelledby="files-title">
       <h2 id="files-title">{% translate "File groups" %}</h2>
       <p class="text-sm text-text-muted">{% translate "Files are offered in one place, the Files page. A long group is a closed disclosure whose summary gives the count and the total size; it opens to a table with one small download button per file, each with its format and size." %}</p>

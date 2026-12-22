@@ -36,6 +36,8 @@ MAX_PROBLEMS_SHOWN = 10
 MAX_LINE_SHOWN = 80
 MISSING_VALUE = -99.9
 NA_STRING = "NA"  # also missing, as R's read.table (na.strings = "NA") reads it
+# A year with more days missing than this is not counted among the years with data.
+COMPLETE_DAYS = 15
 COLUMNS = ("year", "month", "day", "prcp", "tmax", "tmin")
 VARIABLES = ("prcp", "tmax", "tmin")
 _INTEGER = re.compile(r"^[+-]?\d+$")
@@ -166,9 +168,10 @@ def inspect_station_bytes(raw: bytes) -> Inspection:
         result.add(
             Problem(
                 _(
-                    "This is not a text file. If it is a spreadsheet, save it as text "
-                    "(tab-delimited or CSV) with the six columns year, month, day, "
-                    "precipitation, maximum and minimum temperature."
+                    "This is not a text file. If it is a spreadsheet, add it with Add "
+                    "stations, which reads spreadsheets, or save it as text (tab-delimited or "
+                    "CSV) with the six columns year, month, day, precipitation, maximum and "
+                    "minimum temperature."
                 )
             )
         )
@@ -210,7 +213,7 @@ def _layout_problem(line: str, number: int) -> Problem | None:
         short = _("line %(line)d: the date is in one column")
     else:
         return None
-    convert = _("Or make a station file from this one with “climpact convert” on your computer.")
+    convert = _("Or add it with Add stations, which reads files with other columns.")
     where = {"line": number}
     return Problem(f"{message % where} {convert}", number, shorten(line), short % where)
 
@@ -486,6 +489,31 @@ def summarise(df) -> dict:
         "years": years,
         "preview": preview,
         "rows": int(np.int64(len(df))),
+    }
+
+
+def year_counts(summary: dict) -> dict | None:
+    """The days with a value in each year, a list for each variable from the year ``start``:
+    what a review of many files keeps of ``years``."""
+    if "year_counts" in summary:
+        return summary["year_counts"]
+    years = summary.get("years")
+    if not years:
+        return None
+    return {"start": years[0]["year"], **{v: [y[v] for y in years] for v in VARIABLES}}
+
+
+def base_years(counts: dict, variables, start: int, end: int) -> dict[str, int]:
+    """For each variable, the years of the base period with at most
+    :data:`COMPLETE_DAYS` days missing. Climpact leaves the annual value of a year with
+    more out."""
+    first = counts["start"]
+    return {
+        v: sum(
+            start <= year <= end and 365 + calendar.isleap(year) - n <= COMPLETE_DAYS
+            for year, n in enumerate(counts[v], start=first)
+        )
+        for v in variables
     }
 
 

@@ -1,0 +1,127 @@
+{% load i18n ui %}{% comment %}
+What a change to a setting redraws on the columns page (#396). The line and the buttons under
+it stay, so that a press on one is never lost to a redraw: js/import-files.js copies their
+new words from the data attributes. Context: page (imports_page.Page), steps, error, action.
+{% endcomment %}
+<div id="import-body" class="import__body" data-foot="{{ page.foot }}" data-go="{{ page.go }}" data-blocked="{{ page.blocked|yesno:'true,false' }}">
+  {% if page.lead %}<p class="import__lead">{{ page.lead }}</p>{% endif %}
+  {% if steps|length > 1 %}
+  <nav class="import-steps" aria-label="{% translate 'Layouts' %}"><ol>
+    {% for s in steps %}<li><a href="{% url 'stations:columns' run.workspace_id run.pk s.key %}"{% if s.current %} aria-current="step"{% endif %}><b>{% blocktranslate with n=s.number total=steps|length %}{{ n }} of {{ total }}{% endblocktranslate %}</b> {{ "·" }} {% if s.label %}{{ s.label }}{% else %}<span class="code">{{ s.file }}</span>{% endif %} <span class="import-steps__state import-steps__state--{{ s.kind }}">{{ "·" }} {{ s.state }}</span></a></li>{% endfor %}
+  </ol></nav>
+  {% endif %}
+
+  <div class="import__layout">
+    <div class="import__main">
+      {% if error %}<div class="alert alert--danger" role="alert">{% icon "error" %}<div class="alert__body"><p>{{ error }}</p></div></div>{% endif %}
+
+      {% for q in page.questions %}
+      <fieldset class="import-question" id="question-{{ q.name }}">
+        <legend>{{ q.title }}</legend>
+        {% if q.why %}<p class="import-question__why">{{ q.why }}</p>{% endif %}
+        {% if q.options %}
+        <input type="hidden" name="was-answer-{{ q.name }}" value="{% for o in q.options %}{% if o.checked %}{{ o.value }}{% endif %}{% endfor %}">
+        <div class="import-question__options">
+          {% for o in q.options %}<label class="import-option"><input type="radio" name="answer-{{ q.name }}" id="answer-{{ q.name }}-{{ forloop.counter }}" value="{{ o.value }}"{% if o.checked %} checked{% endif %}{% if q.entry and o.value == q.entry_for %} data-entry{% endif %}><span><span class="import-option__title">{{ o.title }}</span>{% if o.hint %}<span class="import-option__hint">{{ o.hint }}</span>{% endif %}</span></label>{% endfor %}
+        </div>
+        {% endif %}
+        {% if q.entry %}
+        <div class="import-question__entry">
+          <label for="{{ q.entry.name }}">{{ q.entry.label }}</label>
+          <input type="hidden" name="was-{{ q.entry.name }}" value="{{ q.entry.value }}">
+          <input type="text" inputmode="decimal" autocomplete="off" name="{{ q.entry.name }}" id="{{ q.entry.name }}" value="{{ q.entry.value }}">
+        </div>
+        {% endif %}
+      </fieldset>
+      {% endfor %}
+
+      {% if page.error %}
+      <section class="import-problems" role="alert" aria-labelledby="import-error"><h2 id="import-error">{{ page.error }}</h2><p>{% translate "Change a setting back, choose another file, or leave the file out." %}</p></section>
+      {% endif %}
+
+      {% if page.problems %}
+      <section class="import-problems" role="alert" aria-labelledby="import-problems">
+        <h2 id="import-problems">{{ page.problems_title }}</h2>
+        <p>{% translate "The row and column are those your spreadsheet shows. Nothing is left out unless you say so." %}</p>
+        <ul>
+          {% for p in page.problems %}<li><span>{% blocktranslate with row=p.row text=p.text trimmed %}Row <span class="code">{{ row }}</span>, {{ text }}{% endblocktranslate %}</span>{% if p.code %}<button type="submit" name="intent" value="missing:{{ p.code }}" class="button button--secondary button--sm">{% blocktranslate with code=p.code trimmed %}Read “{{ code }}” as missing{% endblocktranslate %}</button>{% endif %}</li>{% endfor %}
+          {% if page.more_problems %}<li><span>{{ page.more_problems }}</span></li>{% endif %}
+          <li><span class="text-text-muted">{% translate "Or correct the file and choose it again. The columns below are kept." %}</span>
+            <span class="import-problems__file"><label class="button button--secondary button--sm add-drop__choose"><span>{% translate "Choose the corrected file" %}</span><input type="file" name="files" accept="{{ accept }}" data-import-corrected></label>
+            <button type="submit" name="intent" value="corrected" class="button button--secondary button--sm" formaction="{{ review_url }}" data-nojs data-import-send>{% translate "Use the corrected file" %}</button></span></li>
+        </ul>
+      </section>
+      {% endif %}
+      {% if page.others %}<p class="import__others">{% icon "warning" %}{{ page.others }}</p>{% endif %}
+
+      {% if page.rows %}{% with rows=page.rows %}
+      <section class="import-preview" aria-labelledby="import-preview-title">
+        <h2 id="import-preview-title" class="sr-only">{% translate "The file and how it is read" %}</h2>
+        <div class="import-preview__pair">
+          <div class="import-preview__side">
+            <div class="import-preview__head">
+              <div class="import-preview__title"><h3>{% translate "In the file" %}</h3>{% include "stations/_import_files.html" %}</div>
+              <p title="{{ page.meta }}">{{ page.meta }}</p>
+            </div>
+            <div class="import-preview__scroll" role="region" aria-label="{% translate 'First rows of the file, and what each column is' %}" tabindex="0">
+              <table class="table table--data import-table">
+                <thead><tr><th scope="col" class="import-table__row">{% translate "Row" %}</th>{% for c in rows.columns %}<th scope="col"{% if c.used %} class="is-used"{% endif %}>{% if c.fixed %}<span class="import-table__fixed">{{ c.fixed }}</span>{% else %}{% with "col-"|add:c.index_text as name %}{% include "stations/_import_control.html" with options=c.options label=c.label classes=c.classes described="" %}{% endwith %}{% endif %}</th>{% endfor %}</tr></thead>
+                <tbody>
+                  {% for r in rows.rows %}<tr class="import-row--{{ r.kind }}"><td class="num import-table__row">{{ r.number }}</td>{% for c in r.cells %}<td class="code{% if c.kind %} import-cell--{{ c.kind }}{% endif %}"{% if c.span > 1 %} colspan="{{ c.span }}"{% endif %}{% if c.text|length > 14 %} title="{{ c.text }}"{% endif %}>{{ c.text }}</td>{% endfor %}</tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div class="import-preview__side">
+            <div class="import-preview__head">
+              <h3>{% translate "As Climpact reads it" %}</h3>
+              <p title="{{ page.sum }}">{{ page.sum }}</p>
+            </div>
+            <div class="import-preview__scroll" role="region" aria-label="{% translate 'The same rows as Climpact reads them' %}" tabindex="0">
+              <table class="table table--data import-table import-table--read">
+                <thead><tr>{% for h in rows.heads %}<th scope="col"{% if forloop.counter0 >= rows.first_number %} class="is-number"{% endif %}>{{ h }}</th>{% endfor %}</tr></thead>
+                <tbody>
+                  {% if rows.days %}{% for day in rows.days %}<tr{% if day|length == 1 %} class="import-row--gap"{% endif %}>{% include "stations/_import_read.html" with cells=day %}</tr>{% endfor %}
+                  {% else %}{% for r in rows.rows %}<tr class="import-row--{{ r.kind }}">{% include "stations/_import_read.html" with cells=r.read %}</tr>{% endfor %}{% endif %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <p class="import-preview__under">{{ rows.under }}</p>
+      </section>
+      {% endwith %}{% else %}
+      <section class="import-preview"><div class="import-preview__head"><div class="import-preview__title"><h3>{% translate "In the file" %}</h3>{% include "stations/_import_files.html" %}</div></div></section>
+      {% endif %}
+      {% if page.remarks %}<ul class="import__remarks">{% for r in page.remarks %}<li>{% icon "warning" %}<span>{{ r }}</span></li>{% endfor %}</ul>{% endif %}
+
+      {% if page.stations %}
+      <section class="table-wrap table-wrap--data add-review" aria-labelledby="import-stations">
+        <div class="add-review__head"><h2 id="import-stations">{% blocktranslate count counter=page.stations|length trimmed %}{{ counter }} station in this file{% plural %}{{ counter }} stations in this file{% endblocktranslate %} <span class="add-review__note">{{ "·" }} {{ page.stations_note }} {{ "·" }} {% translate "untick the ones you don't want" %}</span></h2></div>
+        <input type="hidden" name="stations-shown" value="{{ page.shown }}">
+        <div class="add-review__scroll import-stations" role="region" aria-labelledby="import-stations" tabindex="0">
+          <table class="table table--data">
+            <thead><tr><th scope="col"><input type="checkbox" id="stations-all" aria-label="{% translate 'All stations' %}" data-import-all hidden></th><th scope="col">{% translate "Station" %}</th><th scope="col">{% translate "Period" %}</th><th scope="col" class="num">{% translate "Days" %}</th><th scope="col">{% translate "Read" %}</th></tr></thead>
+            <tbody>{% for s in page.stations %}<tr><td><input type="hidden" name="station-listed" value="{{ s.name }}"><input type="checkbox" name="station" id="station-{{ forloop.counter }}" value="{{ s.name }}"{% if s.chosen %} checked{% endif %} data-import-station></td><th scope="row"><label for="station-{{ forloop.counter }}">{{ s.name }}</label></th><td class="code">{{ s.period }}</td><td class="num">{{ s.days }}</td><td class="add-table__status"><span class="add-status add-status--{{ s.warning|yesno:'warning,ok' }}">{{ s.status }}</span></td></tr>
+              {% endfor %}</tbody>
+          </table>
+        </div>
+      </section>
+      {% endif %}
+    </div>
+
+    <aside class="import-settings" aria-labelledby="import-settings-title">
+      <h2 id="import-settings-title">{{ page.how }}</h2>
+      {% for s in page.settings %}
+      <div class="import-setting">
+        <span class="import-setting__label">{{ s.label }}</span>
+        {% if s.options %}{% with "set-"|add:s.name as name %}{% include "stations/_import_control.html" with options=s.options label=s.label classes="" described=s.described %}{% endwith %}{% else %}<span class="import-setting__value">{{ s.value }}</span>{% endif %}
+        {% if s.entry %}<span class="import-setting__entry"><input type="hidden" name="was-{{ s.entry.name }}" value="{{ s.entry.value }}"><input type="text" name="{{ s.entry.name }}" id="{{ s.entry.name }}" value="{{ s.entry.value }}" autocomplete="off" aria-label="{{ s.entry.label }}"></span>{% endif %}
+        <span class="import-setting__why{% if s.check %} is-check{% endif %}"{% if s.described %} id="{{ s.described }}"{% endif %}>{{ s.why }}</span>
+      </div>
+      {% endfor %}
+      <p class="import-settings__note">{% translate "Your file is not changed. These settings are kept with the workspace and used for later files with the same columns." %}</p>
+    </aside>
+  </div>
+</div>

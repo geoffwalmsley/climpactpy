@@ -452,7 +452,8 @@ returns them.
 
 ## Spreadsheets and CSV exports
 
-`climpact.tabular` (#395, `climpact convert`; not in R) turns the files people have into
+`climpact.tabular` (#395, `climpact convert` and, since #396, the web app's
+[Add stations](#files-in-other-formats); not in R) turns the files people have into
 Climpact text files. R's reader, `io/station.py`, reads only R's format. For a file it cannot
 read it raises `StationFileError`, with the line of the file and what to change;
 `climpact run` prints that as one line, and a batch writes it to the station's error file (#444).
@@ -464,7 +465,8 @@ read it raises `StationFileError`, with the line of the file and what to change;
 | `mapping.py` | `Mapping`: which column is which (name or number from 1), date order, delimiter, units, missing and trace codes. A frozen dataclass, saved as JSON. A missing code can be for one variable, `prcp=-99` |
 | `guess.py` | `guess(table, **given)`: a proposed `Mapping`, `questions` that must be answered, and `notes` on what was assumed. A setting in `given` is kept and answers its question |
 | `cells.py` | one cell as a number or date, or `CellError` |
-| `convert.py` | `convert(table, mapping)`: the stations' rows, as `read_station_file` returns them. `combine()` joins files; `write_station_file()` writes R's format |
+| `convert.py` | `convert(table, mapping)`: the stations' rows, as `read_station_file` returns them. `attempt()` does the same but also returns what could be read when some cells can't be (#396). `combine()` joins files; `write_station_file()` writes R's format |
+| `preview.py` | `preview(table, guess, problems)`: the rows that show how a file is read: the first three, then one that proves each assumption or holds each problem (#396) |
 | `command.py` | the command, and `NAME.conversion.json` (source, SHA-256, mapping, warnings) |
 
 The rule is that **nothing is dropped or guessed silently**:
@@ -486,6 +488,14 @@ The rule is that **nothing is dropped or guessed silently**:
 - `Conversion.warnings` reports what was left out, namely notes under the data and times of
   day, and what was read as it is but looks wrong: implausible values,
   repeated dates, gaps over a year, `tmax` below `tmin` on most days.
+
+The messages are English sentences for the command. A program that words or translates its
+own reads their parts instead (#396): a `Question`, `Reason`, `Remark`, `Problem`,
+`TableError`, `MappingError` and `CombineError` each have a `kind` and `facts` (the row,
+the column, the example). `column_role` and `column_unit` give what a column's name says.
+
+To save memory, equal cells of a table are one object and the days read are kept as columns
+(#396): 713,000 rows of five columns take 95 MB.
 
 A saved mapping finds its header row by the column names, so files of one layout can have
 different notes above it. Unit conversion keeps 6 decimals, so 77 °F is exactly 25 °C and
@@ -3387,6 +3397,8 @@ packages/climpact-web/src/climpact_web/
       js/add-stations.js  Add stations (#233): files sent as soon as they are chosen or
                      dropped, the table checked as it is typed, a pasted column filled
                      down, Enter moving down a row
+      js/import-files.js  the columns page (#396): the focus and scroll position kept when
+                     a corrected file sent as soon as it is chosen, All stations
       js/context-bar.js  keeps the page's scroll padding to the height of the sticky
                      context bar (#227; the workspace header's js/workspace.js, #197; on
                      phones the part that stays, #203), and closes the phone's ⋯ page
@@ -3505,6 +3517,13 @@ packages/climpact-web/src/climpact_web/
                      (#233): staging, the review form, its live check, the sample and the
                      sample batch, adding one station (add_one) or several (add_many, which
                      queues them with queue_batch, #271)
+    imports.py       files in other formats on Add stations (#396): which files they are
+                     (is_other), the ones with the same columns as one layout, reading them
+                     with the core's tabular package, the layouts a workspace remembers
+    imports_page.py  the wording and view models of the columns page and the "How … were
+                     read" table: the core's reasons, questions and problems as sentences
+    views_import.py  /w/<id>/add/<files>/columns (#396): the columns page, each change to a
+                     setting, and the zip of the files made
     views.py, urls.py  /w/<id>/<station>/ (#256): a station's setup page (new_station: a new
                      file and the details, the New station page of #201), field
                      validation, the old /station/, /station/new, /station/sample (upload,
@@ -3566,7 +3585,8 @@ packages/climpact-web/src/climpact_web/
     views_sector.py  the sector comparison: the form, the sector job, its progress and results, the sample
     sample_data/     sydney_observatory_hill_1936-2015.txt.gz, R's sample (173 KB);
                      wheat_yield_nsw_1922-1999.csv, R's sample sector file (795 bytes)
-    templates/stations/  add.html (Add stations and starting a workspace, #233), new.html
+    templates/stations/  add.html (Add stations and starting a workspace, #233), import.html
+                     and its _import_*.html parts (the columns page, #396), new.html
                      (a station's setup page, New station until #233) and _file_card.html (its file card
                      and days-with-data strip), qc.html (and its _qc_*.html parts),
                      _unit.html (a field group validated by htmx), _summary.html,
@@ -3729,7 +3749,8 @@ packages/climpact-web/tests/
                      station records from NOAA (test_archive.py) and the proxy they come
                      through (test_station_proxy.py, #398),
                      a station's setup page (test_stations.py, #201), Add stations
-                     (test_add_stations.py, #233), Quality (test_qc_review.py; out of date,
+                     (test_add_stations.py, #233), files in other formats
+                     (test_import_files.py, with the files import_samples.py makes, #396), Quality (test_qc_review.py; out of date,
                      test_stale_quality.py, #308), the
                      workspace, staleness and the Inputs panel's edits (test_workspace.py,
                      #179, #198), the workspace overview (test_workspace_overview.py,
@@ -3800,6 +3821,8 @@ the variable.
 | `CLIMPACT_WEB_PREVIEW_LANGUAGES` | none | languages still being translated to offer, for their reviewers: `es` or `en-xa,es` (#385, see [Translations](#translations)) |
 | `CLIMPACT_WEB_JOB_STORAGE` | `climpact_web.jobs.storage.LocalJobStorage` | class that manages job folders |
 | `CLIMPACT_WEB_MAX_UPLOAD_MB` | `50` | largest request body, uploads included |
+| `CLIMPACT_WEB_IMPORT_MAX_TEXT_MB` | `10` hosted, `200` local | largest text file in another format that Add stations reads (#396) |
+| `CLIMPACT_WEB_IMPORT_MAX_WORKBOOK_MB` | `50` hosted, `200` local | the same for a workbook, once unpacked (#396) |
 | `CLIMPACT_WEB_GRIDDED_HOSTED` | `false` | hosted mode: offer gridded runs (`GRIDDED_ENABLED`; always on in local mode) |
 | `CLIMPACT_WEB_GRIDDED_MAX_UPLOAD_MB` | `200` | largest request body under `/gridded/` (netCDF uploads), when gridded runs are offered |
 | `CLIMPACT_WEB_SSL_REDIRECT` | `true` | hosted mode: redirect HTTP to HTTPS |
@@ -4307,7 +4330,9 @@ their addresses only redirect to Add stations. Since #310 the rule counts Add st
 own paths, which take the files dropped or add the stations and queue their jobs: `/add/`,
 `/add/sample`, `/add/sample-batch`, `/w/*/add/` and `/w/*/add/*/` (the review form), but
 not `/w/*/add/*/check`, the table's check as it is typed (`add` is a reserved station slug,
-so neither pattern matches a station's pages). A normal Add stations flow makes at most
+so neither pattern matches a station's pages). The columns page (#396) has no slash at the
+end of its addresses, `/w/*/add/*/columns/<key>`, so that a change to a setting is not
+counted; a corrected file is sent to the review form's address, which is. A normal Add stations flow makes at most
 about 5 counted requests in any 10 s (the page, the drop and its redirect, a second drop and
 its redirect), and 6 to 8 counted requests in all. Since #360 it also counts Open a
 workspace file (`/w/open/`), a workspace's settings (`/w/*/settings/<key>` for its three
@@ -6179,7 +6204,7 @@ page.
 - *Problems* stop the file: empty, not text (a zip or Excel workbook, or NUL bytes), no
   data rows, a line without six values, semicolons between the values or the date in one
   column (`io.station.layout_problem`, #444: one problem for the whole file, which points to
-  `climpact convert`), a value that is not a number (`NA` is accepted as
+  Add stations, #396), a value that is not a number (`NA` is accepted as
   missing, as R reads it; "na", "N/A" and similar get "write missing values as -99.9 (or
   NA, in capitals)"; a comma inside a number gets a note that commas
   separate values), no valid date, the last row dated before the first. Each names the
@@ -7056,6 +7081,61 @@ page lead to it. `stations/views_add.py`, `stations/add_stations.py`,
   table keeps its eight columns without scrolling sideways at 1280px. A workspace started
   here has the default settings, the custom index included, for one station or many.
 - **Cancel** deletes the waiting files, with a workspace that holds nothing else.
+
+#### Files in other formats
+
+Since #396 (boards `ImportFiles.dc.html`, `ImportFilesPhone.dc.html`,
+`AddStationsImport.dc.html` and `StartImport.dc.html`) Add stations also takes spreadsheets
+(`.xlsx`, `.xlsm`), CSV exports and text files with other columns, and reads them with
+`climpact.tabular` ([Spreadsheets](#spreadsheets-and-csv-exports)). R's Climpact has no
+such import. `stations/imports.py` has the state and the reading, `stations/imports_page.py`
+the words, `stations/views_import.py` the page.
+
+- **Which files.** `imports.is_other` decides when a file arrives. One in Climpact's format
+  is read exactly as before, and so is one that is almost in it: its mistakes are reported
+  with their lines. The exception is a file of six columns whose header names them in
+  another order: it reads as Climpact's, but wrongly, so it goes to the columns page. A file
+  that is no table of daily data stays in the review table as "Not read", with the reason.
+- **Layouts.** Files with the same columns are set together, once. Files that hold one
+  variable each (`ulong_tmax.csv`, `ulong_prcp.csv`) are joined into a station by the rest of
+  their names. The originals wait in the run's `imports/` folder and the state is in
+  `BatchRun.report["imports"]`; its shape is described at the top of `imports.py`.
+- **Only what the user chose is kept.** Each control has a hidden `was-<name>` with the value
+  the page was made with, and only what differs is recorded. The rest is guessed again from
+  each file every time, so a choice made for one file never hides what another one holds. The
+  one thing files share is the order of day and month: when the dates of one settle it, they
+  settle it for the others that fit both orders.
+- **The columns page** (`/w/<id>/add/<files>/columns/<key>`) always opens for a new layout,
+  also when nothing is in doubt. It shows the file's rows beside how Climpact reads them
+  (`tabular.preview`), each setting with its reason, and what the file can't settle as a
+  question. "Read" waits until every question has an answer and every cell can be read. A
+  cell that can't be is named by its row and column in the user's file; the user corrects the
+  file or says that the text is a missing value. A change is sent with htmx and the page's
+  body comes back; without JavaScript, "Show how it reads" does it.
+- **What it makes.** A file in Climpact's format for each station, which is then checked as
+  any other (`inspect_station_bytes`) and has a row in the review table, which names the
+  original. A metadata file's line can name the original file, the station in it or the file made. "How the files not in Climpact's format were read" lists each layout with Change and the files
+  made as a zip, with the `.conversion.json` records `climpact convert` writes. Change takes
+  the stations off the table until the files are read again.
+- **A workspace remembers its layouts** (`Workspace.imports`, the last 30, `remember`). Files
+  with the same columns go straight to the table, unless they hold something new: a code, a
+  question, a cell that can't be read.
+- **Files left waiting** when the other stations are added go to a waiting run of their own
+  (`imports.carry_over`), and the page opens on them.
+- **The record.** A station keeps how its file was made in `origin["converted"]`: the
+  originals' names and SHA-256, and each mapping. It is `converted_from` in
+  `climpact_run.json` and in the workspace file, while the station's file is still the one
+  that was made (its hash is compared). The originals are deleted once the stations are added.
+- **Limits.** A text file of 10 MB (some 350,000 days) and a workbook of 50 MB unpacked on the
+  hosted site ([Settings](#settings)), whose web container has 768 MB of memory: reading
+  either takes at most some 200 MB. Files over 1 MB are read one at a time
+  (`imports.in_turn`). Workbooks are read with openpyxl and defusedxml, now direct
+  dependencies of the web package.
+
+The review table's "12 of 30 base years" (#438) counts a year for a variable only when at most
+15 of its days are missing (`station_file.base_years`), as annual index values need, and
+names the variable when they differ. It is said when the file doesn't reach over the whole base
+period or fewer than five in six of its years count. Until #396 it was the years between the first and last.
 
 ### Batch page
 

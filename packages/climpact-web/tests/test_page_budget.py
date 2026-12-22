@@ -39,6 +39,7 @@ ASSET_BUDGETS = {
     # One stylesheet on every page (#118): the tokens, base styles, every component and
     # the utilities the templates use, built by Tailwind (it replaced main.css, the
     # dark theme and eight page stylesheets; uPlot's small stylesheet is inside it).
+    # 30.25 KB before the columns page of files in other formats (#396),
     # 29.75 KB before break detection's settings and the framed settings list (#367),
     # 28.75 KB before Quality's possible breaks (#365),
     # 28.25 KB before the help's Reference pages (#319),
@@ -55,7 +56,7 @@ ASSET_BUDGETS = {
     # detail (#202), 14 KB before the Inputs panel and its sheets (#198), 13.5 KB before the
     # section header and the workspace header (#197), 13 KB before #196, 12.5 KB before the
     # help drawer (#177)
-    "css/climpact.css": 30.25 * KB,
+    "css/climpact.css": 31.75 * KB,
     # The quality checks: the rail and the check's detail with its values in place (#264),
     # the list and its detail (#202), the tables linked to the charts (#77, #174), a When
     # dot picked selects its row (#283); 3.5 KB before #283, 3 KB before #264, 2 KB before
@@ -84,6 +85,8 @@ ASSET_BUDGETS = {
     # Add stations (#233): files sent at once, the table checked as it is typed, a pasted
     # column filled down
     "js/add-stations.js": 2.5 * KB,
+    # The columns page (#396): the line and button under it, the corrected file, all stations
+    "js/import-files.js": 1.25 * KB,
     "js/sheet.js": 1.5 * KB,  # the Inputs panel's side sheets (#198), old addresses (#199)
     "js/turnstile.js": 2.5 * KB,  # holds a form until Turnstile's token comes (#163)
     "js/theme.js": 0.5 * KB,  # the chosen theme before first paint, blocking in <head> (#137)

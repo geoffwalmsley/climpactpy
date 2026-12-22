@@ -11,18 +11,22 @@ import pytest
 from climpact.cli import main
 from climpact.io.station import read_station_file
 from climpact.tabular import (
+    CombineError,
     ConversionError,
     Mapping,
     MappingError,
     TableError,
+    attempt,
     combine,
     convert,
     guess,
     open_table,
+    preview,
     write_station_file,
 )
 from climpact.tabular import cells as cell_module
 from climpact.tabular.convert import to_celsius, to_mm
+from climpact.tabular.guess import column_role, column_unit
 from climpact.tabular.mapping import PRCP_UNITS, TEMP_UNITS
 
 NAN = float("nan")
@@ -958,3 +962,219 @@ def test_every_unit_is_converted():
     assert {unit: to_celsius(value, unit) for unit, value in warm.items()} == dict.fromkeys(
         warm, 25
     )
+
+
+# ---- for a program that shows how a file is read (#396) -----------------------------------
+
+
+def test_spaces_with_quoted_cells(tmp_path):
+    """As R's write.table writes them."""
+    path = text_file(
+        tmp_path / "a.txt",
+        DATA,
+        [('"Date"', "date"), ('"Rain mm"', "prcp"), ('"Max temp"', "tmax"), ('"Min temp"', "tmin")],
+        sep=" ",
+        missing="NA",
+        date='"%Y-%m-%d"',
+    )
+    same(read(path))
+
+
+def test_spaces_and_mixed_decimal_marks_are_asked_about(tmp_path):
+    path = lines(tmp_path / "a.txt", "Date Rain Tmax", *(
+        f"{d:02}/01/1961 {'1,2' if d % 2 else '1.2'} 25,1" for d in range(1, 29)
+    ))  # fmt: skip
+    assert asked(path) == ["decimal"]
+
+
+def facts(path, **given):
+    found = guess(open_table(path), **given)
+    return found, {q.field: q.facts for q in found.questions}
+
+
+def test_questions_and_reasons_say_what_they_are_about(tmp_path):
+    path = lines(
+        tmp_path / "a.csv",
+        "Taree Airport",
+        "Date;Rain (mm);Max temp;Min temp",
+        *(f"{d:02}/01/1961;{'T' if d == 9 else '1,5'};25,1;{-999 if d == 4 else 9}"
+          for d in range(1, 21)),
+    )  # fmt: skip
+    found, asked_about = facts(path)
+    assert asked_about == {"trace": {"codes": {"T": 1}, "rows": {"T": 11}}}
+    why = {name: (r.kind, r.facts) for name, r in found.reasons.items()}
+    assert why["date"] == ("name", {"form": "order"})
+    assert why["date_order"] == ("cell", {"text": "13/01/1961", "row": 15})
+    assert why["decimal"] == ("cell", {"text": "1,5", "row": 3})
+    assert why["prcp_unit"] == ("name", {})
+    assert why["temp_unit"] == ("assumed", {"typical": 25.1, "variable": "tmax"})
+    assert why["missing"] == ("assumed", {"codes": {"-999": 1}})
+    # Until it is answered, the code counts as missing.
+    assert found.tentative().missing == ("-999", "T")
+    assert guess(open_table(path), temp_unit="F").reasons["temp_unit"].kind == "given"
+
+
+def test_facts_of_the_other_questions(tmp_path):
+    ambiguous = lines(tmp_path / "a.csv", "date,rain", *(f"03/0{m}/2011,1" for m in range(3, 9)))
+    found, asked_about = facts(ambiguous)
+    assert asked_about["date_order"] == {
+        "example": "03/04/2011", "row": 3, "parts": (3, 4, 2011),
+    }  # fmt: skip
+    assert found.tentative() is None
+    doubtful = lines(tmp_path / "b.csv", "date,rain (mm)", *(
+        f"1961-01-{d:02},{99.9 if d > 25 else d}" for d in range(1, 32)
+    ))  # fmt: skip
+    found, asked_about = facts(doubtful)
+    assert asked_about["missing"] == {"codes": {"99.9": 6}, "known": (), "rows": {"99.9": 27}}
+
+
+def test_columns_taken_away_are_asked_for(tmp_path):
+    path = lines(tmp_path / "a.csv", "date,rain", "1961-01-01,1", "1961-01-02,1")
+    assert asked(path, date=None) == ["date"]
+    assert asked(path, prcp=None) == ["prcp"]
+    # Without names, notes above are still not data.
+    noted = lines(tmp_path / "b.csv", "a note,", "date,rain", "1961-01-01,1", "1961-01-02,1")
+    assert guess(open_table(noted), header_row=None, date=1, prcp=2).mapping.first_row == 3
+
+
+def test_problems_have_their_parts(tmp_path):
+    good = [f"1960-01-{d:02},1" for d in range(1, 5)]
+    path = lines(tmp_path / "a.csv", "date,rain (mm)", *good, "1961-01-01,see note", ",2",
+                 "1961-02-30,3", "1961-01-04,4")  # fmt: skip
+    table = open_table(path)
+    found = attempt(table, guess(table).mapping)
+    parts = [(p.row, p.name, p.kind, p.cell) for p in found.error.problems]
+    assert parts == [
+        (6, "rain (mm)", "number", "see note"),
+        (7, "date", "no_date", ""),
+        (8, "date", "calendar", "1961-02-30"),
+    ]
+    # What could be read is there to show.
+    rows = found.conversion.stations[""][4:]
+    assert [d.day for d in rows["date"]] == [1, 4]
+    assert [str(x) for x in rows["prcp"]] == ["nan", "4.0"]
+
+
+def states(row) -> dict:
+    return {name: read.text or read.state for name, read in row.reads.items()}
+
+
+def test_the_preview_has_the_rows_that_prove_something(tmp_path):
+    path = lines(
+        tmp_path / "a.csv",
+        "Two stations",
+        "Station,Date,Rain (in),TMAX (F)",
+        *(f"Taree,{d:02}/01/1961,{'T' if d == 9 else 1},{'M' if d == 12 else 77}"
+          for d in range(1, 21)),
+        "Grafton,01/01/1961,0.5,see note",
+    )  # fmt: skip
+    table = open_table(path)
+    found = guess(table)
+    problems = attempt(table, found.tentative()).error.problems
+    shown = preview(table, found, problems)
+    assert [(r.kind, r.number) for r in shown.rows] == [
+        ("note", 1), ("names", 2), ("data", 3), ("data", 4), ("data", 5), ("gap", 0),
+        ("data", 11), ("data", 14), ("data", 15), ("data", 22), ("data", 23),
+    ]  # fmt: skip
+    assert shown.proofs == [
+        ("code", "T", 11), ("code", "M", 14), ("date_order", "13/01/1961", 15),
+        ("station", "Grafton", 23), ("problem", "", 23),
+    ]  # fmt: skip
+    rows = {r.number: r for r in shown.rows}
+    assert states(rows[3]) == {
+        "station": "Taree", "date": "1961-01-01", "prcp": "25.4", "tmax": "25.0", "tmin": "none",
+    }  # fmt: skip
+    assert states(rows[11])["prcp"] == "open" and rows[11].marks == ["", "", "open", ""]
+    assert states(rows[14])["tmax"] == "missing"
+    assert states(rows[23])["tmax"] == "problem" and rows[23].marks[3] == "problem"
+    # The answer closes the question.
+    answered = guess(table, trace=("T",), trace_value=0.0)
+    row = next(r for r in preview(table, answered).rows if r.number == 11)
+    assert states(row)["prcp"] == "0.0"
+
+
+def test_the_preview_of_unsettled_dates_and_columns(tmp_path):
+    path = lines(tmp_path / "a.csv", "date,rain", "03/04/2011,1", "05/04/2011,")
+    table = open_table(path)
+    row = preview(table, guess(table)).rows[1]
+    assert states(row) == {"date": "open", "prcp": "1.0", "tmax": "none", "tmin": "none"}
+    assert row.marks == ["open", ""]
+    row = preview(table, guess(table, date=None, prcp=None)).rows[1]
+    assert set(states(row).values()) == {"open"}
+
+
+def test_the_preview_of_a_row_per_month(tmp_path):
+    path = workbook(
+        tmp_path / "a.xlsx", [["Year", "Month", "Element", *range(1, 32)], *monthly_rows(DATA)]
+    )
+    table = open_table(path)
+    shown = preview(table, guess(table))
+    assert [r.kind for r in shown.rows] == ["names"] + ["data"] * 6
+    assert shown.days[2] is None and len(shown.days) == 5
+    first = DATA.iloc[1]
+    assert shown.days[1]["date"].text == "1961-01-02"
+    for v in ("prcp", "tmax", "tmin"):
+        read_as = shown.days[1][v]
+        assert read_as.text == f"{first[v]:.1f}" or read_as.state == "missing"
+
+
+def test_two_files_with_a_value_for_the_same_day(tmp_path):
+    parts = []
+    for name, rows in {
+        "a": ("1961-01-01,1", "1961-01-02,2"),
+        "b": ("1961-01-02,7", "1961-01-03,3"),
+    }.items():
+        table = open_table(lines(tmp_path / f"{name}.csv", "date,rain (mm)", *rows))
+        parts.append(convert(table, guess(table).mapping))
+    with pytest.raises(CombineError) as caught:
+        combine(parts)
+    exc = caught.value
+    assert (exc.kind, exc.variable, exc.day) == ("clash", "prcp", dt.date(1961, 1, 2))
+    assert list(combine(parts, prefer=0)[""]["prcp"]) == [1, 2, 3]
+    assert list(combine(parts, prefer=1)[""]["prcp"]) == [1, 7, 3]
+
+
+def test_errors_and_warnings_have_a_kind(tmp_path):
+    (tmp_path / "old.xls").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 100)
+    with pytest.raises(TableError) as caught:
+        open_table(tmp_path / "old.xls")
+    assert caught.value.kind == "old_excel"
+    with pytest.raises(MappingError) as caught:
+        guess(open_table(lines(tmp_path / "a.txt", "Dear all,", "no data here")))
+    assert caught.value.kind == "no_data"
+    path = lines(tmp_path / "b.csv", "date,rain (mm)", "1961-01-01,1", "1961-01-02,5000",
+                 "1963-01-01,1", "1963-01-02,1", "end of file,")  # fmt: skip
+    table = open_table(path)
+    warnings = convert(table, guess(table).mapping).warnings
+    assert [(w.kind, w.facts) for w in warnings] == [
+        ("notes", {"row": 6, "text": "end of file"}),
+        ("gap", {"station": "", "before": "1961-01-02", "after": "1963-01-01"}),
+        ("implausible", {"station": "", "variable": "prcp", "count": 1, "worst": 5000.0}),
+    ]
+    assert json.loads(json.dumps(warnings))[0].startswith("notes under the data")
+
+
+@pytest.mark.parametrize(
+    "name, role, variable, unit",
+    [
+        ("Rainfall (mm)", "prcp", "prcp", "mm"),
+        ("Precip (in)", "prcp", "prcp", "in"),
+        ("TMAX (F)", "tmax", "tmax", "F"),
+        ("Minimum temperature", "tmin", "tmin", None),
+        ("Date", "date", "prcp", None),
+        ("Observer", None, "prcp", None),
+    ],
+)
+def test_what_a_columns_name_says(name, role, variable, unit):
+    assert (column_role(name), column_unit(name, variable)) == (role, unit)
+
+
+def test_equal_cells_are_one_object_and_keep_their_type(tmp_path):
+    """A large table fits in memory (#396), and 1 and 1.0 still show as they are."""
+    path = tmp_path / "a.csv"
+    path.write_text("Date;Rain\r\n1961-01-01;12.5\r\n\r\n1961-01-02;12.5", newline="")
+    rows = open_table(path).rows
+    assert rows == [["Date", "Rain"], ["1961-01-01", "12.5"], [], ["1961-01-02", "12.5"]]
+    assert rows[1][1] is rows[3][1]
+    workbook(tmp_path / "a.xlsx", [["Station", "Rain"], [1, 1.5], [1, 1]])
+    assert [type(c) for c in open_table(tmp_path / "a.xlsx").rows[2]] == [int, int]

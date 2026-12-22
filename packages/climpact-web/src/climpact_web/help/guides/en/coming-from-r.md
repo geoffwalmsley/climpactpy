@@ -14,7 +14,7 @@ summary: What stays the same, what differs and how to bring your files, if you h
 
 | You have | What to do |
 | --- | --- |
-| A station file (`.txt` or `.csv`) | Add it on [Add stations](url:stations:add), as it is |
+| A station file (`.txt` or `.csv`) | Add it on [Add stations](url:stations:add), as it is. [Spreadsheets](guide:station-file#other-files) work too |
 | RClimDex's checked file (`.indcal.csv`) | Add it the same way. It has your corrections, and the values RClimDex removed are missing |
 | Climpact for R's batch metadata file | Add it with the station files. See [the format](guide:format-batch-metadata) |
 | A sector data file | Use it on the station's Sector page. See [the format](guide:format-sector-data) |

@@ -127,13 +127,13 @@ def test_every_problem_in_a_set_of_files_is_found_in_one_pass(client):
         port_macquarie__txt=station(seed=2),
         coffs_harbour__txt=station(seed=3),
         bega__txt=repeated,
-        taree_airport__csv="2000 1 1 0\n2000 1 2 0\n",
+        taree_airport__csv=station(days=6) + "2000 1 1 0\n2000 1 2 0\n",
         **{LONG: station()},
         more__zip=zipped(inzip__txt=station(seed=4)),
     )
     html = client.get(review_url(run)).content.decode()
     assert "<h1>Add stations</h1>" in html
-    assert "6 files read" in html and "metadata from stations.txt" in html  # gone.txt: no file
+    assert "6 stations read" in html and "metadata from stations.txt" in html  # gone.txt: no file
     moruya = row_of(html, "moruya_heads_069018.txt")
     assert 'value="Moruya Heads 069018"' in moruya and 'value="-35.91"' in moruya
     assert "Read · 0.0% missing · 1 of 30 base years" in moruya and "Defaults" in moruya
@@ -146,7 +146,7 @@ def test_every_problem_in_a_set_of_files_is_found_in_one_pass(client):
     bega = row_of(html, "bega.txt")
     assert "Read · 1 repeated date; checks will list it" in bega and "is-problem" not in bega
     taree = row_of(html, "taree_airport.csv")
-    assert "Not read: line 1 has 4 values, expected 6 (year month day PR TX TN)" in taree
+    assert "Not read: line 7 has 4 values, expected 6 (year month day PR TX TN)" in taree
     assert "(and 1 more)" in taree and "<input" not in taree
     assert "Not added: the metadata names this file" in row_of(html, "gone.txt")
     assert 'value="Inzip"' in row_of(html, "inzip.txt")
@@ -176,7 +176,7 @@ def test_a_file_covering_part_of_the_base_period_says_how_many_years(client):  #
     assert "Read · 0.0% missing · 12 of 30 base years" in row_of(html, "twelve.txt")
     assert "thing to check" not in row_of(html, "twelve.txt")  # its only warning is said
     gaps = row_of(html, "gaps.txt")
-    assert "% missing · 12 of 30 base years" in gaps and "Read · 0.0%" not in gaps
+    assert "% missing · TX 0 of 30 base years" in gaps and "Read · 0.0%" not in gaps
     assert "base year" not in row_of(html, "whole.txt")
     assert "Read · under a year in the base period" in row_of(html, "short.txt")
 
@@ -227,7 +227,7 @@ def test_more_files_keep_what_was_typed(client):
     html = client.get(review_url(run)).content.decode()
     assert 'value="Alpha"' in row_of(html, "a.txt") and 'value="-30"' in row_of(html, "a.txt")
     assert 'value="B"' in row_of(html, "b.txt")
-    assert "2 files read" in html
+    assert "2 stations read" in html
 
 
 def test_cancel_deletes_the_files_and_a_workspace_with_nothing_else(client):

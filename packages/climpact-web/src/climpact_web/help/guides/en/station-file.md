@@ -93,6 +93,9 @@ for example, whether 01/02/1961 is in January or February. Nothing in your file 
 
 - Files with the same columns are set together, once. The workspace remembers them, so a later
   file with the same columns goes straight to the table.
+- To correct a station, correct the spreadsheet, export it as before and press **Replace file** on
+  the station's Quality page. A file with other columns, a new code for missing values or several
+  stations goes through [Add stations](url:stations:add) instead.
 - A cell that can't be read is named by its row and column in your file. Correct it and
   choose the file again, or say that the text means a missing value.
 - Under the table, "How the files not in Climpact's format were read" has Change, and the files in Climpact's format

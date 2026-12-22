@@ -28,6 +28,8 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
 - **Quality's "Large day-to-day change" shows every change** (#464). Only the first row had its
   temperatures; the others said "missing". The daily chart and the CSV files were right.
+- **Replace file takes a corrected spreadsheet or CSV export** (#465), when a file with the same
+  columns was added to the workspace before. It took only files in Climpact's own format.
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 

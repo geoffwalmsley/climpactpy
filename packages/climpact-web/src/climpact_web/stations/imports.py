@@ -881,3 +881,23 @@ def _as_remembered(run, key: str, remembered: dict) -> None:
             keep(run, found)
     except (NotReady, CombineError, ValueError):
         pass
+
+
+def read_again(space, name: str, data: bytes) -> tuple[str, bytes, dict] | None:
+    """A corrected file of a station already added, on the File sheet (#465), read as the
+    workspace read an earlier file with its columns: the name and the bytes of the file in
+    Climpact's format, and what the report says of it (``warnings``, ``converted``). None when
+    that can't be done without a question: no such file before, something new in this one, or
+    several stations in it. Add stations asks."""
+    from climpact_web.batch.models import BatchRun
+
+    if not space.imports:
+        return None
+    run = BatchRun(workspace=space, report={"files": {}})  # not saved: a folder and a report
+    try:
+        if take(run, {name: data}) or len(run.report["files"]) != 1:
+            return None
+        ((made, entry),) = run.report["files"].items()
+        return made, (run.files_dir / made).read_bytes(), entry
+    finally:
+        run.delete_files()

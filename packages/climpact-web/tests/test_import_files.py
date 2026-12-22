@@ -538,6 +538,100 @@ def test_the_record_goes_with_the_station(client):
     assert "converted_from" not in workspace_files._made_from(entry)
 
 
+# ---- a corrected file, on the File sheet (#465) -------------------------------------------
+
+
+def added(client, files: dict) -> Station:
+    """A station added from one file in another format."""
+    page = drop(client, files)
+    if on_columns(page):
+        page = send(client, page, "read")
+    (name,) = run_of(page).report["files"]
+    typed = {"intent": "add", "file-0": name, "name-0": "Grafton", "lat-0": "-30", "lon-0": "150"}
+    client.post(page.request["PATH_INFO"], typed)
+    return Station.objects.get()
+
+
+def replace(client, station: Station, name: str, data: str | bytes):
+    raw = data.encode() if isinstance(data, str) else data
+    url = f"{station.url()}inputs/file"
+    return client.post(url, {"station_file": SimpleUploadedFile(name, raw)}, follow=True)
+
+
+def export(first_rain="0.0", names="Date,Rain mm,Max temp C,Min temp C") -> str:
+    rows = [names]
+    for i, day in enumerate(days("1971-01-01", 900)):
+        pr, tx, tn = values(i)
+        rows.append(f"{day:%d/%m/%Y},{first_rain if i == 0 else pr},{tx},{tn}")
+    return "\n".join(rows) + "\n"
+
+
+def test_a_corrected_export_replaces_the_file_in_one_step(client):
+    made = added(client, {"grafton.csv": export("208")})
+    assert made.file_name == "grafton.txt"
+    page = replace(client, made, "grafton v2.csv", export("20.8"))
+    assert "The new file is loaded" in words(page)
+    made.refresh_from_db()
+    first = made.station_file.read_text().split("\n")[0]
+    assert first.split() == ["1971", "1", "1", "20.8", "22.0", "12.5"]
+    assert made.file_name == "grafton_v2.txt" and made.station_name == "Grafton"
+    record = made.origin["converted"]
+    assert record["sha256"] == made.file_hash
+    assert record["from"][0]["file"] == "grafton v2.csv"
+    # Nothing is left waiting, in the database or on disk.
+    folder = BatchRun(workspace=made.workspace).folder.parent
+    assert {str(r.pk) for r in BatchRun.objects.all()} >= {p.name for p in folder.glob("*")}
+
+
+def test_a_corrected_workbook_replaces_the_file(client):
+    made = added(client, {"nsw.xlsx": workbook({"Grafton": ("1971-01-01", 800)})})
+    before = made.file_hash
+    replace(client, made, "nsw.xlsx", workbook({"Grafton": ("1971-01-01", 900)}))
+    made.refresh_from_db()
+    assert made.file_hash != before and made.summary["days"] == 900
+    assert made.origin["converted"]["sha256"] == made.file_hash
+
+
+def test_a_file_that_asks_something_is_not_guessed_at(client):
+    """Other columns, a new code for missing or two stations: Add stations asks."""
+    made = added(client, {"grafton.csv": export()})
+    before = made.file_hash
+    others = {
+        "columns.csv": export(names="Day,Precip in,High F,Low F"),
+        "code.csv": export("-9999"),
+        "two.xlsx": workbook({n: ("1971-01-01", 800) for n in ("Grafton", "Kempsey")}),
+    }
+    for name, data in others.items():
+        page = replace(client, made, name, data)
+        assert f"{name} was not loaded" in words(page), name
+        assert "Add stations" in words(page), name
+        made.refresh_from_db()
+        assert made.file_hash == before
+        assert made.origin["converted"]["from"][0]["file"] == "grafton.csv"
+
+
+def test_a_climpact_file_still_replaces_one_from_an_export(client):
+    from climpact_web.stations import workspace_file
+
+    made = added(client, {"grafton.csv": export()})
+    replace(client, made, "plain.txt", station())
+    made.refresh_from_db()
+    assert made.file_name == "plain.txt"
+    assert workspace_file._converted(made) == {}  # the record was of the file before
+
+
+def test_the_sheet_says_which_files_it_reads(client):
+    made = added(client, {"grafton.csv": export()})
+    sheet = client.get(f"{made.url()}inputs/file")
+    assert "with the same columns as before is read the same way" in words(sheet)
+    assert sheet.context["sheet"]["form"].fields["station_file"].widget.attrs["accept"] == (
+        imports.ACCEPT
+    )
+    made.workspace.imports = {}
+    made.workspace.save()
+    assert "the same columns" not in words(client.get(f"{made.url()}inputs/file"))
+
+
 def test_another_session_cannot_see_the_files(client):
     from django.test import Client
 

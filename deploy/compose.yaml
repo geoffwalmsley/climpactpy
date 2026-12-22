@@ -1,5 +1,6 @@
-# The hosted climpact-web stack on one Droplet (#121): web, worker, Postgres, the daily
-# purge, the deploy hook (#126) and the Cloudflare Tunnel connector. See TECHNICAL.md › Deployment › Compose stack.
+# The hosted climpact-web stack on one Droplet (#121): web, worker, the worker's proxy to
+# NOAA (#398), Postgres, the daily purge, the deploy hook (#126) and the Cloudflare Tunnel
+# connector. See TECHNICAL.md › Deployment › Compose stack.
 #
 #   cp .env.example .env && chmod 600 .env   # then fill it in
 #   docker compose --profile tunnel up -d    # on the Droplet (update.sh does this)
@@ -39,6 +40,7 @@ x-app: &app
     CLIMPACT_WEB_MAX_QUEUED_JOBS: ${CLIMPACT_WEB_MAX_QUEUED_JOBS:-20}
     CLIMPACT_WEB_MIN_FREE_DISK_GB: ${CLIMPACT_WEB_MIN_FREE_DISK_GB:-2}
     CLIMPACT_WEB_JOB_TIME_LIMIT_MINUTES: ${CLIMPACT_WEB_JOB_TIME_LIMIT_MINUTES:-60}
+    CLIMPACT_WEB_STATIONS_CACHE_MB: ${CLIMPACT_WEB_STATIONS_CACHE_MB:-1000}
     DATABASE_URL: ${DATABASE_URL:-postgres://climpact:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/climpact}
   volumes:
     - media:/var/lib/climpact/media
@@ -99,8 +101,8 @@ services:
       migrate:
         condition: service_completed_successfully
     # The image's HEALTHCHECK fetches /healthz (app and database up).
-    # egress: the only way out of the app, for Turnstile's siteverify check
-    # (challenges.cloudflare.com, #125). The worker, migrate and purge stay on backend only.
+    # egress: for Turnstile's siteverify check (challenges.cloudflare.com, #125). No other
+    # service of the app is on it: the worker has station-proxy, migrate and purge nothing.
     networks: [backend, egress]
     deploy:
       resources:
@@ -111,6 +113,12 @@ services:
     <<: *app
     command: ["worker"]
     restart: unless-stopped
+    environment:
+      <<: *app-env
+      CLIMPACT_WEB_STATIONS_PROXY: http://station-proxy:3128
+    # Neither network has a route out: station-proxy is the worker's only way to NOAA, and
+    # to nothing else. The worker doesn't wait for it, as calculations don't need it.
+    networks: [backend, stations]
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -124,6 +132,37 @@ services:
       resources:
         limits:
           memory: 1g
+
+  # The worker's way out (#398), to download station records: an HTTP proxy that connects
+  # to the hosts in `command` on port 443 and refuses every other. Its script
+  # (docker/station-proxy.py) is in the app image, so an update.sh older than this service
+  # brings it too. It gets none of the app's settings, secrets or files.
+  station-proxy:
+    image: ${CLIMPACT_IMAGE:?set CLIMPACT_IMAGE in .env}
+    entrypoint: ["/opt/venv/bin/python", "-I", "/usr/local/bin/climpact-station-proxy"]
+    command: ["www.ncei.noaa.gov"]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks: [stations, egress]
+    # Whether it listens. NOAA being down doesn't make it unhealthy.
+    healthcheck:
+      test:
+        - CMD
+        - /opt/venv/bin/python
+        - -I
+        - -c
+        - import socket; socket.create_connection(("127.0.0.1", 3128), 3).close()
+      interval: 5m
+      timeout: 5s
+      start_period: 10s
+      start_interval: 1s
+    deploy:
+      resources:
+        limits:
+          memory: 64m
+    logging: *logging
 
   # Daily purgejobs (expired jobs and their folders, and jobs whose worker died). The
   # worker also purges hourly; this keeps the daily run going when the worker is down.
@@ -209,7 +248,11 @@ networks:
   # only to each other, to web and to cloudflared (web also joins egress, for Turnstile).
   backend:
     internal: true
-  # The way out to the internet: cloudflared's to Cloudflare, and web's for Turnstile.
+  # No route out either: the worker and station-proxy, which nothing else needs to reach.
+  stations:
+    internal: true
+  # The way out to the internet: cloudflared's to Cloudflare, web's for Turnstile, and
+  # station-proxy's to NOAA.
   egress: {}
 
 volumes:

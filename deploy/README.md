@@ -19,7 +19,7 @@ by its IP address, so nobody can get around Cloudflare.
 | File | What it is |
 | --- | --- |
 | `cloud-init.yaml` | The Droplet's user data: the `deploy` user, Docker, swap, SSH hardening, automatic security updates, `/opt/climpact` and the helper commands |
-| `compose.yaml` | The stack: `web`, `worker`, `db` (Postgres 16), `purge`, `cloudflared` (#121) |
+| `compose.yaml` | The stack: `web`, `worker`, `station-proxy` (the worker's way to NOAA, #398), `db` (Postgres 16), `purge`, `cloudflared` (#121) |
 | `.env.example` | The stack's settings. The real `.env` exists only on the Droplet |
 | `cloudflare/*.txt` | The Cloudflare rule expressions, pasted into the dashboard (see [Cloudflare edge settings](#cloudflare-edge-settings)) |
 | `check-edge.sh` | Checks the edge settings from your own computer |
@@ -488,8 +488,9 @@ the sample station through to the results (each step that starts a calculation s
 box). A **Not accepted** page saying the check failed means the keys don't match the
 widget, or the hostname isn't on the widget's list.
 
-The app checks each token with Cloudflare (`challenges.cloudflare.com`), so `web` is the
-one service with a route out (the `egress` network in `compose.yaml`). The app's Content
+The app checks each token with Cloudflare (`challenges.cloudflare.com`), so `web` is on
+the `egress` network in `compose.yaml`, which has a route out. Besides the tunnel, the only
+other service there is `station-proxy`, which lets the worker reach NOAA and nothing else. The app's Content
 Security Policy (#137) allows Cloudflare's script and frame from
 `https://challenges.cloudflare.com` when both keys are set, and nothing from Cloudflare
 otherwise.
@@ -765,6 +766,18 @@ stopped.
 Bootstrap log: `/var/log/cloud-init-output.log`. DigitalOcean's Monitoring graphs CPU,
 memory and disk, and mails when they run high (see [Alerts](#alerts)).
 
+**Station records from NOAA** (#398): the worker downloads the list of stations (48 MB) at its
+first start and then weekly, and a record when a visitor opens a station, all through
+`station-proxy`. They are in the media volume, at most `CLIMPACT_WEB_STATIONS_CACHE_MB` (1 GB;
+the oldest are deleted first). NOAA being down stops only new downloads. `docker compose logs
+station-proxy` shows failed connections and any host it refused; a refused host means that
+NOAA moved its files, which needs a new release, or that something in the worker tries to
+reach another server, which it can't. To see how the list stands:
+
+```sh
+docker compose exec worker ls -l /var/lib/climpact/media/ghcn
+```
+
 **Automatic updates:** Ubuntu's security updates and Docker's packages install every day
 (`unattended-upgrades`). When an update needs a reboot, the Droplet reboots at 03:30 UTC,
 and the stack comes back by itself (`restart: unless-stopped`). Docker's `live-restore`
@@ -989,7 +1002,7 @@ handover. Each change to `.env` takes effect with `cd /opt/climpact && docker co
 ### Resize the Droplet
 
 When the memory alert (A2) keeps firing, or the queue is often full (`queue-full` in the
-`Refused` lines). The stack runs one job at a time (one `worker`), and its containers'
+`Refused` lines). The stack runs one calculation at a time (one `worker`), and its containers'
 memory limits are set in `compose.yaml`, so more RAM gives the system headroom (less swap,
 more cache) but does not let a single job use more; a second CPU keeps the pages quick
 while a job runs. Running jobs side by side, or raising a limit, is a change to

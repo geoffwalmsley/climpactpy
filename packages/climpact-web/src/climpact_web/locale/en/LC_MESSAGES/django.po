@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:48+0000\n"
+"POT-Creation-Date: 2026-12-22 18:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,58 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: archive/messages.py:16
+msgid ""
+"NOAA's server is not answering just now, so nothing could be downloaded. "
+"Your own data and calculations are not affected. Try again later."
+msgstr ""
+
+#: archive/messages.py:22
+msgid ""
+"NOAA's list of stations could not be read. The list in use has not changed."
+msgstr ""
+
+#: archive/messages.py:26
+msgid ""
+"There is not enough free disk space to download station data. Try again "
+"later."
+msgstr ""
+
+#: archive/messages.py:32
+#, python-format
+msgid "NOAA's archive has no station %(station)s."
+msgstr ""
+
+#: archive/messages.py:34
+#, python-format
+msgid "Station %(station)s has no rain or temperature values."
+msgstr ""
+
+#: archive/messages.py:36
+#, python-format
+msgid "NOAA's file for station %(station)s can't be read."
+msgstr ""
+
+#: archive/service.py:102
+msgid "NOAA's list of stations"
+msgstr ""
+
+#: archive/service.py:130
+msgid "Choose at least one station."
+msgstr ""
+
+#: archive/service.py:134
+#, python-format
+msgid "Choose at most %(count)d station at a time."
+msgid_plural "Choose at most %(count)d stations at a time."
+msgstr[0] ""
+msgstr[1] ""
+
+#: archive/service.py:171
+#, python-format
+msgid "Station data from NOAA: %(stations)s"
+msgstr ""
 
 #: batch/check.py:65
 msgid "station file"
@@ -622,31 +674,35 @@ msgstr ""
 msgid "The end must be after the start."
 msgstr ""
 
-#: core/limits.py:142
+#: core/limits.py:147
 msgid ""
 "We could not confirm that you are a person: the check above the button did "
 "not finish. It needs JavaScript. Go back, wait for the check to show a tick, "
 "and try again."
 msgstr ""
 
-#: core/limits.py:154
+#: core/limits.py:159
 msgid ""
 "We could not check that you are a person just now. Try again in a minute."
 msgstr ""
 
-#: core/limits.py:163
+#: core/limits.py:168
 msgid ""
 "We could not confirm that you are a person, or the check expired. Go back, "
 "reload the page and try again."
 msgstr ""
 
-#: core/limits.py:174
+#: core/limits.py:179
 msgid ""
 "Climpact is busy just now and cannot take new calculations. Your data were "
 "not changed. Try again in a few minutes."
 msgstr ""
 
-#: core/limits.py:240
+#: core/limits.py:247
+msgid "Wait for the station data you asked for to arrive, then try again."
+msgstr ""
+
+#: core/limits.py:250
 #, python-format
 msgid ""
 "You already have %(count)d calculation waiting or running. Wait for it to "
@@ -657,7 +713,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/limits.py:257
+#: core/limits.py:267
 #, python-format
 msgid ""
 "You have started %(count)d calculation in the last 24 hours, the most this "
@@ -2718,7 +2774,7 @@ msgid "Late Start"
 msgstr ""
 
 #: core/views.py:162 gridded/runs.py:200 gridded/stages.py:228
-#: jobs/models.py:21 jobs/stages.py:23 stations/overview.py:238
+#: jobs/models.py:21 jobs/stages.py:24 stations/overview.py:238
 msgid "Failed"
 msgstr ""
 
@@ -8902,6 +8958,10 @@ msgstr ""
 msgid "Calculating the correlations"
 msgstr ""
 
+#: jobs/stages.py:23
+msgid "Downloading from NOAA"
+msgstr ""
+
 #: jobs/templates/jobs/_progress.html:19
 #, python-format
 msgid "Step %(step)s of %(total)s (%(percent)s%%)"
@@ -9020,7 +9080,7 @@ msgstr ""
 msgid "%(m)d min %(s)d s"
 msgstr ""
 
-#: settings.py:181
+#: settings.py:182
 msgid "English"
 msgstr ""
 
@@ -10383,7 +10443,7 @@ msgstr ""
 msgid "Results and downloads"
 msgstr ""
 
-#: stations/models.py:131
+#: stations/models.py:132
 #, python-format
 msgid "%(count)d station, %(date)s"
 msgid_plural "%(count)d stations, %(date)s"

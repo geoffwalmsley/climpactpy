@@ -10,6 +10,12 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 - **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
   latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
   methods text" and "How to cite it" give it instead of the repository's address.
+- **The web app can fetch station records from NOAA** (#398), for the station finder to come
+  (#399). The worker downloads them, beside the calculations, and keeps at most 1 GB. For the
+  hosted site, `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
+  `www.ncei.noaa.gov` and nothing else. No step is needed to upgrade.
+- `climpact stations` keeps its copy when a new download can't be read, and follows no
+  redirect to another server (#398).
 
 ## 0.3.0 - 2026-12-22
 

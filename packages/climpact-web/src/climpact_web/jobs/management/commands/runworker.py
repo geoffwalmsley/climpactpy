@@ -5,12 +5,13 @@ import threading
 
 from django.core.management.base import BaseCommand
 
-from climpact_web.jobs.worker import JobWorker
+from climpact_web.jobs.worker import JobWorker, run_lanes
 
 
 class Command(BaseCommand):
     help = (
         "Run queued background jobs (station runs, batches, gridded runs) one at a time, "
+        "with the downloads of station records beside them, "
         "until stopped with Ctrl+C or SIGTERM. In local mode 'climpact-web' starts one."
     )
 
@@ -36,6 +37,6 @@ class Command(BaseCommand):
             signal.signal(signal.SIGINT, stop)
             if hasattr(signal, "SIGBREAK"):  # Windows: CTRL_BREAK_EVENT from climpact-web
                 signal.signal(signal.SIGBREAK, stop)
-        count = worker.run()
+        count = worker.run() if once else run_lanes(worker)
         if once:
             self.stdout.write(f"Ran {count} job(s).")

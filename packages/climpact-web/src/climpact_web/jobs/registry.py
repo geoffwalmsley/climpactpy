@@ -8,9 +8,10 @@ progress with ``ctx.progress(stage, step, total)`` (the core's callback, see
 problem the user can fix; the message is shown to them as it is. Any other exception is
 reported as an unexpected failure, its traceback kept in the operator log only.
 
-Register a runner with ``@register("kind")``. The built-in ones are in
-:mod:`climpact_web.jobs.runners`; the screens that create jobs (#76-#90) add their own
-kinds the same way.
+Register a runner with ``@register("kind")``; ``downloads=True`` if it mostly waits for a
+server, so that it runs beside the calculations (:mod:`climpact_web.jobs.worker`). The
+built-in ones are in :mod:`climpact_web.jobs.runners`; the screens that create jobs
+(#76-#90) add their own kinds the same way.
 """
 
 from __future__ import annotations
@@ -64,11 +65,17 @@ class JobContext:
 Runner = Callable[[JobContext], dict]
 
 RUNNERS: dict[str, Runner] = {}
+DOWNLOADS: set[str] = set()  # the kinds of the worker's download lane
+# What the download lane does at its start and then every hour: functions without arguments.
+# A one-off worker (``--once``) has no lanes, so it does none of it.
+HOURLY: list[Callable[[], None]] = []
 
 
-def register(kind: str) -> Callable[[Runner], Runner]:
+def register(kind: str, downloads: bool = False) -> Callable[[Runner], Runner]:
     def decorator(func: Runner) -> Runner:
         RUNNERS[kind] = func
+        if downloads:
+            DOWNLOADS.add(kind)
         return func
 
     return decorator

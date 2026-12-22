@@ -216,11 +216,48 @@ def test_abuse_limit_settings_reach_the_app():
         assert re.search(rf"^{name}=", env, re.M), name
         assert f"{name}: ${{{name}:-" in compose, name
     assert re.search(r"^CLIMPACT_WEB_TURNSTILE_SECRET_KEY=$", env, re.M)
-    services = compose.split("\nservices:\n", 1)[1].split("\nnetworks:\n", 1)[0]
-    blocks = dict(re.findall(r"^  (\w+):\n(.*?)(?=^  \w+:\n|\Z)", services, re.M | re.S))
+    blocks = compose_services()
     assert "networks: [backend, egress]" in blocks["web"]
     for name in ("worker", "migrate", "purge", "db"):
         assert "egress" not in blocks[name], name
+
+
+def test_the_worker_reaches_only_noaa():
+    """#398: the worker's networks have no route out. It shares one with station-proxy, which
+    is on egress and connects to the hosts in its command: those the core downloads from."""
+    from climpact.sources.ghcn import HOSTS, LIST_URL, RECORD_URL
+
+    yaml = pytest.importorskip("yaml")  # PyYAML comes with xclim
+    compose = yaml.safe_load((DEPLOY / "compose.yaml").read_text())
+    services, networks = compose["services"], compose["networks"]
+    worker, proxy = services["worker"], services["station-proxy"]
+    assert all(networks[name] == {"internal": True} for name in worker["networks"])
+    assert {name for name, s in services.items() if "stations" in s["networks"]} == {
+        "worker",
+        "station-proxy",
+    }
+    assert {name for name, s in services.items() if "egress" in s["networks"]} == {
+        "web",
+        "station-proxy",
+        "cloudflared",
+    }
+    assert proxy["command"] == list(HOSTS)
+    for url in (LIST_URL, RECORD_URL):
+        assert url.split("/")[:3] == ["https:", "", HOSTS[0]]
+    script = (DEPLOY.parent / "docker" / "station-proxy.py").read_text()
+    port = re.search(r"^PORT = (\d+)$", script, re.M).group(1)
+    address = worker["environment"]["CLIMPACT_WEB_STATIONS_PROXY"]
+    assert address == f"http://station-proxy:{port}"
+    assert worker["environment"]["DATABASE_URL"]  # and the app's settings
+    # Neither waits for the other: without NOAA, calculations run as ever.
+    assert "station-proxy" not in worker["depends_on"] and "depends_on" not in proxy
+    # The proxy has nothing of the app's, and its health is not NOAA's.
+    assert "environment" not in proxy and "volumes" not in proxy
+    assert proxy["read_only"] and proxy["cap_drop"] == ["ALL"]
+    assert "noaa" not in " ".join(proxy["healthcheck"]["test"])
+    # The script comes with the image: an older update.sh fetches no new file.
+    dockerfile = (DEPLOY.parent / "Dockerfile").read_text()
+    assert f"docker/station-proxy.py {proxy['entrypoint'][-1]}\n" in dockerfile
 
 
 def test_csp_report_only_switch_reaches_the_app():
@@ -333,5 +370,6 @@ def test_env_example_and_compose_name_the_same_settings():
     compose = set(
         re.findall(r"^ +(CLIMPACT_WEB_\w+): ", (DEPLOY / "compose.yaml").read_text(), re.M)
     )
-    assert env == compose
+    # Fixed by the stack's own networks, not a setting (#398).
+    assert compose - env == {"CLIMPACT_WEB_STATIONS_PROXY"} and env <= compose
     assert "CLIMPACT_WEB_PUBLIC_URL" in env

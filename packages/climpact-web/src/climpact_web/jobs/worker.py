@@ -1,9 +1,12 @@
 """The worker: claims queued jobs from the database, runs them and records their progress.
 
-One worker runs one job at a time, in its own process (``climpact-web manage
+One worker runs one calculation at a time, in its own process (``climpact-web manage
 runworker``); in local mode ``climpact-web`` starts one as a child process. More workers
 (hosted mode) simply claim different jobs. See TECHNICAL.md, "Background jobs".
 
+- **Two lanes** (:func:`run_lanes`, #398): the jobs that mostly wait for a server (the
+  registry's ``DOWNLOADS``) run one at a time in a thread beside the calculations. A slow
+  server then delays no calculation, and a long one delays no download.
 - **Claiming** is atomic: on databases with ``SELECT ... FOR UPDATE SKIP LOCKED``
   (Postgres) the oldest unlocked queued row is locked and taken; elsewhere (SQLite) a
   conditional ``UPDATE ... WHERE status = 'queued'`` takes a candidate, and whoever
@@ -41,10 +44,13 @@ from collections.abc import Callable
 
 from django.conf import settings
 from django.db import close_old_connections, connection, connections, transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from climpact_web.jobs.models import Job, Status, Worker, ordinary_q, speculative_q
 from climpact_web.jobs.registry import (
+    DOWNLOADS,
+    HOURLY,
     JobCancelled,
     JobContext,
     JobError,
@@ -73,6 +79,10 @@ TIME_LIMIT_MESSAGE = (
     "({minutes:g} minutes). Try fewer stations or outputs, or install Climpact on your own "
     "computer, which has no time limit."
 )
+
+# How long a stopping worker waits for its download to notice: more than the 15 s that a
+# server may take to answer (climpact_web.archive.runners).
+LANE_STOP_SECONDS = 20
 
 
 def time_limit_seconds() -> float | None:
@@ -105,14 +115,16 @@ def append_log(job_id, text: str) -> None:
 # Claiming ------------------------------------------------------------------------------
 
 
-def claim(worker: str) -> Job | None:
+def claim(worker: str, downloads: bool | None = None) -> Job | None:
     """Take the oldest queued job for ``worker``, atomically; None if there is none. A
     speculative run (#178) is taken only when no other job waits, so it never delays a
-    calculation someone asked for."""
-    for queued in (
-        Job.objects.filter(ordinary_q(), status=Status.QUEUED, cancel_requested=False),
-        Job.objects.filter(speculative_q(), status=Status.QUEUED, cancel_requested=False),
-    ):
+    calculation someone asked for. ``downloads`` takes only a lane's jobs: true for the
+    downloads, false for the rest."""
+    waiting = Job.objects.filter(status=Status.QUEUED, cancel_requested=False)
+    if downloads is not None:
+        lane = Q(kind__in=DOWNLOADS)
+        waiting = waiting.filter(lane if downloads else ~lane)
+    for queued in (waiting.filter(ordinary_q()), waiting.filter(speculative_q())):
         job = _claim_from(queued.order_by("created_at"), worker)
         if job is not None:
             return job
@@ -411,16 +423,19 @@ class JobWorker:
         once: bool = False,
         cleanup: bool = True,
         on_job: Callable[[Job], None] | None = None,
+        downloads: bool | None = None,  # as in :func:`claim`
     ):
         self.name = name or worker_name()
         self.poll = settings.JOB_POLL_SECONDS if poll is None else poll
         self.once = once
         self.cleanup = cleanup
         self.on_job = on_job
+        self.downloads = downloads
         self.stop = threading.Event()
         self.heartbeat = Heartbeat(self.name, settings.JOB_HEARTBEAT_SECONDS)
         self._next_reap = 0.0
         self._next_purge = 0.0
+        self._next_hourly = 0.0
 
     def housekeeping(self) -> None:
         from climpact_web.jobs.retention import purge_expired
@@ -432,11 +447,16 @@ class JobWorker:
         if self.cleanup and now >= self._next_purge:
             purge_expired()
             self._next_purge = now + settings.JOB_CLEANUP_INTERVAL
+        if self.downloads and now >= self._next_hourly:
+            self._next_hourly = now + 3600
+            for func in HOURLY:
+                func()
 
     def run(self) -> int:
         """Run jobs until stopped (or, with ``once``, until the queue is empty); returns the
         number of jobs run."""
-        logger.info("Worker %s started", self.name)
+        lane = " (downloads)" if self.downloads else ""
+        logger.info("Worker %s started%s", self.name, lane)
         Worker.objects.update_or_create(
             name=self.name, defaults={"started_at": timezone.now(), "seen_at": timezone.now()}
         )
@@ -447,7 +467,7 @@ class JobWorker:
                 close_old_connections()
                 try:
                     self.housekeeping()
-                    job = claim(self.name)
+                    job = claim(self.name, self.downloads)
                 except Exception:  # e.g. the database is briefly locked: try again
                     logger.exception("Worker %s could not poll for jobs", self.name)
                     job = None
@@ -466,8 +486,33 @@ class JobWorker:
             self.heartbeat.finished.set()
             self.heartbeat.join(timeout=5)
             Worker.objects.filter(name=self.name).delete()
-            logger.info("Worker %s stopped", self.name)
+            logger.info("Worker %s stopped%s", self.name, lane)
         return count
+
+
+def run_lanes(worker: JobWorker) -> int:
+    """Run ``worker`` for the calculations with a second one, in a thread, for the downloads.
+    Both have the worker's name: they start, stop and crash together."""
+    worker.downloads = False
+    lane = JobWorker(worker.name, worker.poll, cleanup=False, downloads=True)
+    lane.stop = worker.stop
+
+    def run() -> None:
+        try:
+            lane.run()
+        except Exception:
+            logger.exception("The download lane failed; stopping worker %s", worker.name)
+        finally:
+            worker.stop.set()  # neither runs without the other
+            connections.close_all()
+
+    thread = threading.Thread(target=run, name="climpact-web-downloads", daemon=True)
+    thread.start()
+    try:
+        return worker.run()
+    finally:
+        worker.stop.set()
+        thread.join(LANE_STOP_SECONDS)
 
 
 def worker_running(now: dt.datetime | None = None) -> bool:

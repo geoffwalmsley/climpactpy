@@ -101,6 +101,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     "climpact_web.core",
     "climpact_web.jobs",
+    "climpact_web.archive",
     "climpact_web.stations",
     "climpact_web.batch",
     "climpact_web.gridded",
@@ -287,6 +288,18 @@ MIN_FREE_DISK_GB = float(env("MIN_FREE_DISK_GB", "2"))
 # outright (exiting, to be restarted) if it is still running a grace period later.
 JOB_TIME_LIMIT_MINUTES = float(env("JOB_TIME_LIMIT_MINUTES", "60"))
 JOB_TIME_LIMIT_GRACE_SECONDS = 60.0
+
+# Station records from NOAA's GHCN-Daily (#398; TECHNICAL.md, "Station records from NOAA").
+# The worker downloads them and keeps them in MEDIA_ROOT/ghcn, which stays within this size:
+# the 48 MB list while it is refreshed, and the records, the oldest deleted first.
+STATIONS_CACHE_MB = int(env("STATIONS_CACHE_MB", "1000"))
+if STATIONS_CACHE_MB < 250:  # room for the list and a few records at their largest
+    raise ImproperlyConfigured("CLIMPACT_WEB_STATIONS_CACHE_MB must be at least 250")
+# The HTTP proxy the worker downloads through, such as http://station-proxy:3128. The
+# deployment gives the worker no other way out (deploy/compose.yaml).
+STATIONS_PROXY = env("STATIONS_PROXY", "")
+STATIONS_LIST_DAYS = 7  # then the hosted site downloads the list again by itself
+STATIONS_PER_FETCH = 10  # stations in one job (#394)
 
 # Largest request body accepted, uploads included (UploadSizeLimitMiddleware answers 413).
 # Station files are a few MB; gridded files are read from disk in local mode (#85).

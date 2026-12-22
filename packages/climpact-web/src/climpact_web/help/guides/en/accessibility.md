@@ -81,7 +81,7 @@ say which page, what you were trying to do, and the browser and any assistive te
 you use. We will try to fix it, or give you the information in another way.
 
 - Open an issue on the project's
-  [issue tracker](https://github.com/geoffwalmsley/climpactpy/issues).
+  [issue tracker](https://github.com/geoffwalmsley/climpactpy/issues/new/choose).
 - If you use a hosted installation of Climpact, you can also contact the organisation
   that runs it.
 

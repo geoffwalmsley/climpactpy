@@ -1,0 +1,41 @@
+name: A result looks wrong
+description: An index, trend, quality check or plot is not what you expect.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public. Don't attach data you aren't allowed to share.**
+  - type: input
+    id: what
+    attributes:
+      label: Which result?
+      description: The index or check, and the years. For example "TX90p, 1998", "the trend of Rx5day".
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What did you get, and what did you expect?
+      description: Give both values, and say where the expected one comes from (Climpact for R, another tool, by hand).
+    validations:
+      required: true
+  - type: textarea
+    id: settings
+    attributes:
+      label: How was it made?
+      description: The base period and any setting you changed. The easiest way is to paste climpact_run.json from the results zip. Remove the names and coordinates if they are private.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Can it be repeated with the sample data?
+      description: If the Sydney sample shows it too, say how. Then nobody needs your data.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the foot of every page, or from `climpact --version`. If you used the website, say climpact.app.
+    validations:
+      required: true

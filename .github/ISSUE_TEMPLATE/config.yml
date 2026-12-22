@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Read the help first
+    url: https://climpact.app/help/faq/
+    about: Files that are refused, missing years, missing indices and other common questions.
+  - name: Report a security problem
+    url: https://github.com/geoffwalmsley/climpactpy/security/advisories/new
+    about: Privately, not in a public issue.

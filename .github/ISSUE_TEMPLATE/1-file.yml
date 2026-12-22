@@ -1,0 +1,45 @@
+name: My file does not work
+description: A station, metadata, sector or netCDF file is refused, or is read wrongly.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public. Don't attach data you aren't allowed to share.** Ten lines with made-up values, in the same layout as your file, usually show the problem.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of file is it?
+      options:
+        - Station file (daily rain and temperature)
+        - Metadata file (a list of stations)
+        - Sector data (yearly values)
+        - netCDF grid
+        - Something else, or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: message
+    attributes:
+      label: What happened?
+      description: Copy the message you saw, with its line number. If the file was read but the values are wrong, say what is wrong.
+    validations:
+      required: true
+  - type: textarea
+    id: lines
+    attributes:
+      label: Some lines of the file
+      description: The first lines and the line the message names. Change the values if you can't share them, but keep the layout.
+      render: text
+  - type: input
+    id: source
+    attributes:
+      label: Where does the file come from?
+      description: For example a weather service's export, a spreadsheet, RClimDex.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: At the foot of every page, or from `climpact --version`. If you used the website, say climpact.app.
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+name: Idea
+description: Something you need that isn't there, such as an index, a file format or an output.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What are you trying to do?
+      description: The work behind the idea, such as a report you write or a question you are asked.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now?
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: For an index, give its definition and a reference.
+    validations:
+      required: true

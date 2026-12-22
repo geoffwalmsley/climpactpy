@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 00:50+0000\n"
+"POT-Creation-Date: 2026-12-22 01:05+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -138,7 +138,7 @@ msgstr[1] ""
 msgid "Separate the values with spaces or tabs, not commas."
 msgstr ""
 
-#: batch/check.py:299 stations/station_file.py:251
+#: batch/check.py:299 stations/station_file.py:278
 #, python-format
 msgid "Line %(line)d: “%(value)s” in the %(column)s column is not a number."
 msgstr ""
@@ -11230,7 +11230,37 @@ msgstr ""
 msgid "The file has no data rows, only a header."
 msgstr ""
 
-#: stations/station_file.py:211
+#: stations/station_file.py:202
+#, python-format
+msgid ""
+"Line %(line)d has semicolons between its values. Separate them with spaces, "
+"tabs or commas, and write decimals with a point (.)."
+msgstr ""
+
+#: stations/station_file.py:205
+#, python-format
+msgid "line %(line)d: semicolons between the values"
+msgstr ""
+
+#: stations/station_file.py:208
+#, python-format
+msgid ""
+"Line %(line)d has the date in one column. Write year, month and day in three "
+"columns."
+msgstr ""
+
+#: stations/station_file.py:210
+#, python-format
+msgid "line %(line)d: the date is in one column"
+msgstr ""
+
+#: stations/station_file.py:213
+msgid ""
+"Or make a station file from this one with “climpact convert” on your "
+"computer."
+msgstr ""
+
+#: stations/station_file.py:238
 #, python-format
 msgid ""
 "Line %(line)d has %(count)d value; each line needs 6: year, month, day, "
@@ -11241,11 +11271,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:219
+#: stations/station_file.py:246
 msgid "Commas separate values, so write decimals with a point (.)."
 msgstr ""
 
-#: stations/station_file.py:226
+#: stations/station_file.py:253
 #, python-format
 msgid "line %(line)d has %(count)d value, expected 6 (year month day PR TX TN)"
 msgid_plural ""
@@ -11253,42 +11283,37 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:246
+#: stations/station_file.py:273
 #, python-format
 msgid ""
 "Line %(line)d: “%(value)s” in the %(column)s column is not a number. Write "
 "missing values as -99.9 (or NA, in capitals)."
 msgstr ""
 
-#: stations/station_file.py:259
+#: stations/station_file.py:286
 #, python-format
 msgid "line %(line)d: “%(value)s” is not a number"
 msgstr ""
 
-#: stations/station_file.py:291
+#: stations/station_file.py:318
 msgid ""
 "None of the rows has a valid date. Check that the first three columns are "
 "year, month and day."
 msgstr ""
 
-#: stations/station_file.py:298
+#: stations/station_file.py:325
 #, python-format
 msgid ""
 "The rows are not in date order: the last row (%(last)s) is dated before the "
 "first (%(first)s). Sort the file by date."
 msgstr ""
 
-#: stations/station_file.py:303
-#, python-format
-msgid "Data row %(row)s has %(count)s values; each row needs 6."
-msgstr ""
-
-#: stations/station_file.py:307
+#: stations/station_file.py:328
 #, python-format
 msgid "The file could not be read: %(error)s"
 msgstr ""
 
-#: stations/station_file.py:334
+#: stations/station_file.py:355
 #, python-format
 msgid ""
 "%(count)d row has a date that does not exist (line %(line)d: %(date)s). It "
@@ -11299,7 +11324,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:350
+#: stations/station_file.py:371
 #, python-format
 msgid ""
 "%(count)d row is dated outside the range from the first row (%(first)s) to "
@@ -11312,11 +11337,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:361
+#: stations/station_file.py:382
 msgid "The rows are not in date order. They are sorted by date."
 msgstr ""
 
-#: stations/station_file.py:371
+#: stations/station_file.py:392
 #, python-format
 msgid ""
 "%(count)d date appears more than once (%(date)s, lines %(lines)s). The "
@@ -11328,14 +11353,25 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:385
+#: stations/station_file.py:410
+#, python-format
+msgid ""
+"%(variable)s is %(value)s on %(count)d day, and is used as data. If that "
+"means missing, write -99.9 instead."
+msgid_plural ""
+"%(variable)s is %(value)s on %(count)d days, and is used as data. If that "
+"means missing, write -99.9 instead."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/station_file.py:423
 #, python-format
 msgid ""
 "The file has no %(variables)s values. The indices that need them are left "
 "out."
 msgstr ""
 
-#: stations/station_file.py:389
+#: stations/station_file.py:427
 msgid "The file has no values: every one is missing."
 msgstr ""
 

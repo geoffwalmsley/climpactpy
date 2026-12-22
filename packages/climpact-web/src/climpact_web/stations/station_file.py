@@ -1,11 +1,11 @@
 """Checking an uploaded station file before it is accepted (step 1, #76).
 
 The core reader (:func:`climpact.io.station.read_station_file`) stays the authority on
-what a station file means, but its errors are written for the command line ("data row 7
-has 3 fields, expected 6", or numpy's "could not convert string to float"). This module
-walks the file first with the same rules (commas are separators, blank lines are
-skipped, a first row whose first field is not an integer is a header) and reports every
-problem in plain language with the **line number in the file** and the line itself.
+what a station file means, but its errors are written for the command line ("line 7: 3
+values, expected 6") and stop at the first. This module walks the file first with the same
+rules (commas are separators, blank lines are skipped, a first row whose first field is
+not an integer is a header) and reports every problem in plain language with the **line
+number in the file** and the line itself.
 Only a file with no problems is handed to the core, whose remaining errors (no valid
 dates, rows not in date order) are translated too.
 
@@ -186,9 +186,33 @@ def inspect_station_bytes(raw: bytes) -> Inspection:
     if df is None:
         return result
     _warn_about_rows(rows, result)
+    _warn_about_missing_codes(df, result)
     result.summary = summarise(df)
     _warn_about_variables(result)
     return result
+
+
+def _layout_problem(line: str, number: int) -> Problem | None:
+    """A line laid out as another kind of file: one problem stands for them all."""
+    from climpact.io.station import layout_problem
+
+    found = layout_problem(line)
+    if found == "semicolons":
+        message = _(
+            "Line %(line)d has semicolons between its values. Separate them with spaces, "
+            "tabs or commas, and write decimals with a point (.)."
+        )
+        short = _("line %(line)d: semicolons between the values")
+    elif found == "date":
+        message = _(
+            "Line %(line)d has the date in one column. Write year, month and day in three columns."
+        )
+        short = _("line %(line)d: the date is in one column")
+    else:
+        return None
+    convert = _("Or make a station file from this one with “climpact convert” on your computer.")
+    where = {"line": number}
+    return Problem(f"{message % where} {convert}", number, shorten(line), short % where)
 
 
 def _check_lines(text: str, result: Inspection) -> list[tuple[int, list[float]]]:
@@ -205,6 +229,9 @@ def _check_lines(text: str, result: Inspection) -> list[tuple[int, list[float]]]
             if not _INTEGER.match(fields[0]):
                 continue  # a header row, skipped as R does
         if len(fields) != len(COLUMNS):
+            if layout := _layout_problem(line, number):
+                result.add(layout)
+                return rows
             result.add(
                 Problem(
                     ngettext(
@@ -298,12 +325,6 @@ def core_error_message(message: str) -> str:
             "The rows are not in date order: the last row (%(last)s) is dated before the "
             "first (%(first)s). Sort the file by date."
         ) % {"last": match.group(1), "first": match.group(2)}
-    match = re.search(r"data row (\d+) has (\d+) fields", message)
-    if match:  # caught line by line before the core runs; kept for completeness
-        return _("Data row %(row)s has %(count)s values; each row needs 6.") % {
-            "row": match.group(1),
-            "count": match.group(2),
-        }
     return _("The file could not be read: %(error)s") % {"error": message}
 
 
@@ -376,6 +397,23 @@ def _warn_about_rows(rows: list[tuple[int, list[float]]], result: Inspection) ->
                 len(repeats),
             )
             % {"count": len(repeats), "date": date, "lines": ", ".join(map(str, lines[:5]))}
+        )
+
+
+def _warn_about_missing_codes(df, result: Inspection) -> None:
+    """A warning for each value that other programs write for missing data, such as -999."""
+    from climpact.io.station import missing_codes
+
+    for variable, value, count in missing_codes(df):
+        result.warnings.append(
+            ngettext(
+                "%(variable)s is %(value)s on %(count)d day, and is used as data. If that means "
+                "missing, write -99.9 instead.",
+                "%(variable)s is %(value)s on %(count)d days, and is used as data. If that means "
+                "missing, write -99.9 instead.",
+                count,
+            )
+            % {"variable": variable_label(variable), "value": f"{value:g}", "count": count}
         )
 
 

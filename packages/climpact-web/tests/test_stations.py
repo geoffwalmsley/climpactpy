@@ -251,6 +251,16 @@ BAD_FILES = {
         "Line 2 has 7 values",  # a decimal comma is a separator, as in R
         "2000 1 2 0,4 21 11",
     ),
+    "semicolons": (
+        "2000;1;1;0;20;10\n2000;1;2;0,4;21;11\n",
+        "Line 2 has semicolons between its values. Separate them with spaces, tabs or commas",
+        "2000;1;2;0,4;21;11",
+    ),
+    "date_in_one_column": (
+        "date,p,tx,tn\n2000-01-01,0,20,10\n2000-01-02,0,20,10\n",
+        "Line 2 has the date in one column. Write year, month and day in three columns.",
+        "2000-01-01,0,20,10",
+    ),
     "text_value": (
         "2000 1 1 0 20 10\n2000 1 3 abc 21 11\n",
         "Line 2: “abc” in the precipitation column is not a number.",
@@ -320,6 +330,25 @@ def test_every_core_reader_error_has_its_own_message(case, tmp_path):
     assert not inspection.problems[0].message.startswith("The file could not be read")
     if case in ("no_valid_dates", "last_before_first"):  # reported from the core's error
         assert core_error_message(str(raised.value)) == inspection.problems[0].message
+
+
+def test_another_layout_is_one_problem_not_one_per_line():
+    """#444."""
+    for text in ("2000;1;1;0;20;10\n" * 30, "2000-1-1 0 20 10\n" * 30):
+        assert inspect_station_bytes(text.encode()).problem_count == 1
+
+
+def test_a_code_for_missing_values_is_a_warning():
+    """#444: -999 is data, as in R; the file is accepted and the warning says what to do."""
+    text = "2000 1 1 0 -999 10\n2000 1 2 0 -999 -9999\n2000 1 3 -99.9 20 10\n"
+    inspection = inspect_station_bytes(text.encode())
+    assert inspection.ok
+    assert inspection.warnings == [
+        "Maximum temperature is -999 on 2 days, and is used as data. If that means missing, "
+        "write -99.9 instead.",
+        "Minimum temperature is -9999 on 1 day, and is used as data. If that means missing, "
+        "write -99.9 instead.",
+    ]
 
 
 def test_only_the_first_problems_are_listed():

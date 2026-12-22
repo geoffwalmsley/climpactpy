@@ -146,6 +146,14 @@ def test_missing_values_and_days():
     assert quick(short).annual["prcptot"].isna().tolist() == [False, False, True, False]
 
 
+def test_a_code_for_missing_values_is_warned_about():
+    """#444: -999 is data, as in R."""
+    data = daily()
+    data.iloc[5, 0] = -999
+    with pytest.warns(UserWarning, match="is -999 on 1 day, and is used as data"):
+        quick(data)
+
+
 def test_times_of_day_and_time_zones():
     data = daily()
     noon = data.set_axis(data.index + pd.Timedelta(hours=12))

@@ -64,6 +64,8 @@ dropped with a warning.
 | --- | --- |
 | A line without six values | A value is missing from that line. Write -99.9 in its place. |
 | A value that is not a number | It has letters, or a comma as the decimal mark. Fix that line. |
+| The date in one column, or semicolons | Write year, month and day in three columns, separated by spaces, tabs or commas. Or use [`climpact convert`](guide:command-line#convert). |
+| "is -999 on 312 days, and is used as data" | Other programs write -999 or -9999 for a missing value. If yours does, replace it with -99.9. Until then the indices are wrong. |
 | The file is not text | Save the spreadsheet as text (tab-delimited) or CSV first. Or turn it into a station file with [`climpact convert`](guide:command-line#convert). |
 | "Write missing values as -99.9" | The file uses a code for missing values other than -99.9 or `NA`, such as `na` or `N/A`. |
 

@@ -16,6 +16,7 @@ Every other module is internal, and may change in any release.
 from __future__ import annotations
 
 import datetime as dt
+import warnings
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
@@ -26,6 +27,7 @@ import pandas as pd
 import xarray as xr
 
 from climpact.config import IndexParams, QCParams, StationMetadata
+from climpact.io.station import missing_code_warnings
 from climpact.modules import IndexModule, ModuleSelection, option_values, resolve, run_pipeline
 from climpact.station import StationRun, load_station
 
@@ -177,7 +179,8 @@ def calculate(
     the index, as a ``date`` column or as ``year``, ``month`` and ``day`` columns, and any of
     precipitation in mm (``prcp``, ``pr``), maximum temperature in °C (``tmax``, ``tx``,
     ``tasmax``) and minimum temperature (``tmin``, ``tn``, ``tasmin``). Missing values are NaN
-    or -99.9. A variable without a column is one the station does not measure.
+    or -99.9; a number other programs write for them, such as -999, is used as it is, with a
+    warning. A variable without a column is one the station does not measure.
 
     ``latitude`` decides which months are summer and winter, and SPEI's evaporation; south
     is negative. ``name`` is by default the file's name, or ``"station"``. ``params`` changes
@@ -192,6 +195,8 @@ def calculate(
         raise ValueError(f"the base period starts ({start}) after it ends ({end})")
     metadata = StationMetadata(name, latitude, longitude, start, end)
     run = load_station(data, metadata, params, qc)
+    for warning in missing_code_warnings(run.qc_rows):
+        warnings.warn(f"{name}: {warning}", stacklevel=2)
     chosen = resolve(modules)
     if indices:
         own = {("indices", m.name): option_values("indices", m, None) for m in indices}

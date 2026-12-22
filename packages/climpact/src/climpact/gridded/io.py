@@ -61,6 +61,11 @@ from climpact.progress import Progress, Steps
 
 VARIABLES = ("tasmax", "tasmin", "pr")
 DEFAULT_NAMES = {"tasmax": "tasmax", "tasmin": "tasmin", "pr": "pr"}
+_ROLES = {
+    "tasmax": "maximum temperature",
+    "tasmin": "minimum temperature",
+    "pr": "precipitation",
+}
 # Values (cells x days x 3 variables) read at once; climdex.pcic.ncdf's max.vals.millions
 # is 10 million.
 DEFAULT_MAX_VALUES = 5_000_000
@@ -717,14 +722,23 @@ def open_grid(
 
     # The header and coordinates of every file, read once.
     found: dict[str, list[_Found]] = {v: [] for v in VARIABLES}
+    others: list[str] = []  # the files' other variables on a grid, for the message below
     for path in paths:
         with xr.open_dataset(path, mask_and_scale=False, decode_times=True) as ds:
             for v in VARIABLES:
                 if names[v] in ds.data_vars:
                     found[v].append(_found(ds, path, names[v]))
+            others += [
+                str(n)
+                for n, x in ds.data_vars.items()
+                if n not in names.values() and x.ndim >= 3 and n not in others
+            ]
     for v in VARIABLES:
         if not found[v]:
-            raise ValueError(f"variable {names[v]!r} not found in {[str(p) for p in paths]}")
+            raise ValueError(
+                f"variable {names[v]!r} ({_ROLES[v]}) not found in {', '.join(map(str, paths))}"
+                + (f"; the other variables there are {', '.join(others)}" if others else "")
+            )
     for v in VARIABLES:
         found[v].sort(key=lambda f: _ordinals(f.days)[0] if len(f.days) else -1)
     first = found["tasmax"][0]

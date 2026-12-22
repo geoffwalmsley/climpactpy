@@ -49,7 +49,9 @@ def test_batch_equals_single_runs(tmp_path, station_run, station_outputs):
 
     *stations, malformed = results
     assert not malformed.ok
-    assert "data row 1 has 5 fields" in (out / "malformed.errors.txt").read_text()
+    assert (
+        "malformed.txt, line 1: 5 values, expected 6" in (out / "malformed.errors.txt").read_text()
+    )
     assert not (out / "malformed").exists()
 
     for name, result in zip(BATCH_RUNS, stations, strict=True):

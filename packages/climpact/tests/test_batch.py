@@ -147,12 +147,21 @@ def test_failures_do_not_stop_the_batch(tmp_path):
     assert not (out / "good" / "indices" / "good_TNgt0_ANN.csv").exists()  # no custom index
     assert not (out / "good.errors.txt").exists()
 
-    assert "has 5 fields, expected 6" in broken.error
+    assert "broken.txt, line 1: 5 values, expected 6" in broken.error
     assert broken.error_file == out / "broken.errors.txt"
-    assert "has 5 fields" in broken.error_file.read_text()
+    assert "line 1: 5 values" in broken.error_file.read_text()
     assert not (out / "broken").exists()
     assert "station file not found" in absent.error_file.read_text()
     assert "WSDId" in badparams.error_file.read_text()
+
+
+def test_a_station_with_codes_for_missing_values_is_calculated_with_a_warning(tmp_path):
+    """#444."""
+    path = write_station(tmp_path / "s.txt")
+    first, rest = path.read_text().split("\n", 1)
+    path.write_text(first.rsplit(" ", 1)[0] + " -9999\n" + rest)
+    [result] = run_batch([_station("s.txt")], tmp_path, tmp_path / "out", workers=1)
+    assert result.ok and result.warnings[0].startswith("tmin is -9999 on 1 day, and is used")
 
 
 def test_custom_index_for_every_station(tmp_path):

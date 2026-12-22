@@ -39,6 +39,11 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   GHCN-Daily, NOAA's archive, by name, country, distance, variables and years, show how
   complete they are, and write them as station files with their source and citation.
   New dependency: platformdirs.
+- Errors that say what to fix (#444). `climpact run` stops with one line, such as "line 5: 5
+  values, expected 6", where it printed a Python traceback, and names a one-column date or
+  semicolons. -999, -9999 and similar values are still used as data, as in Climpact R, but now
+  with a warning. `climpact gridded-thresholds` makes the output folder, and a wrong variable
+  name lists the variables the files have.
 - The PDF report of a station that measures only rain, or only temperature, no longer counts
   the other variables as missing days or lists checks that could not run, and says what the
   file does not have (#400).
@@ -63,6 +68,8 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   step is, RClimDex's index names, and every result that differs. RClimDex 2.0 was run on 14
   stations for it: 24 of its 29 indices are the same, and its TX10p, TX90p, TN10p and TN90p are
   days, not percent.
+- Add stations warns about -999, -9999 and similar values, and says so when a file has
+  semicolons between its values or the date in one column (#444).
 - Error messages (#382): ten help pages on the common errors of Climpact for R, such as "line 1
   did not have 13 elements" and "Error in nc_create!": what each means, how to fix the file or
   the script, and what this app does with the same file.

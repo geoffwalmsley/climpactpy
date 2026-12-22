@@ -3399,6 +3399,8 @@ packages/climpact-web/src/climpact_web/
                      down, Enter moving down a row
       js/import-files.js  the columns page (#396): the focus and scroll position kept when
                      a corrected file sent as soon as it is chosen, All stations
+      js/find-station.js  Find a station (#399): a click on the map searches there or opens a
+                     dot's station; the foot and the dots follow what is ticked
       js/context-bar.js  keeps the page's scroll padding to the height of the sticky
                      context bar (#227; the workspace header's js/workspace.js, #197; on
                      phones the part that stays, #203), and closes the phone's ⋯ page
@@ -3449,12 +3451,15 @@ packages/climpact-web/src/climpact_web/
     context_processors.py  `job_retention_days` for every template
     management/commands/  runworker, purgejobs
     templates/jobs/  job_list.html, job_detail.html, _progress.html, _status.html
-  archive/           station records from NOAA (label `archive`, no models or pages yet; see
+  archive/           station records from NOAA (label `archive`, no models; its pages are the
+                     stations app's; see
                      [Station records from NOAA](#station-records-from-noaa), #398)
     service.py       what pages call: the list, starting a download, what a fetch brought
     runners.py       the jobs station-list and station-fetch
     cache.py         the folder of kept files and its size limit
     messages.py      why a download failed, in plain words
+    places.py        the places a search finds (#399): `find`, `countries`, from
+                     data/places.txt.xz, which scripts/build-places.py makes from GeoNames
   stations/          the single-station workspace (label `stations`, see
                      [A station's pages](#a-stations-pages))
     models.py        Workspace (stations and their shared settings, #231, #254), Station
@@ -3524,6 +3529,14 @@ packages/climpact-web/src/climpact_web/
                      read" table: the core's reasons, questions and problems as sentences
     views_import.py  /w/<id>/add/<files>/columns (#396): the columns page, each change to a
                      setting, and the zip of the files made
+    find_page.py     Find a station (#399): the state its address holds (Query), what the text
+                     means (resolve), the search and its rows (look, page), a record's years
+                     against the base period (record), the ticked stations and the foot
+    find_map.py      its two maps, as SVG without tiles: the coast, the dots, the rings
+    views_find.py    /add/find, /w/<id>/add/find and /w/<id>/add/<files>/find: the page, and
+                     its `/get`, which opens a record, downloads the list or gets the records
+    archive_files.py  the records on their way into a workspace (#399): the review table's
+                     progress, reading them in, and what is said of a station's source
     views.py, urls.py  /w/<id>/<station>/ (#256): a station's setup page (new_station: a new
                      file and the details, the New station page of #201), field
                      validation, the old /station/, /station/new, /station/sample (upload,
@@ -3586,7 +3599,8 @@ packages/climpact-web/src/climpact_web/
     sample_data/     sydney_observatory_hill_1936-2015.txt.gz, R's sample (173 KB);
                      wheat_yield_nsw_1922-1999.csv, R's sample sector file (795 bytes)
     templates/stations/  add.html (Add stations and starting a workspace, #233), import.html
-                     and its _import_*.html parts (the columns page, #396), new.html
+                     and its _import_*.html parts (the columns page, #396), find.html
+                     and its _find_*.html parts and _add_fetching.html (Find a station, #399), new.html
                      (a station's setup page, New station until #233) and _file_card.html (its file card
                      and days-with-data strip), qc.html (and its _qc_*.html parts),
                      _unit.html (a field group validated by htmx), _summary.html,
@@ -3746,7 +3760,9 @@ packages/climpact-web/tests/
                      (test_catalogue.py, #205), static files, the command, jobs
                      (test_jobs.py), the worker as a real process (test_worker_process.py),
                      several workers on Postgres (test_queue_postgres.py, #119),
-                     station records from NOAA (test_archive.py) and the proxy they come
+                     station records from NOAA (test_archive.py; Find a station,
+                     test_find_station.py, #399; both with the server of noaa_server.py)
+                     and the proxy they come
                      through (test_station_proxy.py, #398),
                      a station's setup page (test_stations.py, #201), Add stations
                      (test_add_stations.py, #233), files in other formats
@@ -4332,7 +4348,9 @@ own paths, which take the files dropped or add the stations and queue their jobs
 not `/w/*/add/*/check`, the table's check as it is typed (`add` is a reserved station slug,
 so neither pattern matches a station's pages). The columns page (#396) has no slash at the
 end of its addresses, `/w/*/add/*/columns/<key>`, so that a change to a setting is not
-counted; a corrected file is sent to the review form's address, which is. A normal Add stations flow makes at most
+counted; a corrected file is sent to the review form's address, which is. Find a station
+(#399) sends everything that fetches to addresses of their own, `/add/find/get` and
+`/w/*/find/get`; its searches (`/add/find`) are not counted. A normal Add stations flow makes at most
 about 5 counted requests in any 10 s (the page, the drop and its redirect, a second drop and
 its redirect), and 6 to 8 counted requests in all. Since #360 it also counts Open a
 workspace file (`/w/open/`), a workspace's settings (`/w/*/settings/<key>` for its three
@@ -5623,10 +5641,10 @@ imports or network requests.
 
 ### Station records from NOAA
 
-`climpact_web.archive` (#398) gets the station list and single records of GHCN-Daily for the
-pages of #399, with the core's `climpact.sources`
+`climpact_web.archive` (#398) gets the station list and single records of GHCN-Daily for
+[Find a station](#find-a-station), with the core's `climpact.sources`
 ([Public station records](#public-station-records)). It has no pages, models or addresses of
-its own yet.
+its own.
 
 **The worker downloads, as jobs.** A web request never waits for NOAA: it reads what is kept,
 or queues a job. The alternative, fetching in `web`, would hold one of its four threads for
@@ -5639,6 +5657,8 @@ as long as NOAA takes (a record is up to 18 MB), and `web` can reach the whole i
 | `stations()` | a `Stations`: `table` (search it with `climpact.sources.ghcn.search`; `None` before the first download), `downloaded`, `outdated` (a week old, or none), `job` (downloading it now), `problem` (why the last try failed). It never asks NOAA |
 | `start_list_download(request)` | the job that downloads the list (48 MB), for a local install when the user asks; the one already running, or `None` when the list is up to date |
 | `start_fetch(request, ids, change="")` | the job that fetches 1 to `STATIONS_PER_FETCH` (10) stations by id: to open a station or to add the chosen ones. The same stations again within a day give the same job, so opening one twice counts once. `StationChoiceError` (its message is for the user) for none, too many, or an id that isn't one or isn't in the kept list |
+| `recent_fetch(request, ids)` | the session's last fetch of exactly these stations in the last day, or `None`; it starts nothing |
+| `server_down()` | whether the last download, anyone's, in the last 10 minutes failed because NOAA's server didn't answer |
 | `fetched(job)` | when that job has succeeded, a `Fetched` per station (id, name, place, first and last day, `missing` days per variable and year, `downloaded`, `older_copy`, the paths `file` and `source`) and a `Failure` (id, reason, message) per station that didn't come |
 
 `ghcn.citation(station.downloaded)` and `ghcn.TERMS` go with the data. The jobs belong to the
@@ -5678,6 +5698,50 @@ and a Sydney run 490 MiB of its 1 GB; the proxy 19 MiB. From the worker, NOAA by
 address, and `example.org`, `github.com` and `web` through the proxy, were all refused. With
 the proxy stopped, a Sydney run took its usual 3 s, `/healthz` was well and today's kept
 record was still served.
+
+### Find a station
+
+Find a station (#399, the FindStation board) searches the kept list and brings the records
+chosen into the review table. `/add/find` starts a workspace, `/w/<id>/add/find` adds to one,
+and `/w/<id>/add/<files>/find` adds to the files already waiting there.
+
+**The address is the state** (`find_page.Query`): the text, the distance, the country, the
+filters, the page, the map's zoom, the opened station and the ticked ones. Every button of the
+page's one form is a POST that redirects to the address of what it changes to. So the page
+works without JavaScript, and the back button, a reload and a link to a search all work.
+Anything the address can't be is read as the default. Only `…/find/get` fetches:
+`open=<id>` for one record, `intent=get` for the ticked ones (at most `STATIONS_PER_FETCH`) and
+`intent=list` for a local install's list. It has `disk_required` and the rate limit.
+
+**What the text means** (`resolve`), in this order: coordinates, a station id, a country (also
+one without a station), a place, then part of a station's name. The places are 64,833
+towns of more than 5,000 people and seats of regions from GeoNames (CC BY 4.0, credited on the
+page), in `archive/data/places.txt.xz` (1.5 MB in the wheel, read in under 0.1 s at
+the first search). `scripts/build-places.py` makes the file again from GeoNames' downloads. No search
+leaves the computer. A place of the same name as another gives the largest, with links to
+the others.
+
+**What is shown.** By default only stations with PRCP, TX and TN for at least 30 years, in the
+sense of the list: from the first year to the last. The page says how many near there have
+shorter records or rain only, with links to them. A record's gaps are known once it is
+fetched: `find_page.record` counts a year as nearly complete with at most 15 days missing, and
+a record covers the base period when 5/6 of its years are (25 of 30), for each variable. The
+map is an SVG drawn on the server from the coast the gridded map uses; at most 1,500 marks are
+drawn, thinned evenly, and the list has every station.
+
+**Into the workspace** (`archive_files.py`). "Get N records" starts one job and records it in the
+files waiting (`report["fetch"]`). The review table polls it, and `take` reads the finished
+records in once, under a lock, however many requests see it finish. Stations cannot be added
+before that. The name is the list's, in the characters a station's name can have, and the
+coordinates are the record's. A station that did not come is named, with the reason.
+
+**Where a station is from** goes with it: `Station.origin["archive"]` has the SHA-256 of the
+station file and the core's source (`source_of`: dataset, id, place, address, day and checksum
+of the download, citation, terms). It is said of the station only while that is its file, so a
+replaced file ends it. It is copied by Copy to workspace, written to the workspace file
+(`source` in the manifest's station; at most 20,000 characters are read back, as untrusted
+text), and shown on Quality, in `climpact_run.json` (`source` of the station) and in
+the methods text, which gives the citation once for all of a workspace's stations.
 
 ### A station's pages
 
@@ -7517,7 +7581,8 @@ and belong to one browser; the file keeps one, or moves it to another computer.
     null or the file's entry, name and SHA-256), and each station: its name, its entry (`stations/<slug>.txt`), its original
     file name, the SHA-256 of the file (`Station.file_hash`), latitude, longitude, years,
     its own index values (`workspace.own_params`), whether it is the sample and whether its
-    results were in use (`workspace.committed`).
+    results were in use (`workspace.committed`). A station from NOAA's archive also has
+    `source` ([Find a station](#find-a-station), #399).
   - `stations/<slug>.txt`: each station's file as the workspace keeps it.
   - `station_history.csv`: break detection's station history file, when the workspace
     has one (#367).
@@ -7634,7 +7699,9 @@ A workspace of one station has none: the address leads to its station's Files.
   detection, `breaks.provenance`: off, or its options and the history file's name),
   `trend` and per
   station its name, file name, SHA-256 (`Station.file_hash`, the file as kept), latitude,
-  longitude, years and its folder, or why it has no results. A station whose results are
+  longitude, years and its folder, or why it has no results; for a station from NOAA's
+  archive also `source`: its id there, the address, day and checksum of the download, the
+  citation and the terms (#399). A station whose results are
   out of date says so and what changed since (`results`: "out of date: made before a
   change to the file and the coordinates"; the file, the station's name, the coordinates,
   the base period, the quality thresholds or the index settings, from

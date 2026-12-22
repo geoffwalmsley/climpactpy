@@ -108,7 +108,8 @@ spreadsheet program first, so that it holds their results.
 
 Finds stations in GHCN-Daily, NOAA's public archive of daily rain and temperature. Use it when
 you have no record of your own, or to compare one with a station nearby. Climpact for R has no
-such command.
+such command. This site does the same without the command line: see
+[Stations from NOAA](guide:station-file#stations-from-noaa).
 
 **The archive is uneven.** The United States, Mexico and Canada have thousands of records of
 30 years or more. More than half of the countries have fewer than ten. A national weather

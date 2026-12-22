@@ -94,7 +94,8 @@ climpact-web                      # options: --no-browser, --port, --host, --dat
 ```
 
 Press **See an example** to open Climpact's Sydney Observatory Hill record, already checked
-and calculated, or **Get started** to add your own stations. **Help** has a guide to each
+and calculated, or **Get started** to add your own stations. With no file of your own, **Find a
+station** searches NOAA's public archive (GHCN-Daily) by place and gets the records you choose. **Help** has a guide to each
 page, a page per index, the file formats and the command line.
 
 ## Command line

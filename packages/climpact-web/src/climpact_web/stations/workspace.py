@@ -756,7 +756,8 @@ def provenance(analysis: Station, current: str = "") -> list[dict]:
     whether the quality thresholds and index settings are the defaults, and the climpact
     version. Quality's line describes the data the checks read instead (#235, the Quality
     board): the coordinates, the years, the days and variables in the file
-    ("21,915 days · PR TX TN") and the file's name. Each part is ``{"text", "phone"}``;
+    ("21,915 days · PR TX TN") and the file's name. A file from NOAA's archive is named by its
+    station there and the day it was fetched (#399). Each part is ``{"text", "phone"}``;
     on a phone only the years show. Each line describes the file its section's shown
     job read (#269), which, while that job is out of date, may not be the current one."""
     if current == "quality":
@@ -773,6 +774,8 @@ def provenance(analysis: Station, current: str = "") -> list[dict]:
         )
     if first and last:
         parts.append({"text": years_text(first, last), "phone": True})
+    if source := archive_text(analysis, inputs):
+        parts.append({"text": source, "phone": False})
     if complete:
         base = _("base %(start)s–%(end)s") % {
             "start": meta["base_start"],
@@ -806,7 +809,9 @@ def provenance_inputs(analysis: Station, current: str = "") -> dict:
         shown = shown_run(analysis)
         if shown is not None and run_changes(analysis, shown):
             _use_recorded(
-                inputs, recorded_inputs(analysis, shown), ("data", "metadata", "qc", "settings")
+                inputs,
+                recorded_inputs(analysis, shown),
+                ("file", "data", "metadata", "qc", "settings"),
             )
     return inputs
 
@@ -818,22 +823,32 @@ def _use_recorded(inputs: dict, recorded: dict, keys) -> None:
             inputs[key] = recorded[key]
 
 
-def quality_data(analysis: Station) -> dict:
-    """The file Quality's checks read (:func:`file_record` form): the shown checks' record
-    while they are out of date (#269), so after "Replace file" the old checks, kept under
-    the out-of-date banner until the new ones have finished, are not described by the new
-    file. The current file's when the checks recorded none (a job from before #269)."""
+def archive_text(analysis: Station, inputs: dict) -> str:
+    """ "GHCN-Daily ASN00059040, 22 Dec 2026" when the file of ``inputs`` is from NOAA's
+    archive (#399)."""
+    from climpact_web.stations import archive_files
+
+    return archive_files.short_text(archive_files.source_of(analysis, inputs["file"]))
+
+
+def quality_inputs(analysis: Station) -> dict:
+    """The file Quality's checks read (``file`` and ``data`` of :func:`current_inputs`): the
+    shown checks' record while they are out of date (#269), so after "Replace file" the old
+    checks, kept under the out-of-date banner until the new ones have finished, are not
+    described by the new file. The current file's when the checks recorded none (a job from
+    before #269)."""
     inputs = current_inputs(analysis)
     shown = shown_qc(analysis)
     if shown is not None and qc_changes(analysis, shown):
-        _use_recorded(inputs, recorded_inputs(analysis, shown), ("data",))
-    return inputs["data"]
+        _use_recorded(inputs, recorded_inputs(analysis, shown), ("file", "data"))
+    return inputs
 
 
 def quality_provenance(analysis: Station) -> list[dict]:
     """Quality's provenance line (#235): what the checks read."""
     parts = []
-    data = quality_data(analysis)
+    inputs = quality_inputs(analysis)
+    data = inputs["data"]
     if analysis.metadata_complete:
         parts.append(
             {"text": numbers.coordinates(analysis.latitude, analysis.longitude), "phone": False}
@@ -848,8 +863,8 @@ def quality_provenance(analysis: Station) -> list[dict]:
         if present:
             text = _("%(days)s · %(variables)s") % {"days": text, "variables": " ".join(present)}
         parts.append({"text": text, "phone": False})
-    if data.get("name"):
-        parts.append({"text": data["name"], "phone": False})
+    if name := archive_text(analysis, inputs) or data.get("name"):
+        parts.append({"text": name, "phone": False})
     return parts
 
 

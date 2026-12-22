@@ -1,0 +1,1 @@
+{% comment %}What the filter leaves out, a button each. Context: page (stations/find_page.Page).{% endcomment %}{% for a in page.also %}<button type="submit" name="set" value="{{ a.set }}" class="link-button">{{ a.text }}</button>{% if not forloop.last %} {{ "·" }} {% endif %}{% endfor %}

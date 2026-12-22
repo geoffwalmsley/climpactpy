@@ -1,0 +1,10 @@
+{% load i18n ui %}{% comment %}
+Add stations while records come from NOAA (#399): polled, and the page is loaded again when
+they have come. Context: fetching (jobs.views.progress_context), fetching_title, action.
+{% endcomment %}
+<section class="add-fetching" id="add-fetching" aria-labelledby="add-fetching-title" hx-get="{{ action }}" hx-trigger="load delay:{{ fetching.delay }}s, climpact:visible from:document" data-poll-hidden hx-sync="this:replace" hx-select="#add-fetching" hx-swap="outerHTML">
+  <h2 id="add-fetching-title" data-announce>{{ fetching_title }}</h2>
+  <progress class="meter" max="100"{% if fetching.job.total %} value="{{ fetching.job.percent }}"{% endif %} aria-labelledby="add-fetching-title"></progress>
+  {% if fetching.worker_missing %}{% translate "No calculation worker is running, so the download cannot start yet. If you run Climpact yourself, restart it with the climpact-web command." as worker_message %}{% include "components/alert.html" with kind="warning" message=worker_message title="" %}{% endif %}
+  <noscript><p><a href="{{ action }}">{% translate "Show how far it is" %}</a></p></noscript>
+</section>

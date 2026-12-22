@@ -12,10 +12,10 @@ refused, [tell us](guide:about#get-help): it may be a layout Climpact should rea
 
 ## I have no data of my own {#no-data}
 
-Search NOAA's public archive of daily records with
-[`climpact stations search`](guide:command-line#stations-search) on your computer, then
-download a station as a file this site reads. Some countries have few public records: ask your
-national weather service for theirs.
+Use [Find a station](url:stations:find). It searches NOAA's public archive of daily records by
+place, station or country, shows a record's gaps, and adds the stations you choose: see
+[Stations from NOAA](guide:station-file#stations-from-noaa). Some countries have few public
+records: ask your national weather service for theirs.
 
 ## Some years have no index value {#years-missing}
 

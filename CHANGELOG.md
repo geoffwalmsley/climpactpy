@@ -20,13 +20,24 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 - **The review table's "12 of 30 base years"** counts only years with at most 15 days
   missing, for the variable with the fewest (#396). It counted every year between the first and
   the last.
-- **The web app can fetch station records from NOAA** (#398), for the station finder to come
-  (#399). The worker downloads them, beside the calculations, and keeps at most 1 GB. For the
-  hosted site, `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
-  `www.ncei.noaa.gov` and nothing else. No step is needed to upgrade.
+- **Find a station** (#399, #398): the web app searches NOAA's archive of daily records
+  (GHCN-Daily) by town, station, coordinates or country, on a list and a map. It shows a
+  record's gaps against the base period before you choose it, and gets up to 10 stations at a
+  time into the review table. Their source and citation are on Quality, in the methods text,
+  in `climpact_run.json` and in the workspace file. A local install downloads the list of
+  stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
 - **Python 3.15** is supported and tested (#451).
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
+
+### Upgrading the hosted site
+
+- **Paste `deploy/cloudflare/rate-limit.txt` into the rate-limiting rule again** (runbook
+  E6): it has two more lines, for the addresses that fetch a record (#399). The new rule also
+  works with 0.3.0, so it can be pasted first.
+- `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
+  `www.ncei.noaa.gov` and nothing else (#398). The deploy starts it. The worker keeps at most
+  1 GB of records.
 
 ## 0.3.0 - 2026-12-22
 

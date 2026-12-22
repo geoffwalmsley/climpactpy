@@ -35,6 +35,7 @@ pasted from a spreadsheet fills the cells under the one pasted into
           <div class="add-drop__actions">
             <label class="button button--secondary add-drop__choose">{% icon "upload" %}<span>{% translate "Choose files" %}</span><input type="file" name="files" multiple accept="{{ accept }}" aria-describedby="drop-format" data-add-files></label>
             <button type="submit" name="intent" value="files" class="button button--secondary" data-nojs>{% translate "Add the files" %}</button>
+            <a href="{{ find_url }}" class="button button--secondary">{% icon "search" %}<span>{% translate "Find a station" %}</span></a>
             <button type="submit" name="intent" value="sample" class="button button--secondary">{% icon "play" %}<span>{% translate "Use the sample station" %}</span></button>
           </div>
           {% if upload_error %}<p class="field__error add-drop__error" role="alert">{% icon "error" %}{{ upload_error }}</p>{% endif %}
@@ -53,6 +54,8 @@ pasted from a spreadsheet fills the cells under the one pasted into
           </div>
         </div>
         {% endif %}
+
+        {% if fetching %}{% include "stations/_add_fetching.html" %}{% endif %}
 
         {% if columns_url %}
         <section class="add-waiting" aria-label="{% translate 'Files to set up' %}"><p><strong>{{ waiting.0 }}</strong> {{ waiting.1 }}</p><a href="{{ columns_url }}" class="button">{% translate "Set the columns" %}</a></section>
@@ -96,6 +99,7 @@ pasted from a spreadsheet fills the cells under the one pasted into
         </details>
         {% endif %}
 
+        {% if fetched_line %}<p class="find-source">{{ fetched_line }} <a href="{{ file_guide }}#stations-from-noaa">{% translate "How to cite it, and its terms" %}</a></p>{% endif %}
         <div class="add-stations__foot">
           <p class="add-stations__summary" aria-live="polite" data-add-summary>{% if add_error %}<strong>{{ add_error }}</strong> {% endif %}{{ summary }}</p>
           <div class="add-stations__buttons">
@@ -103,6 +107,8 @@ pasted from a spreadsheet fills the cells under the one pasted into
             <button type="submit" name="intent" value="add" class="button{% if columns_url %} button--secondary{% endif %}" data-add-button data-label-one="{{ labels.one }}" data-label-many="{{ labels.many }}" data-label-none="{{ labels.none }}">{{ button_label }}</button>
           </div>
         </div>
+        {% elif fetching %}
+        <div class="add-stations__foot"><p class="add-stations__summary">{% translate "The stations appear here when their records have come. Nothing is added yet." %}</p><div class="add-stations__buttons"><button type="submit" name="intent" value="cancel" class="button button--secondary">{% translate "Cancel" %}</button></div></div>
         {% elif space %}
         <p class="text-sm text-text-muted">{% blocktranslate with name=space.display_name %}The stations you add join {{ name }} and use its settings.{% endblocktranslate %}</p>
         {% endif %}
@@ -160,6 +166,11 @@ pasted from a spreadsheet fills the cells under the one pasted into
       {% turnstile %}
     </form>
     <div class="add-start__side">
+      <section class="add-start__card" aria-labelledby="find-title">
+        <h2 id="find-title">{% translate "No file? Find a station" %}</h2>
+        <p>{% translate "Search NOAA's public archive of daily records by place or on a map. Some countries have few stations in it." %}</p>
+        <form method="get" action="{{ find_url }}" role="search" class="add-start__find"><input type="search" name="q" maxlength="100" placeholder="{% translate 'Place, station or coordinates' %}" aria-label="{% translate 'Place, station or coordinates' %}" autocomplete="off"><button type="submit" class="button button--secondary">{% translate "Find" %}</button></form>
+      </section>
       <section class="add-start__card" aria-labelledby="format-title">
         <h2 id="format-title">{% translate "What a file needs" %}</h2>
         <p>{% translate "A date and at least one of daily rain (PR), maximum (TX) and minimum temperature (TN). Any column order, mm or inches, °C or °F." %}</p>

@@ -3,7 +3,8 @@ summary: The file format Climpact reads, how to write missing values, adding a s
 
 A spreadsheet or a CSV export with other columns works too: see
 [Spreadsheets and other files](#other-files). This page describes Climpact's own format, which
-is read as it is.
+is read as it is. If you have no file, look for your station in NOAA's archive: see
+[Stations from NOAA](#stations-from-noaa).
 
 ## The format
 
@@ -100,6 +101,40 @@ for example, whether 01/02/1961 is in January or February. Nothing in your file 
 `climpact_run.json`, in every download, records the original's name and how it was read. To
 do the same for many files on your computer, use
 [`climpact convert`](guide:command-line#convert).
+
+## Stations from NOAA {#stations-from-noaa}
+
+[Find a station](url:stations:find) searches GHCN-Daily, NOAA's public archive of daily rain
+and temperature. The United States, Mexico and Canada have thousands of long records. More than
+half of the countries have fewer than ten. A national weather service often holds
+more than it has shared.
+
+1. **Search** for a town, a station's name or id, coordinates such as `-30.30, 153.11`, or a
+   country. At first you see only stations with rain, TX and TN for at least 30 years. Change
+   "Must have" and "For at least" to see others.
+2. **Look at the gaps.** The list has only the first and the last year with a value. Choose a
+   station's name to get its record and see each year. A year counts as nearly complete with at
+   most 15 days missing. For the base period, look for 25 nearly complete years or more.
+3. **Tick up to 10 stations** and get their records. They go to the review table, like files
+   of your own, and nothing is added until you say so.
+
+What to know about these records:
+
+- Values that failed NOAA's own checks are left missing.
+- A change of instrument or site stays in the data. Look at the station's
+  [quality checks](guide:quality-control) before you use its trends.
+- Two stations in the list can be the same place with different ids. Compare their years.
+- NOAA corrects and extends records, so a download next year can differ. Each station keeps the
+  day it was fetched.
+
+**How to cite them.** NOAA asks for a citation of GHCN-Daily with the day you fetched the data.
+It is in `climpact_run.json`, in every download, and for a workspace of several stations also in
+"Copy methods text" on Files. NOAA's data are free to use. Records that other countries gave to NOAA may be for
+research, education and other non-commercial use only.
+
+The places you can search for are from [GeoNames](https://www.geonames.org/), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). To do the same on the command line,
+use [`climpact stations`](guide:command-line#stations-search).
 
 ## Adding a station {#adding-a-station}
 

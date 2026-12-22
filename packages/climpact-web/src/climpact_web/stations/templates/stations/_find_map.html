@@ -1,0 +1,22 @@
+{% load i18n l10n %}{% comment %}
+Find a station's map (#399, stations/find_map.py): the stations of the list, which does
+everything the map does. The names are over it, in the page's own text size. Context: map, page.
+{% endcomment %}
+<section class="find-box find-side" id="map" aria-label="{% translate 'Map' %}" tabindex="-1">
+  <div class="find-side__frame">
+    {% localize off %}<svg class="find-map" viewBox="{{ map.view_box }}" role="img" aria-label="{{ page.map_alt }}" data-find-map data-west="{{ map.view.west }}" data-north="{{ map.view.north }}" data-per-x="{{ map.view.per_x }}" data-per-y="{{ map.view.per_y }}">
+      {% if map.circle %}<circle class="find-map__circle" cx="{{ map.cross.0 }}" cy="{{ map.cross.1 }}" r="{{ map.circle }}"/>{% endif %}
+      <path class="find-map__coast" d="{{ map.coast }}"/>
+      {% if map.rings %}<path class="find-map__rings" d="{{ map.rings }}"/>{% endif %}
+      {% if map.others %}<path class="find-map__others" d="{{ map.others }}"/>{% endif %}
+      {% for p in map.pins %}<circle class="find-pin{% if p.chosen %} is-chosen{% endif %}{% if p.opened %} is-opened{% endif %}" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}" data-open="{{ p.id }}"><title>{{ p.name }}</title></circle>{% endfor %}
+      {% if map.cross %}<path class="find-map__cross" d="M{{ map.cross.0 }} {{ map.cross.1 }}m-6 0h12m-6-6v12"/>{% endif %}
+    </svg>
+    <svg class="find-map__labels" aria-hidden="true">{% for l in map.labels %}<text x="{{ l.left }}%" y="{{ l.top }}%" dx="{{ l.dx }}" dy="{{ l.dy }}" text-anchor="{{ l.anchor }}"{% if l.strong %} class="is-strong"{% endif %}>{{ l.text }}</text>{% endfor %}</svg>{% endlocalize %}
+    <div class="find-side__zoom">
+      <button type="submit" name="set" value="zoom={{ map.zoom_in|unlocalize }}" class="button button--secondary button--sm" aria-label="{% translate 'Zoom in' %}"{% if map.zoom_in is None %} disabled{% endif %}>{{ "+" }}</button>
+      <button type="submit" name="set" value="zoom={{ map.zoom_out|unlocalize }}" class="button button--secondary button--sm" aria-label="{% translate 'Zoom out' %}"{% if map.zoom_out is None %} disabled{% endif %}>{{ "−" }}</button>
+    </div>
+  </div>
+  <p class="find-box__foot">{% for k in page.map_key %}<span>{{ k }}</span> {% endfor %}<span data-find-click hidden>{% translate "Click elsewhere to search there." %}</span></p>
+</section>

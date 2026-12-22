@@ -1,4 +1,4 @@
-{% load i18n ui %}{% comment %}
+{% load i18n l10n ui %}{% comment %}
 A gridded run's Map (#295, #296, the GridMap board): the index rail, the map and the cell pane,
 across the whole window as the station Indices. Every control is a link or a GET form on
 the run's address (gridded.map_page), so it works without JavaScript; js/gridded-map.js
@@ -71,7 +71,7 @@ Context from gridded.map_page.context.
 
     <figure class="gmap" aria-labelledby="map-title" data-gmap-figure>
       <div class="gmap__frame">
-        <svg class="gmap__svg" viewBox="{{ frame.view_box }}" role="img" aria-label="{{ map_label }}" focusable="false" data-gmap-svg>
+        {% localize off %}<svg class="gmap__svg" viewBox="{{ frame.view_box }}" role="img" aria-label="{{ map_label }}" focusable="false" data-gmap-svg>
           <defs><clipPath id="gmap-clip"><rect x="{{ frame.left }}" y="{{ frame.top }}" width="{{ frame.plot_w }}" height="{{ frame.plot_h }}"/></clipPath></defs>
           <rect class="gmap__none" x="{{ frame.left }}" y="{{ frame.top }}" width="{{ frame.plot_w }}" height="{{ frame.plot_h }}"/>
           <image class="gmap__raster gmap__raster--light" href="{{ raster.light }}" x="{{ frame.left }}" y="{{ frame.top }}" width="{{ frame.plot_w }}" height="{{ frame.plot_h }}" preserveAspectRatio="none"/>
@@ -86,7 +86,7 @@ Context from gridded.map_page.context.
           <rect class="gmap__edge" x="{{ frame.left }}" y="{{ frame.top }}" width="{{ frame.plot_w }}" height="{{ frame.plot_h }}"/>
           {% for tick in frame.x_ticks %}<text class="gmap__tick" x="{{ tick.x }}" y="{{ frame.label_y }}" text-anchor="middle">{{ tick.text }}</text>{% endfor %}
           {% for tick in frame.y_ticks %}<text class="gmap__tick" x="{{ frame.tick_x }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.text }}</text>{% endfor %}
-        </svg>
+        </svg>{% endlocalize %}
         <div class="gmap__tip" hidden aria-hidden="true" data-gmap-tip></div>
       </div>
       <p class="gmap__readout" hidden data-gmap-readout>{% translate "Hover a cell for its value; choose one for its series. Arrow keys move the selection." %}</p>

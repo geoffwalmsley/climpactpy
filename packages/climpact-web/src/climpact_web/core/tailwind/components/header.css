@@ -201,9 +201,23 @@
       }
     }
 
-    /* The theme toggle is in the menu, not beside it, so the brand keeps its room. */
-    .site-header__inner:has(.site-menu) .site-header__tools .theme-toggle {
+    /* The theme toggle and the language are in the menu, not beside it, so the brand keeps
+       its room. */
+    .site-header__inner:has(.site-menu)
+      .site-header__tools
+      :is(.theme-toggle, .language-switcher) {
       display: none;
+    }
+
+    .site-menu__panel .language-switcher {
+      padding: --spacing(2) --spacing(3);
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    .site-menu__panel .language-switcher select {
+      flex: 1;
+      min-inline-size: 0;
     }
 
     .site-menu__theme {

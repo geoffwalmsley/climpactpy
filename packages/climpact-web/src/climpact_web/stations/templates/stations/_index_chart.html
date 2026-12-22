@@ -1,4 +1,4 @@
-{% load i18n %}{% comment %}
+{% load i18n l10n %}{% comment %}
 An index page's chart (#237, the Index board), drawn on the server (stations/index_page.py,
 ``chart``): the base period as a band, the axes with round values and years and the y
 axis titled with the code and units; Sen's slope's 95% interval shaded, the values as a
@@ -6,7 +6,7 @@ line (bars for SPI and SPEI), the 11-year running mean, Sen's slope dashed; and 
 left out as open points. Its text alternative gives the values and the trend; the table
 under it is its table view, and the CSV is in the context bar. Parameters: chart, label,
 view ("values" or "anomaly"), shown (false: hidden until its toggle shows it).
-{% endcomment %}<svg class="index-plot" viewBox="{{ chart.box }}" role="img" aria-label="{{ label }}" focusable="false" data-index-view="{{ view }}"{% if not shown %} hidden{% endif %}>
+{% endcomment %}{% localize off %}<svg class="index-plot" viewBox="{{ chart.box }}" role="img" aria-label="{{ label }}" focusable="false" data-index-view="{{ view }}"{% if not shown %} hidden{% endif %}>
   {% if chart.band %}<rect class="index-plot__base" x="{{ chart.band.x }}" y="{{ chart.top }}" width="{{ chart.band.width }}" height="{{ chart.height }}"/><text class="index-plot__base-label" x="{{ chart.band.label_x }}" y="{{ chart.band.label_y }}" text-anchor="middle">{% translate "base period" %}</text>{% endif %}
   {% for tick in chart.y_ticks %}<line class="index-plot__grid" x1="{{ chart.left }}" y1="{{ tick.y }}" x2="{{ chart.right }}" y2="{{ tick.y }}"/><text class="index-plot__tick" x="{{ chart.tick_x }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.text }}</text>{% endfor %}
   <line class="index-plot__axis" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.left }}" y2="{{ chart.bottom }}"/>
@@ -20,4 +20,4 @@ view ("values" or "anomaly"), shown (false: hidden until its toggle shows it).
   {% if chart.smooth %}<path class="index-plot__smooth" d="{{ chart.smooth }}"/>{% endif %}
   {% if chart.trend %}<line class="index-plot__trend" x1="{{ chart.trend.x1 }}" y1="{{ chart.trend.y1 }}" x2="{{ chart.trend.x2 }}" y2="{{ chart.trend.y2 }}"/>{% endif %}
   {% for gap in chart.gaps %}<circle class="index-plot__gap" cx="{{ gap.x }}" cy="{{ gap.y }}" r="4"/>{% endfor %}
-</svg>
+</svg>{% endlocalize %}

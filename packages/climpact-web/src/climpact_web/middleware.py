@@ -6,7 +6,9 @@ from pathlib import Path
 from django.conf import settings
 from django.middleware import csp
 from django.middleware.gzip import GZipMiddleware
+from django.middleware.locale import LocaleMiddleware as DjangoLocaleMiddleware
 from django.shortcuts import render
+from django.utils import translation
 from django.utils.cache import patch_cache_control
 from whitenoise.middleware import WhiteNoiseMiddleware
 
@@ -44,6 +46,23 @@ class StaticFilesMiddleware(WhiteNoiseMiddleware):
     def add_files(self, root, prefix=None):
         if Path(root).is_dir():
             super().add_files(root, prefix)
+
+
+class LocaleMiddleware(DjangoLocaleMiddleware):
+    """The page's language: the one in the address for the help (``/es/help/…``, and English
+    at ``/help/…``), so that each translation has an address search engines can list (#385);
+    else the reader's choice (the language switcher's cookie), then the browser's.
+
+    Django's own middleware would serve every page without a language in its address in
+    English, once any address (here the help's, ``urls.py``) can have one.
+    """
+
+    def process_request(self, request):
+        language = translation.get_language_from_path(request.path_info)
+        if not language and request.path_info.startswith("/help/"):
+            language = settings.LANGUAGE_CODE
+        translation.activate(language or translation.get_language_from_request(request))
+        request.LANGUAGE_CODE = translation.get_language()
 
 
 class PrivateCacheMiddleware:

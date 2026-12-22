@@ -1,5 +1,6 @@
 """URL routes. Each app adds its own include here."""
 
+from django.conf.urls.i18n import i18n_patterns
 from django.urls import include, path
 
 from climpact_web.help import seo
@@ -16,7 +17,8 @@ urlpatterns = [
     path("", include("climpact_web.batch.urls")),
     path("", include("climpact_web.stations.urls")),
     path("gridded/", include("climpact_web.gridded.urls")),
-    path("help/", include("climpact_web.help.urls")),
     path("charts/", include("climpact_web.charts.urls")),
     path("", include("climpact_web.core.urls")),
+    # /help/… in English, /es/help/… in Spanish (middleware.LocaleMiddleware, #385).
+    *i18n_patterns(path("help/", include("climpact_web.help.urls")), prefix_default_language=False),
 ]

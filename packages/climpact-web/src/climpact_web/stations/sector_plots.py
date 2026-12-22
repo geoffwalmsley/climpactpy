@@ -80,13 +80,13 @@ def measured(scatters: list[Scatter], recorded: Collection[str]) -> list[Scatter
 
 
 def number(value: float | None) -> str:
-    """A value as the files show it (shortest form), with U+2212 for minus (#226), or
-    "NA"."""
+    """A value as the files show it (shortest form), with U+2212 for minus (#226) and
+    the interface language's decimal mark, or "NA"."""
     if value is None:
         return "NA"
     text = repr(round(value, 10))
     text = text[:-2] if text.endswith(".0") else text
-    return "0" if text == "-0" else numbers.minus(text)
+    return numbers.as_written(text)
 
 
 # ---- the model ---------------------------------------------------------------------------

@@ -234,7 +234,7 @@ def test_summary_writes_units_as_every_page_does():
 
     def summary(units):
         payload = {"name": "x_ANN", "x": [2000, 2001], "y": [20.0, 4.29], "step": "year"}
-        return data.index_summary({**payload, "units": units, "trend": trend})
+        return data.index_summary({**payload, "units": units, "trend": trend}, units)
 
     assert "Highest 20% in 2000, lowest 4.29% in 2001." in summary("%")
     assert "rising by 0.63\u00a0pp per decade" in summary("%")
@@ -246,7 +246,8 @@ def test_summary_writes_units_as_every_page_does():
         assert "  " not in summary(units) and " %" not in summary(units)
     flat = data.index_summary(
         {"name": "x", "x": [2000], "y": [1.0], "step": "year", "units": ""}
-        | {"trend": {"slope": 0.0, "lower": -1.0, "upper": 1.0}}
+        | {"trend": {"slope": 0.0, "lower": -1.0, "upper": 1.0}},
+        "",
     )
     assert "no change (0.00 per decade)" in flat
 

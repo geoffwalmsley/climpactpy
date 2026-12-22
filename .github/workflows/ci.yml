@@ -116,6 +116,16 @@ jobs:
           mkdir -p "$CLIMPACT_WEB_DATA_DIR"
           uv run --no-sync climpact-web manage check
           uv run --no-sync climpact-web manage makemigrations --check --dry-run
+      - name: Translations
+        # How complete each language is, on the run's summary page. Fails only for a mistake
+        # (a lost placeholder, a django.mo older than its django.po), never for what is not
+        # translated yet (docs/translating.md, #385).
+        env:
+          CLIMPACT_WEB_DATA_DIR: ${{ runner.temp }}/climpact-web
+        shell: bash  # with pipefail
+        run: >-
+          uv run --no-sync climpact-web manage translationstatus
+          | tee -a "$GITHUB_STEP_SUMMARY"
 
   web-accessibility:
     # The accessibility checks (#83): axe-core, keyboard, reflow, forced-colours,

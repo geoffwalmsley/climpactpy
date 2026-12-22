@@ -223,7 +223,10 @@ def caption(card, plot) -> str:
     """Under the chart: "Annual SU (days), with Sen's slope dashed." """
     name = series_name(card, plot)
     if card.units:
-        name = _("%(series)s (%(units)s)") % {"series": name, "units": card.units}
+        name = _("%(series)s (%(units)s)") % {
+            "series": name,
+            "units": numbers.unit_label(card.units),
+        }
     if plot.trend is not None and plot.trend.valid:
         return _("%(series)s, with Sen's slope dashed.") % {"series": name}
     return _("%(series)s.") % {"series": name}

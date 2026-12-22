@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n static ui %}{% comment %}
+{% load i18n l10n static ui %}{% comment %}
 The landing page (#242, the Landing board): bands across the window (bleed), each with
 its content up to 77.5rem. "Welcome back" for a returning visitor (the workspace changed
 last); the hero with Get started and See an example (the Sydney sample, opened on its
@@ -52,7 +52,7 @@ What you need; and a closing Get started. Context from core.views.home.
           <p class="landing-preview__trend"><span class="code">{{ preview.slope }}</span> <span class="landing__muted code">{% blocktranslate with interval=preview.interval %}({{ interval }}){% endblocktranslate %}</span>{% if not preview.significant %} <span class="landing__muted">{% translate "not significant" %}</span>{% endif %}</p>
         </div>
         {% with chart=preview.chart %}
-        <svg class="index-chart__plot landing-preview__chart" viewBox="{{ chart.box }}" role="img" aria-label="{{ preview.summary }}" focusable="false">
+        {% localize off %}<svg class="index-chart__plot landing-preview__chart" viewBox="{{ chart.box }}" role="img" aria-label="{{ preview.summary }}" focusable="false">
           {% if chart.band %}<rect class="index-chart__band" x="{{ chart.band.x }}" y="{{ chart.top }}" width="{{ chart.band.width }}" height="{{ chart.height }}"/><text class="index-chart__band-label" x="{{ chart.band.label_x }}" y="{{ chart.band.label_y }}" text-anchor="middle">{% translate "base period" %}</text>{% endif %}
           <line class="index-chart__grid" x1="{{ chart.left }}" y1="{{ chart.grid_y }}" x2="{{ chart.right }}" y2="{{ chart.grid_y }}"/>
           <line class="index-chart__axis" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.left }}" y2="{{ chart.bottom }}"/>
@@ -61,7 +61,7 @@ What you need; and a closing Get started. Context from core.views.home.
           {% for tick in chart.x_ticks %}<text class="index-chart__tick" x="{{ tick.x }}" y="{{ chart.label_y }}" text-anchor="{{ tick.anchor }}">{{ tick.text }}</text>{% endfor %}
           {% if chart.line %}<path class="index-chart__line" d="{{ chart.line }}"/>{% endif %}
           {% if chart.trend %}<line class="index-chart__trend" x1="{{ chart.left }}" y1="{{ chart.trend.y1 }}" x2="{{ chart.right }}" y2="{{ chart.trend.y2 }}"/>{% endif %}
-        </svg>
+        </svg>{% endlocalize %}
         {% endwith %}
         <div class="landing-preview__rows" role="region" aria-label="{% translate 'Four more indices' %}" tabindex="0">
         <table class="landing-preview__table">

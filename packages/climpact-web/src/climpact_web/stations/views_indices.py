@@ -455,7 +455,7 @@ def _row(analysis, source, run, card, theme_label: str, base) -> dict:
         "card": card,
         "key": card.key,
         "theme": theme_label,
-        "unit": card.units,
+        "unit": numbers.unit_label(card.units),
         # The slope's unit beside it (#263: "+5.15 days"), percentage points for the trend
         # of a percentage (#226): "+1.31 pp".
         "slope_unit": numbers.trend_units(card.units),

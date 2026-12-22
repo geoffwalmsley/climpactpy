@@ -1,12 +1,12 @@
-{% load i18n %}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
+{% load i18n %}{# The interface language (#385), shown once there are two. Twice on each page, in the header and in the phones' menu: "id" keeps the labels apart, "compact" hides the label from view. #}{% get_current_language as LANGUAGE_CODE %}{% get_available_languages as LANGUAGES %}{% get_language_info_list for LANGUAGES as languages %}
 <form class="language-switcher" action="{% url 'set_language' %}" method="post">
   {% csrf_token %}
   <input name="next" type="hidden" value="{{ request.get_full_path }}">
-  <label for="language-select">{% translate "Language" %}</label>
-  <select id="language-select" name="language">
+  <label for="{{ id }}"{% if compact %} class="sr-only"{% endif %}>{% translate "Language" %}</label>
+  <select id="{{ id }}" name="language">
     {% for language in languages %}
-    <option value="{{ language.code }}" lang="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>{{ language.name_local }}</option>
+    <option value="{{ language.code }}" lang="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>{{ language.name_local|capfirst }}</option>
     {% endfor %}
   </select>
-  <button type="submit" class="button button--secondary">{% translate "Change" %}</button>
+  <button type="submit" class="button button--secondary button--sm">{% translate "Change" %}</button>
 </form>

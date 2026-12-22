@@ -39,12 +39,15 @@ import shutil
 import uuid
 import zipfile
 from dataclasses import dataclass, field
+from functools import wraps
 from pathlib import Path
 
-from django.utils import timezone
+from django.conf import settings
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
+from climpact_web.core import numbers
 from climpact_web.stations import breaks, overview, workspace
 from climpact_web.stations.models import Station, Workspace, stations_dir
 
@@ -60,6 +63,18 @@ INDICES_COLUMNS = ("station", "index", "year", "month", "value")
 # The station's R files, the columns of the by-station table, in the board's order.
 COLUMNS = ("folder", "report", "all_plots", "trends", "thresholds", "missing", "quality")
 _UNSAFE = re.compile(r"[^A-Za-z0-9._-]+")
+
+
+def in_english(write):
+    """The files are for papers and other programs, and are kept once made: ``write`` works
+    in English whatever the page's language (#385)."""
+
+    @wraps(write)
+    def wrapped(*args, **kwargs):
+        with translation.override(settings.LANGUAGE_CODE):
+            return write(*args, **kwargs)
+
+    return wrapped
 
 
 # ---- the stations ------------------------------------------------------------------------
@@ -189,7 +204,8 @@ def trends_csv(items: list[Entry]) -> str:
                 )
             else:  # too few values for a trend (R's min_trend_data)
                 values = ("", "", "", "")
-            units = f"{card.trend_units}/decade" if card.trend_units else "per decade"
+            units = numbers.trend_unit_key(card.units)
+            units = f"{units}/decade" if units else "per decade"
             row = (entry.name, card.code, *values, _years_used(plot), units, out_of_date)
             writer.writerow(row)
     return out.getvalue()
@@ -219,11 +235,22 @@ def indices_csv(items: list[Entry]) -> str:
 
 
 def settings_text(space: Workspace) -> str:
-    from climpact_web.stations.views_workspace import settings_text as text
+    """ "ET-SCI defaults", or how many settings of the workspace are not the default."""
+    from climpact_web.stations.forms import QCParamsForm
 
-    return text(space)
+    custom = workspace.thresholds_count(
+        QCParamsForm.initial_for(space.qc_params)
+    ) + workspace.settings_count(workspace.workspace_settings(space))
+    return settings_words(custom) if custom else _("ET-SCI defaults")
 
 
+def settings_words(custom: int) -> str:
+    return ngettext(
+        "%(count)s setting not the default", "%(count)s settings not the default", custom
+    ) % {"count": custom}
+
+
+@in_english
 def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> dict:
     """``climpact_run.json``: what made the files, to cite them or to run them again."""
     from climpact.io.output_files import CLIMPACT_VERSION
@@ -240,7 +267,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
         else:
             record["results"] = f"none ({entry.why})"
         stations.append(record)
-    settings = workspace.workspace_settings(space)
+    index_settings = workspace.workspace_settings(space)
     return {
         "software": f"climpact {version} (Python port of Climpact {CLIMPACT_VERSION})",
         "created": created.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -249,7 +276,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
         "index_settings": settings_text(space),
         "settings": {
             "quality_thresholds": QCParamsForm.initial_for(space.qc_params),
-            "indices": settings["params"],
+            "indices": index_settings["params"],
             "break_detection": breaks.provenance(space),
         },
         "trend": TREND_METHOD,
@@ -317,11 +344,14 @@ def methods_text(record: dict) -> str:
     count = len([s for s in record["stations"] if "folder" in s])
     start, end = record["base_period"]
     version = record["software"].split(" ", 2)[1]
-    settings = record["index_settings"]
-    if settings == _("ET-SCI defaults"):
-        settings_part = _("the ET-SCI default settings")
+    # "ET-SCI defaults" or "2 settings not the default" (settings_text, in English).
+    custom = record["index_settings"].split()[0]
+    if custom.isdecimal():
+        settings_part = _("%(settings)s (otherwise the ET-SCI defaults)") % {
+            "settings": settings_words(int(custom))
+        }
     else:
-        settings_part = _("%(settings)s (otherwise the ET-SCI defaults)") % {"settings": settings}
+        settings_part = _("the ET-SCI default settings")
     first = ngettext(
         "Climate indices for %(count)s station were calculated with %(software)s "
         "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
@@ -476,6 +506,7 @@ class Built:
         return self.folder / INDICES_FILE
 
 
+@in_english
 def build(space: Workspace, items: list[Entry]) -> Built | None:
     """The workspace's files, made now unless they are already: None while a station is
     still being calculated, or when no station has results."""

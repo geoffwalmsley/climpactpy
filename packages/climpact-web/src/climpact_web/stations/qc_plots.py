@@ -106,8 +106,7 @@ def _nice(low: float, high: float, count: int = 5) -> list[float]:
 
 def _fmt(v: float) -> str:
     """A tick or statistic: four significant digits, U+2212 for minus (#226)."""
-    text = f"{v:.4g}"
-    return "0" if text == "-0" else numbers.minus(text)
+    return numbers.as_written(f"{v:.4g}")
 
 
 def _axes(parts, low, high, y, ticks, unit):

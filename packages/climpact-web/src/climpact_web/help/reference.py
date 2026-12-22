@@ -34,7 +34,7 @@ from django.utils.translation import get_language, gettext
 from django.utils.translation import gettext_lazy as _
 
 from climpact.config import IndexParams
-from climpact_web.help.guides import GUIDES_DIR, language_candidates, strip_tags
+from climpact_web.help.guides import GUIDES_DIR, language_candidates, own_candidates, strip_tags
 from climpact_web.help.indices import (
     GROUPS,
     INDEX_PARAMS,
@@ -233,18 +233,28 @@ def _paragraphs(text: str) -> list[str]:
     return [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
 
 
-def _html(text: str) -> str:
-    return markdown.markdown(text, output_format="html")
+def _notes_language(language: str) -> str:
+    """The language the notes are shown in: ``language``, its base or English."""
+    return next(
+        code for code in language_candidates(language) if (GUIDES_DIR / code / NOTES_FILE).is_file()
+    )
+
+
+def _html(text: str, language: str) -> str:
+    """Notes as HTML for a page in ``language``: marked as English when they are not
+    translated, for screen readers (WCAG 3.1.2)."""
+    html = markdown.markdown(text, output_format="html")
+    written = _notes_language(language)
+    if written in own_candidates(language):
+        return html
+    return re.sub(r"^<(p|ul|ol)>", rf'<\1 lang="{written}">', html, flags=re.M)
 
 
 @lru_cache(maxsize=8)
 def _notes(language: str) -> tuple[dict[str, list[str]], dict[str, Notes]]:
     """The notes file in ``language`` (or English): the kinds' paragraphs (Markdown, with
     placeholders) and each index's notes (HTML)."""
-    for code in language_candidates(language):
-        path = GUIDES_DIR / code / NOTES_FILE
-        if path.is_file():
-            break
+    path = GUIDES_DIR / _notes_language(language) / NOTES_FILE
     sections = _sections(path.read_text(encoding="utf-8"))
     kinds, notes = {}, {}
     for key, body in sections.items():
@@ -254,12 +264,12 @@ def _notes(language: str) -> tuple[dict[str, list[str]], dict[str, Notes]]:
         found = Notes()
         for i, paragraph in enumerate(_paragraphs(body)):
             if i == 0:
-                found.lead = _html(paragraph)
+                found.lead = _html(paragraph, language)
             elif paragraph.startswith("Read with care:"):
                 rest = paragraph.removeprefix("Read with care:").strip()
-                found.caveat = _html(rest[:1].upper() + rest[1:])
+                found.caveat = _html(rest[:1].upper() + rest[1:], language)
             else:
-                found.paragraphs.append(_html(paragraph))
+                found.paragraphs.append(_html(paragraph, language))
         notes[key] = found
     return kinds, notes
 
@@ -276,11 +286,12 @@ def lead_text(info: IndexInfo) -> str:
 
 def calculation(info: IndexInfo) -> list[str]:
     """How it is calculated: the kind's paragraphs, then the index's own (HTML)."""
-    kinds = _notes(get_language() or "en")[0]
+    language = get_language() or "en"
+    kinds = _notes(language)[0]
     values = {"code": info.name, "pct": str(PERCENTILES.get(info.short, ""))}
     out = []
     for paragraph in kinds.get(KIND_OF.get(info.short, ""), []):
-        out.append(_html(paragraph.format(**values)))
+        out.append(_html(paragraph.format(**values), language))
     return out + notes(info.short).paragraphs
 
 

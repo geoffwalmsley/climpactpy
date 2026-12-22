@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 01:05+0000\n"
+"POT-Creation-Date: 2026-12-22 01:48+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -280,7 +280,7 @@ msgstr ""
 
 #: charts/data.py:99 gridded/forms.py:189 gridded/forms.py:276
 #: gridded/runs.py:466 gridded/setup_page.py:34 gridded/setup_page.py:39
-#: gridded/setup_page.py:45 help/indices.py:188 stations/qc_review.py:67
+#: gridded/setup_page.py:45 help/indices.py:189 stations/qc_review.py:67
 #: stations/sector_plots.py:41 stations/station_file.py:57
 msgid "Precipitation"
 msgstr ""
@@ -292,7 +292,7 @@ msgstr ""
 msgid "PR"
 msgstr ""
 
-#: charts/data.py:101 stations/forms.py:108 stations/qc_plots.py:216
+#: charts/data.py:101 stations/forms.py:108 stations/qc_plots.py:215
 #: stations/templates/stations/_indices_unit.html:26
 #: stations/templates/stations/_indices_unit.html:37
 #: stations/views_indices.py:316
@@ -393,71 +393,71 @@ msgstr[1] ""
 msgid "No values flagged by the quality checks."
 msgstr ""
 
-#: charts/data.py:394
+#: charts/data.py:401
 msgid "Calendar day"
 msgstr ""
 
-#: charts/data.py:406 gridded/templates/gridded/_cell_pane.html:64
+#: charts/data.py:413 gridded/templates/gridded/_cell_pane.html:64
 #: stations/views_indices.py:743
 msgid "Day"
 msgstr ""
 
-#: charts/data.py:422
+#: charts/data.py:429
 msgid "Sen's slope trend"
 msgstr ""
 
-#: charts/data.py:434 gridded/map_page.py:389 gridded/map_page.py:920
+#: charts/data.py:441 gridded/map_page.py:389 gridded/map_page.py:920
 #: stations/index_detail.py:170
 #, python-format
 msgid "day %(n)s"
 msgstr ""
 
-#: charts/data.py:442
+#: charts/data.py:449
 #, python-format
 msgid "%(first)s to %(last)s."
 msgstr ""
 
-#: charts/data.py:453
+#: charts/data.py:460
 #, python-format
 msgid "Highest %(high)s in %(high_at)s, lowest %(low)s in %(low_at)s."
 msgstr ""
 
-#: charts/data.py:465
+#: charts/data.py:472
 #, python-format
 msgid "%(n)s of %(total)s values missing."
 msgid_plural "%(n)s of %(total)s values missing."
 msgstr[0] ""
 msgstr[1] ""
 
-#: charts/data.py:481
+#: charts/data.py:488
 #, python-format
 msgid "Trend: rising by %(slope)s per decade"
 msgstr ""
 
-#: charts/data.py:483
+#: charts/data.py:490
 #, python-format
 msgid "Trend: falling by %(slope)s per decade"
 msgstr ""
 
-#: charts/data.py:485
+#: charts/data.py:492
 #, python-format
 msgid "Trend: no change (%(zero)s per decade)"
 msgstr ""
 
-#: charts/data.py:487
+#: charts/data.py:494
 #, python-format
 msgid "(95%% confidence interval %(interval)s)."
 msgstr ""
 
-#: charts/data.py:489
+#: charts/data.py:496
 msgid "The interval excludes zero: significant at the 5% level."
 msgstr ""
 
-#: charts/data.py:491
+#: charts/data.py:498
 msgid "The interval includes zero: not significant at the 5% level."
 msgstr ""
 
-#: charts/data.py:499
+#: charts/data.py:506
 msgid ""
 "No trend: it needs at least 10 values and 70% of the series to be present."
 msgstr ""
@@ -698,50 +698,76 @@ msgstr ""
 msgid "Gridded"
 msgstr ""
 
-#: core/navigation.py:61 core/templates/base.html:47
-#: core/templates/base.html:48 core/templates/components/drawer.html:11
+#: core/navigation.py:61 core/templates/base.html:48
+#: core/templates/base.html:49 core/templates/components/drawer.html:11
 #: help/templates/help/_crumbs.html:4 help/templates/help/_section_help.html:12
 #: help/templates/help/frame.html:23 help/templates/help/index.html:6
 #: help/templates/help/index.html:10 help/templates/help/section.html:10
 msgid "Help"
 msgstr ""
 
-#: core/numbers.py:152
+#: core/numbers.py:45 gridded/setup_page.py:50 gridded/setup_page.py:51
+#: gridded/setup_page.py:52 gridded/setup_page.py:53 help/indices.py:213
+#: stations/forms.py:122 stations/qc_plots.py:307 stations/qc_plots.py:342
+#: stations/templates/stations/_indices_unit.html:12
+#: stations/templates/stations/_indices_unit.html:14
+#: stations/templates/stations/_indices_unit.html:16
+#: stations/templates/stations/_indices_unit.html:18
+msgid "days"
+msgstr ""
+
+#: core/numbers.py:46 help/indices.py:216
+msgid "degree-days"
+msgstr ""
+
+#: core/numbers.py:47 help/indices.py:219
+msgid "events"
+msgstr ""
+
+#: core/numbers.py:48
+msgid "heatwaves"
+msgstr ""
+
+#: core/numbers.py:49
+msgid "mm/day"
+msgstr ""
+
+#: core/numbers.py:182
 msgid "pp"
 msgstr ""
 
-#: core/numbers.py:161 core/templates/components/progress.html:6
+#: core/numbers.py:191 core/templates/components/progress.html:6
 #: stations/views.py:403
 #, python-format
 msgid "%(value)s%%"
 msgstr ""
 
-#: core/numbers.py:176
+#: core/numbers.py:206
 #, python-format
 msgid "%(value)s/decade"
 msgstr ""
 
-#: core/numbers.py:182 stations/sector_plots.py:124
+#: core/numbers.py:212 stations/sector_plots.py:124
 #, python-format
 msgid "%(lower)s to %(upper)s"
 msgstr ""
 
-#: core/numbers.py:195
+#: core/numbers.py:225
 msgctxt "latitude"
 msgid "N"
 msgstr ""
 
-#: core/numbers.py:195
+#: core/numbers.py:225
 msgctxt "latitude"
 msgid "S"
 msgstr ""
 
-#: core/numbers.py:196
+#: core/numbers.py:226
 msgctxt "longitude"
 msgid "E"
 msgstr ""
 
-#: core/numbers.py:196
+#: core/numbers.py:226
 msgctxt "longitude"
 msgid "W"
 msgstr ""
@@ -814,54 +840,54 @@ msgstr ""
 msgid "Report a problem on GitHub"
 msgstr ""
 
-#: core/templates/base.html:8 core/templates/base.html:33
+#: core/templates/base.html:8 core/templates/base.html:34
 msgid "Climpact"
 msgstr ""
 
-#: core/templates/base.html:26
+#: core/templates/base.html:27
 msgid "Skip to main content"
 msgstr ""
 
-#: core/templates/base.html:36 core/templates/base.html:61
+#: core/templates/base.html:37 core/templates/base.html:62
 msgid "Main"
 msgstr ""
 
-#: core/templates/base.html:45 core/templates/base.html:66 help/contents.py:55
-#: help/guides.py:363 help/templates/help/index_reference.html:11
+#: core/templates/base.html:46 core/templates/base.html:67 help/contents.py:55
+#: help/guides.py:372 help/templates/help/index_reference.html:11
 #: help/views.py:242
 msgid "Index reference"
 msgstr ""
 
-#: core/templates/base.html:47 help/templates/help/_section_help.html:12
+#: core/templates/base.html:48 help/templates/help/_section_help.html:12
 #: help/templates/help/section.html:7
 #, python-format
 msgid "Help: %(title)s"
 msgstr ""
 
-#: core/templates/base.html:59
+#: core/templates/base.html:60
 msgid "Menu"
 msgstr ""
 
-#: core/templates/base.html:69 core/templates/components/theme_toggle.html:2
+#: core/templates/base.html:70 core/templates/components/theme_toggle.html:2
 msgid "Colour theme"
 msgstr ""
 
-#: core/templates/base.html:90
+#: core/templates/base.html:92
 msgid ""
 "Climpact for Python is an independent open-source project. It is not "
 "affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact for R."
 msgstr ""
 
-#: core/templates/base.html:90 help/templates/help/index.html:82
+#: core/templates/base.html:92 help/templates/help/index.html:82
 msgid "About"
 msgstr ""
 
-#: core/templates/base.html:91
+#: core/templates/base.html:93
 #, python-format
 msgid "Climpact web, version %(version)s"
 msgstr ""
 
-#: core/templates/base.html:92
+#: core/templates/base.html:94
 msgid "Accessibility"
 msgstr ""
 
@@ -1413,7 +1439,7 @@ msgstr ""
 msgid "Wettest days, very wet days, dry and wet spells, SPI and SPEI."
 msgstr ""
 
-#: core/templates/core/home.html:153 help/indices.py:192
+#: core/templates/core/home.html:153 help/indices.py:193
 msgid "Heatwaves"
 msgstr ""
 
@@ -1978,7 +2004,7 @@ msgid ""
 msgstr ""
 
 #: core/templates/core/patterns.html:269 core/views.py:235 core/views.py:331
-#: help/indices.py:109
+#: help/indices.py:110
 msgid "Hottest day"
 msgstr ""
 
@@ -2022,13 +2048,14 @@ msgid "Period"
 msgstr ""
 
 #: core/templates/core/patterns.html:278 core/views.py:338
-#: gridded/map_page.py:55 gridded/runs.py:470 stations/views_indices.py:730
+#: gridded/map_page.py:55 gridded/runs.py:470 stations/break_settings.py:59
+#: stations/views_indices.py:730
 msgid "Annual"
 msgstr ""
 
 #: core/templates/core/patterns.html:278 core/views.py:339
-#: gridded/map_page.py:55 gridded/runs.py:471 stations/results.py:242
-#: stations/views_indices.py:730
+#: gridded/map_page.py:55 gridded/runs.py:471 stations/break_settings.py:59
+#: stations/results.py:242 stations/views_indices.py:730
 msgid "Monthly"
 msgstr ""
 
@@ -2477,7 +2504,7 @@ msgstr ""
 msgid "How to read this"
 msgstr ""
 
-#: core/templates/core/patterns.html:535 help/reference.py:419
+#: core/templates/core/patterns.html:535 help/reference.py:430
 #: help/sections.py:153
 msgid "Missing data"
 msgstr ""
@@ -2713,7 +2740,7 @@ msgstr ""
 
 #: core/views.py:174 core/views.py:748 core/views.py:749 core/views.py:750
 #: core/views.py:751 stations/templates/stations/_inputs_bar.html:13
-#: stations/views_workspace.py:459 stations/workspace.py:1058
+#: stations/views_workspace.py:446 stations/workspace.py:1058
 msgid "Edit"
 msgstr ""
 
@@ -2721,16 +2748,16 @@ msgstr ""
 #: gridded/setup_page.py:590 gridded/setup_page.py:595
 #: gridded/setup_page.py:601 gridded/setup_page.py:617
 #: gridded/setup_page.py:762 gridded/stages.py:737
-#: gridded/templates/gridded/setup.html:106 help/reference.py:417
+#: gridded/templates/gridded/setup.html:106 help/reference.py:428
 #: help/templates/help/index_reference.html:39
 #: stations/templates/stations/_unit.html:18
-#: stations/templates/stations/_workspaces_table.html:17
+#: stations/templates/stations/_workspaces_table.html:17 stations/views.py:832
 #: stations/views_add.py:107 stations/workspace.py:863
 msgid "Base period"
 msgstr ""
 
-#: core/views.py:178 core/views.py:750 stations/views_add.py:111
-#: stations/workspace.py:864
+#: core/views.py:178 core/views.py:750 stations/views.py:836
+#: stations/views_add.py:111 stations/workspace.py:864
 msgid "Quality thresholds"
 msgstr ""
 
@@ -2741,13 +2768,13 @@ msgid "Defaults"
 msgstr ""
 
 #: core/views.py:179 core/views.py:751 core/views.py:776 help/topics.py:74
-#: stations/templates/stations/_add_table.html:20 stations/views_add.py:112
-#: stations/workspace.py:865
+#: stations/templates/stations/_add_table.html:20 stations/views.py:842
+#: stations/views_add.py:112 stations/workspace.py:865
 msgid "Index settings"
 msgstr ""
 
 #: core/views.py:180 stations/templates/stations/workspace_breaks.html:19
-#: stations/views_workspace.py:451
+#: stations/views_workspace.py:438
 msgid "Break detection"
 msgstr ""
 
@@ -2829,15 +2856,15 @@ msgstr ""
 msgid "in 2 days"
 msgstr ""
 
-#: core/views.py:236 help/indices.py:122
+#: core/views.py:236 help/indices.py:123
 msgid "Warm nights"
 msgstr ""
 
-#: core/views.py:237 help/indices.py:119
+#: core/views.py:237 help/indices.py:120
 msgid "Cool days"
 msgstr ""
 
-#: core/views.py:238 core/views.py:635 help/indices.py:139
+#: core/views.py:238 core/views.py:635 help/indices.py:140
 msgid "Wet-day total"
 msgstr ""
 
@@ -2846,7 +2873,7 @@ msgid "Newcastle Nobbys"
 msgstr ""
 
 #: core/views.py:279 stations/templates/stations/_trends.html:78
-#: stations/workspace_files.py:100
+#: stations/workspace_files.py:115
 msgid "failed"
 msgstr ""
 
@@ -2946,14 +2973,14 @@ msgstr ""
 msgid "Station 1 of 6"
 msgstr ""
 
-#: core/views.py:395 gridded/runs.py:425 stations/views_workspace.py:100
+#: core/views.py:395 gridded/runs.py:425 stations/views_workspace.py:87
 #: stations/workspace.py:777
 #, python-format
 msgid "base %(start)s–%(end)s"
 msgstr ""
 
-#: core/views.py:396 stations/views_add.py:112 stations/views_workspace.py:84
-#: stations/workspace.py:789 stations/workspace_files.py:321
+#: core/views.py:396 stations/views_add.py:112 stations/workspace.py:789
+#: stations/workspace_files.py:244
 msgid "ET-SCI defaults"
 msgstr ""
 
@@ -3001,7 +3028,7 @@ msgstr ""
 #: stations/templates/stations/_breaks_history.html:30
 #: stations/templates/stations/_overview.html:42
 #: stations/templates/stations/_trends.html:66
-#: stations/templates/stations/workspace_files.html:65
+#: stations/templates/stations/workspace_files.html:65 stations/views.py:825
 #: stations/workspace.py:862
 msgid "Station"
 msgstr ""
@@ -3083,7 +3110,7 @@ msgstr ""
 msgid "Theme hues, each with its tint"
 msgstr ""
 
-#: core/views.py:634 help/index_messages.py:18 help/indices.py:106
+#: core/views.py:634 help/index_messages.py:18 help/indices.py:107
 msgid "Summer days"
 msgstr ""
 
@@ -3097,7 +3124,7 @@ msgstr ""
 msgid "Rain"
 msgstr ""
 
-#: core/views.py:637 help/indices.py:121
+#: core/views.py:637 help/indices.py:122
 msgid "Cold nights"
 msgstr ""
 
@@ -3106,7 +3133,7 @@ msgstr ""
 msgid "Cold"
 msgstr ""
 
-#: core/views.py:719 gridded/runs.py:460 help/indices.py:193
+#: core/views.py:719 gridded/runs.py:460 help/indices.py:194
 #: stations/themes.py:58
 msgid "Drought"
 msgstr ""
@@ -3139,11 +3166,11 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: core/views.py:770
+#: core/views.py:770 stations/views.py:833
 msgid "The years the percentile indices are compared with."
 msgstr ""
 
-#: core/views.py:777
+#: core/views.py:777 stations/views.py:843
 msgid "The choices some indices depend on, and the files a run writes."
 msgstr ""
 
@@ -3279,7 +3306,7 @@ msgstr ""
 msgid "Enter %(max)s or less."
 msgstr ""
 
-#: gridded/forms.py:268 gridded/setup_page.py:32 stations/qc_plots.py:217
+#: gridded/forms.py:268 gridded/setup_page.py:32 stations/qc_plots.py:216
 #: stations/qc_review.py:68
 msgid "Maximum temperature (TX)"
 msgstr ""
@@ -3289,7 +3316,7 @@ msgstr ""
 msgid "Choose the variable."
 msgstr ""
 
-#: gridded/forms.py:272 gridded/setup_page.py:33 stations/qc_plots.py:218
+#: gridded/forms.py:272 gridded/setup_page.py:33 stations/qc_plots.py:217
 #: stations/qc_review.py:69
 msgid "Minimum temperature (TN)"
 msgstr ""
@@ -3602,7 +3629,7 @@ msgid ""
 "%(a)s is in %(ua)s and %(b)s in %(ub)s; the files must have the same units."
 msgstr ""
 
-#: gridded/inspection.py:345 gridded/inspection.py:346 help/indices.py:219
+#: gridded/inspection.py:345 gridded/inspection.py:346 help/indices.py:220
 msgid "no units"
 msgstr ""
 
@@ -3863,7 +3890,7 @@ msgstr ""
 msgid "Yes: the interval excludes zero"
 msgstr ""
 
-#: gridded/map_page.py:853 help/reference.py:340
+#: gridded/map_page.py:853 help/reference.py:351
 #: stations/templates/stations/_index_detail.html:41
 msgid "No"
 msgstr ""
@@ -4066,19 +4093,19 @@ msgstr[1] ""
 msgid "%(cells)s, %(count)s with data"
 msgstr ""
 
-#: gridded/runs.py:429 stations/workspace_files.py:102
+#: gridded/runs.py:429 stations/workspace_files.py:117
 msgid "calculating"
 msgstr ""
 
 #: gridded/runs.py:435 gridded/setup_page.py:623 gridded/setup_page.py:864
-#: gridded/stages.py:746 stations/workspace_files.py:625
+#: gridded/stages.py:746 stations/workspace_files.py:656
 #, python-format
 msgid "%(count)s file"
 msgid_plural "%(count)s files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/runs.py:445 stations/views_workspace.py:107
+#: gridded/runs.py:445 stations/views_workspace.py:94
 #, python-format
 msgid "kept until %(date)s"
 msgstr ""
@@ -4115,16 +4142,6 @@ msgstr ""
 
 #: gridded/setup_page.py:44
 msgid "Min temperature"
-msgstr ""
-
-#: gridded/setup_page.py:50 gridded/setup_page.py:51 gridded/setup_page.py:52
-#: gridded/setup_page.py:53 help/indices.py:212 stations/forms.py:122
-#: stations/qc_plots.py:308 stations/qc_plots.py:343 stations/results.py:464
-#: stations/templates/stations/_indices_unit.html:12
-#: stations/templates/stations/_indices_unit.html:14
-#: stations/templates/stations/_indices_unit.html:16
-#: stations/templates/stations/_indices_unit.html:18
-msgid "days"
 msgstr ""
 
 #: gridded/setup_page.py:127
@@ -4211,7 +4228,7 @@ msgstr ""
 msgid "same grid and time axis in every file ✓"
 msgstr ""
 
-#: gridded/setup_page.py:534 stations/results.py:335 stations/results.py:706
+#: gridded/setup_page.py:534 stations/results.py:335 stations/results.py:703
 msgid ", "
 msgstr ""
 
@@ -4245,7 +4262,7 @@ msgstr ""
 #: gridded/setup_page.py:570 gridded/setup_page.py:585
 #: gridded/setup_page.py:757 gridded/setup_page.py:906
 #: gridded/templates/gridded/files.html:42
-#: gridded/templates/gridded/setup.html:42
+#: gridded/templates/gridded/setup.html:42 stations/break_settings.py:348
 msgid "Variables"
 msgstr ""
 
@@ -4422,7 +4439,7 @@ msgstr ""
 msgid "Wrote"
 msgstr ""
 
-#: gridded/setup_page.py:876 help/reference.py:418
+#: gridded/setup_page.py:876 help/reference.py:429
 #: stations/templates/stations/add.html:148
 msgid "Settings"
 msgstr ""
@@ -4895,7 +4912,7 @@ msgstr ""
 #: gridded/stages.py:726 gridded/templates/gridded/setup.html:36
 #: gridded/views.py:819 help/sections.py:262 help/sections.py:323
 #: stations/templates/stations/_settings_fields.html:56
-#: stations/views_workspace.py:127 stations/workspace.py:498
+#: stations/views_workspace.py:114 stations/workspace.py:498
 msgid "Files"
 msgstr ""
 
@@ -5835,12 +5852,12 @@ msgstr ""
 msgid "Loaded: %(name)s. Choose another file to replace it."
 msgstr ""
 
-#: gridded/templates/gridded/setup.html:119 help/reference.py:650
+#: gridded/templates/gridded/setup.html:119 help/reference.py:661
 #: stations/templates/stations/_indices.html:30
 msgid "All"
 msgstr ""
 
-#: gridded/templates/gridded/setup.html:120 help/reference.py:387
+#: gridded/templates/gridded/setup.html:120 help/reference.py:398
 msgid "None"
 msgstr ""
 
@@ -6125,41 +6142,41 @@ msgid ""
 "sector data file, with examples."
 msgstr ""
 
-#: help/guides.py:295
+#: help/guides.py:304
 #, python-format
 msgid "Units: %(units)s"
 msgstr ""
 
-#: help/guides.py:297
+#: help/guides.py:306
 msgid "yearly and monthly values"
 msgstr ""
 
-#: help/guides.py:299
+#: help/guides.py:308
 msgid "monthly values"
 msgstr ""
 
-#: help/guides.py:301
+#: help/guides.py:310
 msgid "yearly values"
 msgstr ""
 
-#: help/guides.py:303
+#: help/guides.py:312
 msgid "uses the base period"
 msgstr ""
 
-#: help/guides.py:310
+#: help/guides.py:319
 msgid "an extra time scale"
 msgstr ""
 
-#: help/guides.py:311
+#: help/guides.py:320
 #, python-format
 msgid "You choose %(what)s in the index settings, in Your inputs."
 msgstr ""
 
-#: help/guides.py:370
+#: help/guides.py:379
 msgid "Help topic"
 msgstr ""
 
-#: help/index_messages.py:8 help/indices.py:101
+#: help/index_messages.py:8 help/indices.py:102
 msgid "Frost days"
 msgstr ""
 
@@ -6191,7 +6208,7 @@ msgstr ""
 msgid "Annual number of days when TN < -20 °C"
 msgstr ""
 
-#: help/index_messages.py:16 help/indices.py:105
+#: help/index_messages.py:16 help/indices.py:106
 msgid "Ice days"
 msgstr ""
 
@@ -6203,7 +6220,7 @@ msgstr ""
 msgid "Annual number of days when TX > 25 °C"
 msgstr ""
 
-#: help/index_messages.py:20 help/indices.py:107
+#: help/index_messages.py:20 help/indices.py:108
 msgid "Tropical nights"
 msgstr ""
 
@@ -6211,7 +6228,7 @@ msgstr ""
 msgid "Annual number of days when TN > 20 °C"
 msgstr ""
 
-#: help/index_messages.py:22 help/indices.py:108
+#: help/index_messages.py:22 help/indices.py:109
 msgid "Growing season length"
 msgstr ""
 
@@ -6253,7 +6270,7 @@ msgstr ""
 msgid "Annual coldest daily TX"
 msgstr ""
 
-#: help/index_messages.py:34 help/indices.py:113
+#: help/index_messages.py:34 help/indices.py:114
 msgid "Daily temperature range"
 msgstr ""
 
@@ -6389,7 +6406,7 @@ msgstr ""
 msgid "Annual number of days when TX >= 35 °C"
 msgstr ""
 
-#: help/index_messages.py:74 help/indices.py:129
+#: help/index_messages.py:74 help/indices.py:130
 msgid "Very warm day threshold"
 msgstr ""
 
@@ -6397,7 +6414,7 @@ msgstr ""
 msgid "Value of 95th percentile of TX"
 msgstr ""
 
-#: help/index_messages.py:76 help/indices.py:130
+#: help/index_messages.py:76 help/indices.py:131
 msgid "Heating degree days"
 msgstr ""
 
@@ -6407,7 +6424,7 @@ msgid ""
 "temperature and TM < n)"
 msgstr ""
 
-#: help/index_messages.py:80 help/indices.py:131
+#: help/index_messages.py:80 help/indices.py:132
 msgid "Cooling degree days"
 msgstr ""
 
@@ -6417,7 +6434,7 @@ msgid ""
 "temperature and TM > n)"
 msgstr ""
 
-#: help/index_messages.py:84 help/indices.py:132
+#: help/index_messages.py:84 help/indices.py:133
 msgid "Growing degree days"
 msgstr ""
 
@@ -6622,207 +6639,453 @@ msgstr ""
 msgid "Annual mean daily minimum temperature"
 msgstr ""
 
-#: help/indices.py:102
-msgid "Days TN < 2 °C"
+#: help/index_messages.py:145
+msgid "Monthly number of days when TN < 0 °C"
+msgstr ""
+
+#: help/index_messages.py:146
+msgid "Monthly number of days when TN < 2 °C"
+msgstr ""
+
+#: help/index_messages.py:147
+msgid "Monthly number of days when TN < -2 °C"
+msgstr ""
+
+#: help/index_messages.py:148
+msgid "Monthly number of days when TN < -20 °C"
+msgstr ""
+
+#: help/index_messages.py:149
+msgid "Monthly number of days when TX < 0 °C"
+msgstr ""
+
+#: help/index_messages.py:150
+msgid "Monthly number of days when TX > 25 °C"
+msgstr ""
+
+#: help/index_messages.py:151
+msgid "Monthly number of days when TN > 20 °C"
+msgstr ""
+
+#: help/index_messages.py:152
+msgid "Monthly warmest daily TX"
+msgstr ""
+
+#: help/index_messages.py:153
+msgid "Monthly coldest daily TN"
+msgstr ""
+
+#: help/index_messages.py:154
+msgid "Monthly warmest daily TN"
+msgstr ""
+
+#: help/index_messages.py:155
+msgid "Monthly coldest daily TX"
+msgstr ""
+
+#: help/index_messages.py:156
+msgid "Mean monthly difference between daily TX and daily TN"
+msgstr ""
+
+#: help/index_messages.py:157
+msgid "Monthly percentage of days when TX > 50th percentile"
+msgstr ""
+
+#: help/index_messages.py:158
+msgid "Monthly percentage of days when TX < 10th percentile"
+msgstr ""
+
+#: help/index_messages.py:159
+msgid "Monthly percentage of days when TX > 90th percentile"
+msgstr ""
+
+#: help/index_messages.py:160
+msgid "Monthly percentage of days when TN < 10th percentile"
+msgstr ""
+
+#: help/index_messages.py:161
+msgid "Monthly percentage of days when TN > 90th percentile"
+msgstr ""
+
+#: help/index_messages.py:162
+msgid "Monthly number of days when TM >= 5 °C"
+msgstr ""
+
+#: help/index_messages.py:163
+msgid "Monthly number of days when TM < 5 °C"
+msgstr ""
+
+#: help/index_messages.py:164
+msgid "Monthly number of days when TM >= 10 °C"
+msgstr ""
+
+#: help/index_messages.py:165
+msgid "Monthly number of days when TM < 10 °C"
+msgstr ""
+
+#: help/index_messages.py:166
+msgid "Monthly number of days when TX >= 30 °C"
+msgstr ""
+
+#: help/index_messages.py:167
+msgid "Monthly number of days when TX >= 35 °C"
+msgstr ""
+
+#: help/index_messages.py:168
+msgid "Monthly number of days when precipitation >= 10 mm"
+msgstr ""
+
+#: help/index_messages.py:169
+msgid "Monthly number of days when precipitation >= 20 mm"
+msgstr ""
+
+#: help/index_messages.py:170
+msgid "Maximum monthly 1-day precipitation total"
+msgstr ""
+
+#: help/index_messages.py:171
+msgid "Maximum monthly 5-day precipitation total"
+msgstr ""
+
+#: help/index_messages.py:172
+msgid "Monthly sum of daily precipitation >= 1.0 mm"
+msgstr ""
+
+#: help/index_messages.py:173
+msgid "Monthly mean daily mean temperature"
+msgstr ""
+
+#: help/index_messages.py:174
+msgid "Monthly mean daily maximum temperature"
+msgstr ""
+
+#: help/index_messages.py:175
+msgid "Monthly mean daily minimum temperature"
+msgstr ""
+
+#: help/index_messages.py:176
+msgid "mean temperature of all heatwave events"
+msgstr ""
+
+#: help/index_messages.py:177
+msgid "peak temperature of the hottest heatwave event"
+msgstr ""
+
+#: help/index_messages.py:178
+msgid "number of discreet heatwave events"
+msgstr ""
+
+#: help/index_messages.py:179
+msgid "length of longest heatwave event"
+msgstr ""
+
+#: help/index_messages.py:180
+msgid "number of days contributing to heatwave events"
+msgstr ""
+
+#: help/index_messages.py:181
+msgid "Heatwave Magnitude"
+msgstr ""
+
+#: help/index_messages.py:182
+msgid "Heatwave Amplitude"
+msgstr ""
+
+#: help/index_messages.py:183
+msgid "Heatwave Number"
+msgstr ""
+
+#: help/index_messages.py:184
+msgid "Heatwave Duration"
+msgstr ""
+
+#: help/index_messages.py:185
+msgid "Heatwave Frequency"
+msgstr ""
+
+#: help/index_messages.py:186
+msgid "Duration of the longest EHF heatwave."
+msgstr ""
+
+#: help/index_messages.py:187
+msgid "Mean EHF heatwave duration."
+msgstr ""
+
+#: help/index_messages.py:188
+msgid "Mean of the maximum severity of each EHF heatwave."
+msgstr ""
+
+#: help/index_messages.py:189
+msgid "Mean of the maximum intensity of each EHF heatwave."
+msgstr ""
+
+#: help/index_messages.py:190
+msgid "Sum of EHF heatwave severities."
+msgstr ""
+
+#: help/index_messages.py:191
+msgid "Sum of EHF heatwave intensities."
+msgstr ""
+
+#: help/index_messages.py:192
+msgid "Number of EHF heatwaves."
+msgstr ""
+
+#: help/index_messages.py:193
+msgid "Number of days contributing to EHF heatwaves."
+msgstr ""
+
+#: help/index_messages.py:195
+#, python-format
+msgid ""
+"Annual number of days with at least %(n)s consecutive days when TX > 90th "
+"percentile"
+msgstr ""
+
+#: help/index_messages.py:198
+#, python-format
+msgid ""
+"Annual number of days with at least %(n)s consecutive days when TN < 10th "
+"percentile"
+msgstr ""
+
+#: help/index_messages.py:200
+#, python-format
+msgid "Annual sum of %(n)s - TM"
+msgstr ""
+
+#: help/index_messages.py:201
+#, python-format
+msgid "Annual sum of TM - %(n)s"
+msgstr ""
+
+#: help/index_messages.py:202
+#, python-format
+msgid "Maximum annual %(n)s-day precipitation total"
+msgstr ""
+
+#: help/index_messages.py:203
+#, python-format
+msgid "Maximum monthly %(n)s-day precipitation total"
+msgstr ""
+
+#: help/index_messages.py:204
+#, python-format
+msgid "Number of days when precipitation >= %(n)s"
+msgstr ""
+
+#: help/index_messages.py:206
+#, python-format
+msgid ""
+"Number of %(n)s consecutive days where both TX > 95th percentile and TN > "
+"95th percentile"
+msgstr ""
+
+#: help/index_messages.py:209
+#, python-format
+msgid ""
+"Number of %(n)s consecutive days where both TX < 5th percentile and TN < 5th "
+"percentile"
+msgstr ""
+
+#: help/index_messages.py:211
+#, python-format
+msgid "Number of days where %(what)s"
 msgstr ""
 
 #: help/indices.py:103
-msgid "Days TN < -2 °C"
+msgid "Days TN < 2 °C"
 msgstr ""
 
 #: help/indices.py:104
+msgid "Days TN < -2 °C"
+msgstr ""
+
+#: help/indices.py:105
 msgid "Days TN < -20 °C"
 msgstr ""
 
-#: help/indices.py:110
+#: help/indices.py:111
 msgid "Coldest night"
 msgstr ""
 
-#: help/indices.py:111
+#: help/indices.py:112
 msgid "Warmest night"
 msgstr ""
 
-#: help/indices.py:112
+#: help/indices.py:113
 msgid "Coldest day"
 msgstr ""
 
-#: help/indices.py:114
+#: help/indices.py:115
 msgid "Warm spell duration"
 msgstr ""
 
-#: help/indices.py:115
+#: help/indices.py:116
 #, python-format
 msgid "Warm spell duration, %(n)s+ days"
 msgstr ""
 
-#: help/indices.py:116
+#: help/indices.py:117
 msgid "Cold spell duration"
 msgstr ""
 
-#: help/indices.py:117
+#: help/indices.py:118
 #, python-format
 msgid "Cold spell duration, %(n)s+ days"
 msgstr ""
 
-#: help/indices.py:118
+#: help/indices.py:119
 msgid "Days above median TX"
 msgstr ""
 
-#: help/indices.py:120
+#: help/indices.py:121
 msgid "Warm days"
 msgstr ""
 
-#: help/indices.py:123
+#: help/indices.py:124
 msgid "Days TM ≥ 5 °C"
 msgstr ""
 
-#: help/indices.py:124
+#: help/indices.py:125
 msgid "Days TM < 5 °C"
 msgstr ""
 
-#: help/indices.py:125
+#: help/indices.py:126
 msgid "Days TM ≥ 10 °C"
 msgstr ""
 
-#: help/indices.py:126
+#: help/indices.py:127
 msgid "Days TM < 10 °C"
 msgstr ""
 
-#: help/indices.py:127
+#: help/indices.py:128
 msgid "Days TX ≥ 30 °C"
 msgstr ""
 
-#: help/indices.py:128
+#: help/indices.py:129
 msgid "Days TX ≥ 35 °C"
 msgstr ""
 
-#: help/indices.py:133
+#: help/indices.py:134
 msgid "Longest dry spell"
 msgstr ""
 
-#: help/indices.py:134
+#: help/indices.py:135
 msgid "Longest wet spell"
 msgstr ""
 
-#: help/indices.py:135
+#: help/indices.py:136
 msgid "Days ≥ 10 mm"
 msgstr ""
 
-#: help/indices.py:136
+#: help/indices.py:137
 msgid "Days ≥ 20 mm"
 msgstr ""
 
-#: help/indices.py:137
+#: help/indices.py:138
 msgid "Wettest day"
 msgstr ""
 
-#: help/indices.py:138
+#: help/indices.py:139
 msgid "Wettest 5 days"
 msgstr ""
 
-#: help/indices.py:140
+#: help/indices.py:141
 msgid "Rain per wet day"
 msgstr ""
 
-#: help/indices.py:141
+#: help/indices.py:142
 msgid "Very wet days total"
 msgstr ""
 
-#: help/indices.py:142
+#: help/indices.py:143
 msgid "Extremely wet days total"
 msgstr ""
 
-#: help/indices.py:143
+#: help/indices.py:144
 msgid "Share from very wet days"
 msgstr ""
 
-#: help/indices.py:144
-msgid "Share from extremely wet days"
-msgstr ""
-
 #: help/indices.py:145
-#, python-format
-msgid "Wettest %(n)s days"
+msgid "Share from extremely wet days"
 msgstr ""
 
 #: help/indices.py:146
 #, python-format
-msgid "Days ≥ %(n)s mm"
+msgid "Wettest %(n)s days"
 msgstr ""
 
 #: help/indices.py:147
 #, python-format
-msgid "Hot days and nights, %(n)s in a row"
+msgid "Days ≥ %(n)s mm"
 msgstr ""
 
 #: help/indices.py:148
 #, python-format
-msgid "Cold days and nights, %(n)s in a row"
+msgid "Hot days and nights, %(n)s in a row"
 msgstr ""
 
 #: help/indices.py:149
-msgid "Heatwaves, Tx90 and Tn90"
+#, python-format
+msgid "Cold days and nights, %(n)s in a row"
 msgstr ""
 
 #: help/indices.py:150
-msgid "Heatwaves and cold waves, EHF"
+msgid "Heatwaves, Tx90 and Tn90"
 msgstr ""
 
 #: help/indices.py:151
-#, python-format
-msgid "SPEI, %(n)s months"
+msgid "Heatwaves and cold waves, EHF"
 msgstr ""
 
 #: help/indices.py:152
 #, python-format
-msgid "SPI, %(n)s months"
+msgid "SPEI, %(n)s months"
 msgstr ""
 
 #: help/indices.py:153
-msgid "Mean temperature"
+#, python-format
+msgid "SPI, %(n)s months"
 msgstr ""
 
 #: help/indices.py:154
-msgid "Mean maximum"
+msgid "Mean temperature"
 msgstr ""
 
 #: help/indices.py:155
+msgid "Mean maximum"
+msgstr ""
+
+#: help/indices.py:156
 msgid "Mean minimum"
 msgstr ""
 
-#: help/indices.py:166
+#: help/indices.py:167
 msgid "Temperature: days above or below a fixed value"
 msgstr ""
 
-#: help/indices.py:172
+#: help/indices.py:173
 msgid "Temperature: extremes, means and range"
 msgstr ""
 
-#: help/indices.py:177
+#: help/indices.py:178
 msgid "Temperature: compared with the base period"
 msgstr ""
 
-#: help/indices.py:183
+#: help/indices.py:184
 msgid "Temperature: growing season and degree days"
 msgstr ""
 
-#: help/indices.py:214
+#: help/indices.py:215
 msgid "% of days"
 msgstr ""
 
-#: help/indices.py:215
-msgid "degree-days"
-msgstr ""
-
-#: help/indices.py:217
+#: help/indices.py:218
 msgid "mm per day"
 msgstr ""
 
-#: help/indices.py:218
-msgid "events"
-msgstr ""
-
-#: help/indices.py:220
+#: help/indices.py:221
 msgid "several"
 msgstr ""
 
@@ -6846,93 +7109,93 @@ msgstr ""
 msgid "99th percentile"
 msgstr ""
 
-#: help/reference.py:298
+#: help/reference.py:309
 msgid "TM (the mean of TX and TN)"
 msgstr ""
 
-#: help/reference.py:304
+#: help/reference.py:315
 msgid "Daily (DAY): one value for each calendar day"
 msgstr ""
 
-#: help/reference.py:306
+#: help/reference.py:317
 msgid "Monthly (MON) only, over 3, 6 and 12 months and one more you choose"
 msgstr ""
 
-#: help/reference.py:308
+#: help/reference.py:319
 msgid "Yearly (ANN) and monthly (MON)"
 msgstr ""
 
-#: help/reference.py:309
+#: help/reference.py:320
 msgid "Yearly (ANN) only"
 msgstr ""
 
-#: help/reference.py:309
+#: help/reference.py:320
 msgid "Monthly (MON) only"
 msgstr ""
 
-#: help/reference.py:314 help/reference.py:322
+#: help/reference.py:325 help/reference.py:333
 msgid ""
 "Yes: a percentile for each calendar day, from a 5-day window in the base "
 "period (1971–2000 by default)"
 msgstr ""
 
-#: help/reference.py:318
+#: help/reference.py:329
 msgid ""
 "Yes: the percentile for each calendar day, from a 5-day window in the base "
 "period (1971–2000 by default)"
 msgstr ""
 
-#: help/reference.py:326
+#: help/reference.py:337
 msgid ""
 "Yes: the percentiles of TX and TN for each calendar day, from a 5-day window "
 "in the base period (1971–2000 by default)"
 msgstr ""
 
-#: help/reference.py:329
+#: help/reference.py:340
 msgid "Yes: a percentile of the wet days of the base period"
 msgstr ""
 
-#: help/reference.py:330
+#: help/reference.py:341
 msgid "Yes: the distribution is fitted to the base period's months"
 msgstr ""
 
-#: help/reference.py:333
+#: help/reference.py:344
 msgid "Yes: the 90th percentile for each calendar day, from a 15-day window"
 msgstr ""
 
-#: help/reference.py:334
+#: help/reference.py:345
 msgid ""
 "Yes: the 95th percentile of TM, and the 85th of positive EHF, in the base "
 "period"
 msgstr ""
 
-#: help/reference.py:342
+#: help/reference.py:353
 msgid "Yes"
 msgstr ""
 
-#: help/reference.py:349
+#: help/reference.py:360
 #, python-format
 msgid ""
 "no yearly value when more than %(days)s days of the year, or any month, are "
 "missing"
 msgstr ""
 
-#: help/reference.py:351
+#: help/reference.py:362
 #, python-format
 msgid "no monthly value when more than %(days)s days of the month are missing"
 msgstr ""
 
-#: help/reference.py:356
+#: help/reference.py:367
 msgid ""
 "a month needs every month of its time scale; a short base period leaves many "
 "months missing"
 msgstr ""
 
-#: help/reference.py:360
+#: help/reference.py:371
 msgid "calculated from the days of the base period that are not missing"
 msgstr ""
 
-#: help/reference.py:393
+#: help/reference.py:404
 #, python-format
 msgid ""
 "%(label)s: default %(default)s%(unit)s. Set it in the index settings, or "
@@ -6940,74 +7203,74 @@ msgid ""
 "%(example)s%(unit)s is written %(name)s"
 msgstr ""
 
-#: help/reference.py:412
+#: help/reference.py:423
 msgid "Definition (ET-SCI)"
 msgstr ""
 
-#: help/reference.py:413
+#: help/reference.py:424
 msgid "Name in Climpact for R"
 msgstr ""
 
-#: help/reference.py:414 help/templates/help/index_reference.html:39
+#: help/reference.py:425 help/templates/help/index_reference.html:39
 msgid "Unit"
 msgstr ""
 
-#: help/reference.py:415
+#: help/reference.py:426
 msgid "Time scales"
 msgstr ""
 
-#: help/reference.py:416
+#: help/reference.py:427
 msgid "Uses"
 msgstr ""
 
-#: help/reference.py:447 help/reference.py:456 help/reference.py:478
+#: help/reference.py:458 help/reference.py:467 help/reference.py:489
 msgid "Station, yearly"
 msgstr ""
 
-#: help/reference.py:449
+#: help/reference.py:460
 #, python-format
 msgid "also %(parts)s, and the same for TN90"
 msgstr ""
 
-#: help/reference.py:458
+#: help/reference.py:469
 #, python-format
 msgid "also %(parts)s"
 msgstr ""
 
-#: help/reference.py:460
+#: help/reference.py:471
 msgid "Station, daily"
 msgstr ""
 
-#: help/reference.py:465 help/reference.py:482
+#: help/reference.py:476 help/reference.py:493
 msgid "Station, monthly"
 msgstr ""
 
-#: help/reference.py:473
+#: help/reference.py:484
 msgid "Station, daily thresholds"
 msgstr ""
 
-#: help/reference.py:492
+#: help/reference.py:503
 msgid "Gridded, yearly"
 msgstr ""
 
-#: help/reference.py:493
+#: help/reference.py:504
 msgid "Gridded, monthly"
 msgstr ""
 
-#: help/reference.py:494
+#: help/reference.py:505
 msgid "Gridded, daily thresholds"
 msgstr ""
 
-#: help/reference.py:501
+#: help/reference.py:512
 msgid "a scale dimension: 3, 6 and 12 months"
 msgstr ""
 
-#: help/reference.py:503
+#: help/reference.py:514
 #, python-format
 msgid "%(count)s variables"
 msgstr ""
 
-#: help/reference.py:530
+#: help/reference.py:541
 #, python-format
 msgid "writes %(file)s"
 msgstr ""
@@ -8757,7 +9020,7 @@ msgstr ""
 msgid "%(m)d min %(s)d s"
 msgstr ""
 
-#: settings.py:176
+#: settings.py:181
 msgid "English"
 msgstr ""
 
@@ -8973,142 +9236,189 @@ msgid_plural "Add %(count)d stations and check them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:98 stations/break_settings.py:290
+#: stations/break_settings.py:54
+msgid "a rank test, robust to outliers; one break at a time"
+msgstr ""
+
+#: stations/break_settings.py:55
+msgid "standard normal homogeneity test; most sensitive near the ends"
+msgstr ""
+
+#: stations/break_settings.py:56
+msgid "RHtests' penalised maximal F test; allows for a trend"
+msgstr ""
+
+#: stations/break_settings.py:57
+msgid "RHtests' penalised maximal t test; assumes no trend, so finds more"
+msgstr ""
+
+#: stations/break_settings.py:97 stations/break_settings.py:289
 #, python-format
 msgid "%(n)s event"
 msgid_plural "%(n)s events"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:100
+#: stations/break_settings.py:99
 #, python-format
 msgid "%(events)s for every station"
 msgstr ""
 
-#: stations/break_settings.py:102
+#: stations/break_settings.py:101
 #, python-format
 msgid "%(events)s for %(k)s station"
 msgid_plural "%(events)s for %(k)s stations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:118
+#: stations/break_settings.py:117
 #, python-format
 msgid "%(n)s more"
 msgstr ""
 
-#: stations/break_settings.py:121
+#: stations/break_settings.py:120
 msgid "no station"
 msgstr ""
 
-#: stations/break_settings.py:128
+#: stations/break_settings.py:127
 #, python-format
 msgid "%(names)s has none"
 msgid_plural "%(names)s have none"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:158
+#: stations/break_settings.py:157
 #, python-format
 msgid ""
 "The file is larger than %(kb)s kB; a station history is a few kilobytes."
 msgstr ""
 
-#: stations/break_settings.py:164
+#: stations/break_settings.py:163
 msgid "The file is not UTF-8 text. Save it as CSV UTF-8 and choose it again."
 msgstr ""
 
-#: stations/break_settings.py:170
+#: stations/break_settings.py:169
 msgid "The station history needs the columns date and event."
 msgstr ""
 
-#: stations/break_settings.py:177
+#: stations/break_settings.py:176
 #, python-format
 msgid ""
 "Line %(line)s: more fields than columns (put an event with a comma in double "
 "quotes)."
 msgstr ""
 
-#: stations/break_settings.py:184
+#: stations/break_settings.py:183
 #, python-brace-format
 msgid "Line {line}: date {date} is not YYYY-MM-DD, YYYY-MM or YYYY."
 msgstr ""
 
-#: stations/break_settings.py:191
+#: stations/break_settings.py:190
 #, python-format
 msgid "Line %(line)s: %(problem)s."
 msgstr ""
 
-#: stations/break_settings.py:277
+#: stations/break_settings.py:276
 #, python-format
 msgid "%(level)s%%"
 msgstr ""
 
-#: stations/break_settings.py:288
+#: stations/break_settings.py:287
 msgid "no station history"
 msgstr ""
 
-#: stations/break_settings.py:293
+#: stations/break_settings.py:292
 #, python-format
 msgid "history: %(events)s for every station"
 msgstr ""
 
-#: stations/break_settings.py:295
+#: stations/break_settings.py:294
 #, python-format
 msgid "history: %(events)s for %(k)s station"
 msgid_plural "history: %(events)s for %(k)s stations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:305
+#: stations/break_settings.py:304
 msgid "Off."
 msgstr ""
 
-#: stations/break_settings.py:307 stations/views_add.py:115
+#: stations/break_settings.py:306 stations/views_add.py:115
 msgid "On"
 msgstr ""
 
-#: stations/break_settings.py:312
+#: stations/break_settings.py:311
 #, python-format
 msgid "segments of %(years)s+ years"
 msgstr ""
 
-#: stations/break_settings.py:326
+#: stations/break_settings.py:325
 #, python-format
 msgid "Applying looks for breaks again in the station, about %(time)s."
 msgstr ""
 
-#: stations/break_settings.py:328
+#: stations/break_settings.py:327
 #, python-format
 msgid ""
 "Applying looks for breaks again in all %(count)s stations, about %(time)s."
 msgstr ""
 
-#: stations/break_settings.py:332
+#: stations/break_settings.py:331
 msgid "The checks and the indices don't change."
 msgstr ""
 
-#: stations/break_settings.py:418
+#: stations/break_settings.py:340
+msgid "Look for breaks"
+msgstr ""
+
+#: stations/break_settings.py:342
+msgid "Tests"
+msgstr ""
+
+#: stations/break_settings.py:354 stations/templates/stations/_indices.html:65
+#: stations/templates/stations/downloads.html:135
+msgid "Series"
+msgstr ""
+
+#: stations/break_settings.py:360
+msgid "Significance level"
+msgstr ""
+
+#: stations/break_settings.py:365
+msgid "Shortest segment"
+msgstr ""
+
+#: stations/break_settings.py:367
+#: stations/templates/stations/_breaks_detail.html:74
+msgid "Station history"
+msgstr ""
+
+#: stations/break_settings.py:371
+#: stations/templates/stations/_breaks_history.html:23
+msgid "Remove"
+msgstr ""
+
+#: stations/break_settings.py:417
 msgid "Choose at least one test."
 msgstr ""
 
-#: stations/break_settings.py:419
+#: stations/break_settings.py:418
 msgid "Choose at least one variable."
 msgstr ""
 
-#: stations/break_settings.py:420
+#: stations/break_settings.py:419
 msgid "Choose at least one series."
 msgstr ""
 
-#: stations/break_settings.py:426
+#: stations/break_settings.py:425
 msgid "PRCP is tested yearly only: choose Annual, or TX or TN."
 msgstr ""
 
-#: stations/break_settings.py:491
+#: stations/break_settings.py:490
 msgid "Break detection changed."
 msgstr ""
 
-#: stations/break_settings.py:497
+#: stations/break_settings.py:496
 #, python-format
 msgid "Looking for breaks in %(total)s station: %(done)s of %(total)s done."
 msgid_plural ""
@@ -9116,25 +9426,25 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:507 stations/overview.py:421
+#: stations/break_settings.py:506 stations/overview.py:421
 msgid "The indices don't change."
 msgstr ""
 
-#: stations/break_settings.py:512
+#: stations/break_settings.py:511
 #, python-format
 msgid "Breaks looked for again in %(done)s of %(total)s station."
 msgid_plural "Breaks looked for again in %(done)s of %(total)s stations."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:518
+#: stations/break_settings.py:517
 #, python-format
 msgid "%(n)s station's checks failed: its Quality says why."
 msgid_plural "%(n)s stations' checks failed: their Quality says why."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/break_settings.py:522
+#: stations/break_settings.py:521
 msgid "The indices didn't change."
 msgstr ""
 
@@ -9469,27 +9779,35 @@ msgstr ""
 msgid "%(name)s: quality checks"
 msgstr ""
 
-#: stations/copy_station.py:56 stations/views_workspace.py:99
+#: stations/copy_station.py:55 stations/views_workspace.py:86
 #, python-format
 msgid "%(count)s station"
 msgid_plural "%(count)s stations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/copy_station.py:57
+#: stations/copy_station.py:56
 #, python-format
 msgid "base %(period)s"
 msgstr ""
 
-#: stations/copy_station.py:59
+#: stations/copy_station.py:58
 msgid "has a station of this name"
 msgstr ""
 
-#: stations/copy_station.py:78
+#: stations/copy_station.py:66
+msgid "Copy to"
+msgstr ""
+
+#: stations/copy_station.py:68
+msgid "Choose a workspace."
+msgstr ""
+
+#: stations/copy_station.py:77
 msgid "A new workspace, with this workspace's settings"
 msgstr ""
 
-#: stations/copy_station.py:92
+#: stations/copy_station.py:91
 #, python-format
 msgid ""
 "%(workspace)s already has a station called %(name)s. Choose another "
@@ -9918,30 +10236,30 @@ msgstr ""
 msgid "%(series)s (%(units)s)"
 msgstr ""
 
-#: stations/index_detail.py:228
+#: stations/index_detail.py:231
 #, python-format
 msgid "%(series)s, with Sen's slope dashed."
 msgstr ""
 
-#: stations/index_detail.py:229
+#: stations/index_detail.py:232
 #, python-format
 msgid "%(series)s."
 msgstr ""
 
-#: stations/index_detail.py:236
+#: stations/index_detail.py:239
 #, python-format
 msgid "%(present)s of %(total)s"
 msgstr ""
 
-#: stations/index_detail.py:242
+#: stations/index_detail.py:245
 msgid "Years used"
 msgstr ""
 
-#: stations/index_detail.py:244
+#: stations/index_detail.py:247
 msgid "Months used"
 msgstr ""
 
-#: stations/index_detail.py:245
+#: stations/index_detail.py:248
 msgid "Values used"
 msgstr ""
 
@@ -10195,6 +10513,7 @@ msgid "No indices"
 msgstr ""
 
 #: stations/overview.py:219 stations/templates/stations/results.html:55
+#: stations/views.py:821
 msgid "Replace the file"
 msgstr ""
 
@@ -10310,7 +10629,7 @@ msgstr[1] ""
 msgid "%(name)s failed:"
 msgstr ""
 
-#: stations/overview.py:503 stations/workspace_files.py:454
+#: stations/overview.py:503 stations/workspace_files.py:484
 msgid "The station could not be calculated."
 msgstr ""
 
@@ -10349,91 +10668,91 @@ msgid_plural "%(done)s stations calculated."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/qc_plots.py:216
+#: stations/qc_plots.py:215
 msgid "Precipitation, days with rain"
 msgstr ""
 
-#: stations/qc_plots.py:219 stations/qc_review.py:70
+#: stations/qc_plots.py:218 stations/qc_review.py:70
 msgid "Diurnal temperature range (DTR)"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "Jan"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "Feb"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "Mar"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "Apr"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "May"
 msgstr ""
 
-#: stations/qc_plots.py:229
+#: stations/qc_plots.py:228
 msgid "Jun"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Jul"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Aug"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Sep"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Oct"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Nov"
 msgstr ""
 
-#: stations/qc_plots.py:230
+#: stations/qc_plots.py:229
 msgid "Dec"
 msgstr ""
 
-#: stations/qc_plots.py:244
+#: stations/qc_plots.py:243
 #, python-format
 msgid "%(variable)s by month"
 msgstr ""
 
-#: stations/qc_plots.py:264
+#: stations/qc_plots.py:263
 #, python-format
 msgid "%(variable)s by year"
 msgstr ""
 
-#: stations/qc_plots.py:302
+#: stations/qc_plots.py:301
 #, python-format
 msgid "Decimals of %(variable)s"
 msgstr ""
 
-#: stations/qc_plots.py:332
+#: stations/qc_plots.py:331
 msgid "40+"
 msgstr ""
 
-#: stations/qc_plots.py:333
+#: stations/qc_plots.py:332
 msgid "Days by amount of precipitation (1 mm or more)"
 msgstr ""
 
-#: stations/qc_plots.py:336 stations/qc_review.py:404 stations/qc_review.py:424
+#: stations/qc_plots.py:335 stations/qc_review.py:404 stations/qc_review.py:424
 #, python-format
 msgid "%(low)s to %(high)s"
 msgstr ""
 
-#: stations/qc_plots.py:336
+#: stations/qc_plots.py:335
 msgid "over 40"
 msgstr ""
 
@@ -11004,7 +11323,7 @@ msgstr ""
 msgid "Days %(variable)s %(operator)s %(value)s %(units)s"
 msgstr ""
 
-#: stations/results.py:208 stations/results.py:547
+#: stations/results.py:208 stations/results.py:544
 msgid "Your own threshold index"
 msgstr ""
 
@@ -11020,29 +11339,29 @@ msgstr ""
 msgid "Yearly"
 msgstr ""
 
-#: stations/results.py:602
+#: stations/results.py:599
 msgid ""
 "Excess heat factor for each day (°C²), used by the EHF heatwave indices."
 msgstr ""
 
-#: stations/results.py:604
+#: stations/results.py:601
 msgid ""
 "Excess cold factor for each day (°C²), used by the ECF cold-wave measures."
 msgstr ""
 
-#: stations/results.py:717
+#: stations/results.py:714
 #, python-format
 msgid "The file has no %(variables)s values."
 msgstr ""
 
-#: stations/results.py:727
+#: stations/results.py:724
 msgid ""
 "It compares days with percentiles of the base period, and the data cover "
 "less than a year of the base period, so the percentiles could not be "
 "calculated."
 msgstr ""
 
-#: stations/results.py:733
+#: stations/results.py:730
 msgid ""
 "Every value is missing: no year or month had enough data under the missing-"
 "data rules (see the quality checks)."
@@ -11486,10 +11805,6 @@ msgstr ""
 msgid "Around"
 msgstr ""
 
-#: stations/templates/stations/_breaks_detail.html:74
-msgid "Station history"
-msgstr ""
-
 #: stations/templates/stations/_breaks_detail.html:77
 msgid "not tested"
 msgstr ""
@@ -11594,10 +11909,6 @@ msgstr ""
 
 #: stations/templates/stations/_breaks_history.html:15
 msgid "Fix the line and choose the file again. The rest of the form is kept."
-msgstr ""
-
-#: stations/templates/stations/_breaks_history.html:23
-msgid "Remove"
 msgstr ""
 
 #: stations/templates/stations/_breaks_history.html:29
@@ -11809,11 +12120,6 @@ msgstr ""
 msgid ""
 "Every index and its trend. Select a code to show the index beside the table, "
 "a column header to sort by it."
-msgstr ""
-
-#: stations/templates/stations/_indices.html:65
-#: stations/templates/stations/downloads.html:135
-msgid "Series"
 msgstr ""
 
 #: stations/templates/stations/_indices.html:81
@@ -13843,7 +14149,7 @@ msgid "%(code)s at each station: %(name)s"
 msgstr ""
 
 #: stations/templates/stations/workspace_overlay.html:25
-#: stations/views_workspace.py:121
+#: stations/views_workspace.py:108
 msgid "Compare an index"
 msgstr ""
 
@@ -13988,7 +14294,7 @@ msgstr ""
 msgid "no %(variables)s in the file"
 msgstr ""
 
-#: stations/trend_grid.py:255 stations/workspace_files.py:105
+#: stations/trend_grid.py:255 stations/workspace_files.py:120
 msgid "not calculated"
 msgstr ""
 
@@ -14051,21 +14357,37 @@ msgstr ""
 msgid "The station data were deleted."
 msgstr ""
 
-#: stations/views.py:949
+#: stations/views.py:822
+msgid "Load a corrected or longer file of this station."
+msgstr ""
+
+#: stations/views.py:827
+msgid ""
+"The name titles the results and names their files. The latitude decides the "
+"seasons of the growing season length and heatwaves."
+msgstr ""
+
+#: stations/views.py:838
+msgid ""
+"The limits the quality checks flag values beyond. R's defaults suit most "
+"data."
+msgstr ""
+
+#: stations/views.py:954
 msgid ""
 "The new file is loaded, but the station details need a change before the "
 "checks can run."
 msgstr ""
 
-#: stations/views.py:955
+#: stations/views.py:960
 msgid "The new file is loaded. The checks and results are updated."
 msgstr ""
 
-#: stations/views.py:1023 stations/views_workspace.py:632
+#: stations/views.py:1028 stations/views_workspace.py:619
 msgid "The change was undone. The earlier settings and results are back."
 msgstr ""
 
-#: stations/views.py:1029 stations/views_workspace.py:638
+#: stations/views.py:1034 stations/views_workspace.py:625
 msgid ""
 "The recalculation has finished, so the change can no longer be undone. "
 "Change the settings back instead."
@@ -14201,58 +14523,66 @@ msgstr ""
 msgid "Write the tables and draw the plots"
 msgstr ""
 
-#: stations/views_workspace.py:86 stations/workspace.py:786
-#: stations/workspace.py:1093
-#, python-format
-msgid "%(count)s setting not the default"
-msgid_plural "%(count)s settings not the default"
-msgstr[0] ""
-msgstr[1] ""
-
-#: stations/views_workspace.py:115
+#: stations/views_workspace.py:102
 msgid "Overview"
 msgstr ""
 
-#: stations/views_workspace.py:398
+#: stations/views_workspace.py:365
+msgid "Workspace name"
+msgstr ""
+
+#: stations/views_workspace.py:368
+msgid "Leave it empty for the default name."
+msgstr ""
+
+#: stations/views_workspace.py:385
 #, python-format
 msgid "The workspace is now called %(name)s."
 msgstr ""
 
-#: stations/views_workspace.py:540
+#: stations/views_workspace.py:527
 msgid "The settings are changed. Every station is being recalculated."
 msgstr ""
 
-#: stations/views_workspace.py:577
+#: stations/views_workspace.py:564
 msgid "Break detection is unchanged."
 msgstr ""
 
-#: stations/views_workspace.py:582
+#: stations/views_workspace.py:569
 msgid ""
 "Break detection changed. Each station has its breaks for these settings "
 "already: they are shown again."
 msgstr ""
 
-#: stations/views_workspace.py:704
+#: stations/views_workspace.py:691
 #, python-format
 msgid "%(name)s was deleted."
 msgstr ""
 
-#: stations/views_workspace.py:736
+#: stations/views_workspace.py:723
 #, python-format
 msgid "%(name)s is now kept until %(date)s."
 msgstr ""
 
-#: stations/views_workspace_file.py:41
+#: stations/views_workspace_file.py:40
 #, python-format
 msgid "%(name)s has no station to save yet."
 msgstr ""
 
-#: stations/views_workspace_file.py:63
+#: stations/views_workspace_file.py:54
+msgid "Workspace file"
+msgstr ""
+
+#: stations/views_workspace_file.py:55
+msgid "Choose a workspace file."
+msgstr ""
+
+#: stations/views_workspace_file.py:62
 #, python-format
 msgid "climpact_workspace.zip, from Save file on Workspaces; up to %(mb)d MB."
 msgstr ""
 
-#: stations/views_workspace_file.py:93
+#: stations/views_workspace_file.py:92
 #, python-format
 msgid ""
 "%(name)s was opened from the workspace file. Its station is being checked "
@@ -14301,6 +14631,14 @@ msgstr ""
 #, python-format
 msgid "%(first)s–%(last)s · %(years)s yr"
 msgid_plural "%(first)s–%(last)s · %(years)s yr"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/workspace.py:786 stations/workspace.py:1093
+#: stations/workspace_files.py:249
+#, python-format
+msgid "%(count)s setting not the default"
+msgid_plural "%(count)s settings not the default"
 msgstr[0] ""
 msgstr[1] ""
 
@@ -14609,28 +14947,28 @@ msgstr ""
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""
 
-#: stations/workspace_files.py:96 stations/workspace_files.py:607
+#: stations/workspace_files.py:111 stations/workspace_files.py:638
 msgid "checking"
 msgstr ""
 
-#: stations/workspace_files.py:98
+#: stations/workspace_files.py:113
 msgid "not run"
 msgstr ""
 
-#: stations/workspace_files.py:104
+#: stations/workspace_files.py:119
 msgid "waiting"
 msgstr ""
 
-#: stations/workspace_files.py:322
-msgid "the ET-SCI default settings"
-msgstr ""
-
-#: stations/workspace_files.py:324
+#: stations/workspace_files.py:350
 #, python-format
 msgid "%(settings)s (otherwise the ET-SCI defaults)"
 msgstr ""
 
-#: stations/workspace_files.py:326
+#: stations/workspace_files.py:354
+msgid "the ET-SCI default settings"
+msgstr ""
+
+#: stations/workspace_files.py:356
 #, python-format
 msgid ""
 "Climate indices for %(count)s station were calculated with %(software)s "
@@ -14643,7 +14981,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace_files.py:344
+#: stations/workspace_files.py:374
 #, python-format
 msgid ""
 "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "

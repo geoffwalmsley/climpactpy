@@ -17,8 +17,7 @@ from django.contrib import messages
 from django.http import FileResponse
 from django.shortcuts import redirect, render
 from django.utils.translation import gettext as _
-from django.utils.translation import gettext_lazy as _lazy
-from django.utils.translation import ngettext
+from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
@@ -52,8 +51,8 @@ def save(request, workspace_id):
 
 class OpenForm(forms.Form):
     file = forms.FileField(
-        label=_lazy("Workspace file"),
-        error_messages={"required": _lazy("Choose a workspace file.")},
+        label=gettext_lazy("Workspace file"),
+        error_messages={"required": gettext_lazy("Choose a workspace file.")},
         widget=forms.FileInput(attrs={"accept": ".zip,application/zip"}),
     )
 

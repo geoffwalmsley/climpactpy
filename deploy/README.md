@@ -934,6 +934,7 @@ manager** means the owner's (1Password), one item each, named as below.
 | root password | the Recovery Console only (SSH refuses root) | none is set; **Access › Reset root password** mails a one-time one | after use | lock it again after use: `sudo passwd -l root` |
 | `GITHUB_TOKEN` (release workflow) | pushing the image (`packages: write`, the `publish` job only); reading the repository elsewhere | made by GitHub for each job | at the end of the job | nothing to rotate |
 | PyPI and TestPyPI publishing | uploading `climpact` and `climpact-web` | nothing stored: Trusted Publishing (OIDC) from `release.yml` in the environments `pypi` (needs the maintainer's approval) and `testpypi` | minutes | nothing to rotate; to revoke, remove the publisher in the project's PyPI settings |
+| `ZENODO_TOKEN` | uploading and publishing on the owner's whole Zenodo account (`deposit:write`, `deposit:actions`) | GitHub environment `zenodo` (tags `v*` and `main` only), password manager | never | make a new one on Zenodo (**Settings › Applications**), replace the secret, delete the old one |
 
 **No other tokens exist.** The image is a public package on ghcr.io, so the Droplet pulls
 without a login, and there is no DigitalOcean registry. Nothing uses a DigitalOcean or

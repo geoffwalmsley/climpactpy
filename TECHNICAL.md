@@ -87,7 +87,7 @@ LICENSE              the GNU GPL v3 text; each package has a copy (hatch's `lice
 RELEASING.md         how a release is made, and the one-time PyPI/GitHub setup (#131)
 CHANGELOG.md         one entry per release of both packages
 scripts/             build-css.sh, fetch-tailwind.sh, image.sh; set_version.py,
-                     check_dists.py, smoke_dists.sh, fetch_published.py (the releases);
+                     check_dists.py, smoke_dists.sh, fetch_published.py, zenodo.py (the releases);
                      conda_recipes.py (conda-forge)
 Dockerfile           the production image of the web app (#120; see [Deployment](#deployment))
 docker/              its entrypoint (`entrypoint.sh`, the roles) and `healthcheck.py`
@@ -4499,7 +4499,8 @@ expiry and how to rotate it: the Django secret key and Postgres password (`.env`
 made on the server), the tunnel token and Turnstile keys (`.env` and Cloudflare), the
 deploy hook secret (`.env`, the GitHub `production` environment and the owner's password
 manager), the `deploy` user's SSH key, and the account logins with two-factor
-authentication. No registry or API token exists: the image is a public ghcr.io package
+authentication. No registry token exists, and the one API token is Zenodo's (#378, in the
+GitHub `zenodo` environment, not on the Droplet): the image is a public ghcr.io package
 pushed with the workflow's `GITHUB_TOKEN`, PyPI uses Trusted Publishing, and nothing calls
 the DigitalOcean or Cloudflare APIs. Rotating the Django key also ends visitors' access to
 their open jobs, because a job belongs to the session that made it.
@@ -4735,8 +4736,8 @@ page), the guide `about` (`/help/about/`) and on the PDF report's cover;
 have: **add a row when a feature with no R counterpart is added.** The index CSVs carry no
 name, since they stay text-identical to R's.
 
-**Citing** (#378). `CITATION.cff` holds the reference (GitHub shows it, and Zenodo reads it
-once it is switched on; RELEASING.md). `io.output_files.CITE_URL` is where a citation
+**Citing** (#378). `CITATION.cff` holds the reference (GitHub shows it, and `scripts/zenodo.py`
+describes the archive on Zenodo from it). `io.output_files.CITE_URL` is where a citation
 points: the repository until a release has a DOI, then the DOI of all versions. The index
 page's "Copy citation" and the Files' "Copy methods text" use it.
 
@@ -4790,17 +4791,30 @@ the same commit and hatchling version (checked locally).
 | `testpypi-check` | `scripts/fetch_published.py`: TestPyPI's JSON API lists both files of both packages with the built SHA-256s (waits up to 10 minutes); the downloaded wheels go through `smoke_dists.sh` |
 | `pypi` | releases only, not pre-releases; environment `pypi`, which requires the maintainer's approval; `uv publish` to PyPI |
 | `assets` | `gh release upload` of the four files (`contents: write`), after `pypi`, or `testpypi-check` for a pre-release |
+| `zenodo` | final releases only, after `pypi`: `scripts/zenodo.py --publish` archives the source on Zenodo (below); environment `zenodo`. No job needs it, so it can fail without stopping the deploy |
 | `image`, `publish` | the image (see [Image in CI and on ghcr.io](#image-in-ci-and-on-ghcrio)), after the same jobs as `assets` |
 | `deploy` | last, final releases only (not a pre-release, a merge or a pull request): asks climpact.app's deploy hook to deploy `X.Y.Z` and waits for `/healthz` to report it; environment `production` (see [Deploy on release](#deploy-on-release)) |
 
 Uploads use `uv publish` with Trusted Publishing (OIDC), not `pypa/gh-action-pypi-publish`:
 the repository's Actions settings allow only GitHub-owned actions and `astral-sh/setup-uv`.
-No API token is stored. Only `testpypi` and `pypi` have `id-token: write`, each in its own
+No API token is stored for them. Only `testpypi` and `pypi` have `id-token: write`, each in its own
 environment, so the publishers on the two indexes name different environments (both
 limited to `v*` tags, see `RELEASING.md`), and only real PyPI waits for approval. Both pass
 `--check-url`, so a re-run skips files an index already has. Unlike the PyPA action,
 `uv publish` does not make PEP 740 attestations, so the uploads carry none (attestations
 were out of #131's scope). Concurrency `release-<ref>`, never cancelled.
+
+**Zenodo** (#378). `scripts/zenodo.py` uses Zenodo's deposit API with `ZENODO_TOKEN`, not Zenodo's
+GitHub integration (its OAuth app asks for more access than this needs, and it would archive
+`reference/` too) and not a third-party action (which the Actions settings refuse, and which would
+hold the token). It finds the record by its title among the token owner's uploads: a version already
+published is left alone, an unfinished draft is filled in again, otherwise it makes a new version of
+the record, or the record itself the first time. So a job can be re-run after any failure. The file
+is `git archive` of the tag without `NOT_ARCHIVED` (GHCN-Daily records and what R made from them,
+`reference/README.md` › "Licence"), and its MD5 is compared with Zenodo's before publishing. The
+version and date come from the tag's `CITATION.cff`, the rest from the checkout's, so an author's
+ORCID iD added later is used for an older release too. `zenodo.yml` runs it by hand from `main`, as a
+draft unless told to publish. `tests/test_zenodo.py` runs it against a stand-in for the API.
 
 ### Design system
 

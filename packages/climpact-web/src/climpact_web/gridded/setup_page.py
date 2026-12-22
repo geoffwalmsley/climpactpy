@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import datetime as dt
 import functools
-import os
 import shlex
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -113,7 +112,9 @@ def _inputs(files: list[inspection.FileInfo]) -> str:
     names = [f.name for f in files]
     if len(names) == 1:
         return shlex.quote(names[0])
-    prefix = os.path.commonprefix(names)
+    first, last = min(names), max(names)  # what these two share, all the names do
+    same = zip(first, last, strict=False)
+    prefix = first[: next((i for i, (a, b) in enumerate(same) if a != b), len(first))]
     pattern = f"{prefix}*.nc" if prefix else "*.nc"
     return f"-mergetime {shlex.quote(pattern)}"
 

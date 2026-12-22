@@ -4836,7 +4836,7 @@ tests read it). Static files are shipped as sources: local mode collects them in
 data folder on start, hosted mode runs `collectstatic` (the image does it at build time).
 The sdists hold `src/`, `README.md`, `LICENSE` and `pyproject.toml` only; the tests are not
 shipped, as they need the repository's `reference/` data. Metadata: the PEP 639 licence
-expression `GPL-3.0-or-later` with `license-files`, classifiers (Python 3.12-3.14, Science/
+expression `GPL-3.0-or-later` with `license-files`, classifiers (Python 3.12-3.15, Science/
 Research, Atmospheric Science, OS independent; Django 6.0 for the web), project URLs and
 the package READMEs, written for PyPI with absolute links. `scripts/check_dists.py`
 compares each wheel's file list with the files git tracks under `src/` (printing it),
@@ -9441,7 +9441,7 @@ uv run pytest -m browser    # the browser accessibility checks, before a PR touc
   (`regexTarget = "secret"`, anchored), never paths: in gitleaks 8.30 a global allowlist's
   `paths` skip the whole file even with `condition = "AND"`, so they would hide a real
   secret added to that file. Run the same scan locally with `gitleaks git
-  --log-opts="--all" --redact .`. `core` and `web` run on Python 3.12, 3.13 and 3.14: `core` checks
+  --log-opts="--all" --redact .`. `core` and `web` run on Python 3.12 to 3.15: `core` checks
   `uv lock --check`, installs only the core with its dev group (`uv sync --locked
   --package climpact`), runs ruff, checks that `climpact_web` is neither installed nor
   imported in `packages/climpact`, and runs `pytest packages/climpact` (the full core
@@ -9488,11 +9488,11 @@ uv run pytest -m browser    # the browser accessibility checks, before a PR touc
   plots (the optional `plots` extra, also in the `dev` groups). The web package uses
   Django 6.0.11 or later, or 6.1.4 or later (the releases with December 2026's security
   fixes, #430; #117 moved it from 5.2 LTS). `uv.lock`, and so the image, has 6.0; CI's `web`
-  job tests 6.1 on Python 3.13 (#383). Python 3.14 is in the CI
-  matrix because every compiled dependency has wheels for it: numpy, scipy, pandas,
-  matplotlib, brotli and psycopg-binary ship cp314 wheels, and netCDF4 and cftime ship
-  `cp311-abi3` wheels, which cover it (xarray, xclim and Django are pure Python).
-  CI runs on Python 3.12, 3.13 and 3.14 on **Ubuntu 24.04**
+  job tests 6.1 on Python 3.13 (#383). Python 3.14 and 3.15 (#451) are in the CI
+  matrix because every compiled dependency in `uv.lock` has wheels for them on Linux, Windows
+  and Apple silicon: some for each Python version, and netCDF4 and cftime `cp311-abi3` wheels,
+  which cover later ones (xarray, xclim and Django are pure Python).
+  CI runs on Python 3.12 to 3.15 on **Ubuntu 24.04**
   (x86_64, glibc 2.39), pinned rather than `ubuntu-latest`. Its glibc is the C maths library
   the R reference was made with, so CI checks the SPI and SPEI files for text identity; on
   macOS they are checked to 1e-10 relative (`tests/libm.py`). Newer glibc releases differ:

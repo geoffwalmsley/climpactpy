@@ -354,7 +354,7 @@ def _dates(time, position: np.ndarray) -> np.ndarray:
     """The dates at ``position`` in ``time`` (NaT where it is -1)."""
     index = pd.DatetimeIndex(time.values if isinstance(time, xr.DataArray) else time)
     dates = np.array(index[np.maximum(position, 0)].to_numpy())
-    dates[position < 0] = np.datetime64("NaT")
+    dates[position < 0] = np.datetime64("NaT", "s")
     return dates
 
 

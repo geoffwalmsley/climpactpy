@@ -24,6 +24,7 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   (#399). The worker downloads them, beside the calculations, and keeps at most 1 GB. For the
   hosted site, `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
   `www.ncei.noaa.gov` and nothing else. No step is needed to upgrade.
+- **Python 3.15** is supported and tested (#451).
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 

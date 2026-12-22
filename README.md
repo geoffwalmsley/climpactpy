@@ -10,6 +10,7 @@
 [![Python versions](https://img.shields.io/pypi/pyversions/climpact)](https://pypi.org/project/climpact/)
 [![R parity](https://img.shields.io/badge/R%20parity-1%2C921%2F1%2C921%20files%20identical-brightgreen)](TECHNICAL.md#parity-testing)
 [![Container image](https://img.shields.io/badge/ghcr.io-climpact--web-0a5aa8?logo=docker&logoColor=white)](https://github.com/geoffwalmsley/climpactpy/pkgs/container/climpact-web)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25517932-0a5aa8)](https://doi.org/10.5281/zenodo.25517932)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
 [**Try it at climpact.app**](https://climpact.app) · [Install](#installing) · [Command line](#command-line) · [Technical notes](TECHNICAL.md) · [Changelog](CHANGELOG.md)
@@ -167,11 +168,12 @@ add a plugin, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Citing
 
-Give the name, the version you used and the address, or its DOI when the release has one.
+Give the name, the version you used and the DOI, which leads to the latest version. Each version
+from 0.3.0 on also has [a DOI of its own](https://doi.org/10.5281/zenodo.25517932), under *Versions*.
 GitHub's *Cite this repository* button gives the reference from
 [CITATION.cff](CITATION.cff):
 
-> Walmsley, G. Climpact for Python (version X.Y.Z). https://github.com/geoffwalmsley/climpactpy
+> Walmsley, G. Climpact for Python (version X.Y.Z). https://doi.org/10.5281/zenodo.25517932
 
 Please also cite [Climpact for R](https://github.com/ARCCSS-extremes/climpact) and the paper
 that defines the indices you use, such as

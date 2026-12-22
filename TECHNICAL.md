@@ -4738,7 +4738,8 @@ name, since they stay text-identical to R's.
 
 **Citing** (#378). `CITATION.cff` holds the reference (GitHub shows it, and `scripts/zenodo.py`
 describes the archive on Zenodo from it). `io.output_files.CITE_URL` is where a citation
-points: the repository until a release has a DOI, then the DOI of all versions. The index
+points: the DOI of all versions, `10.5281/zenodo.25517932`, not a version's own (a test keeps the
+four copies of it the same). The index
 page's "Copy citation" and the Files' "Copy methods text" use it.
 
 **Versions.** One version number for both, SemVer in its PEP 440 form, starting at

@@ -7,6 +7,10 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+- **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
+  latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
+  methods text" and "How to cite it" give it instead of the repository's address.
+
 ## 0.3.0 - 2026-12-22
 
 Climpact for Python goes beyond Climpact for R: it looks for breaks in a station's series,

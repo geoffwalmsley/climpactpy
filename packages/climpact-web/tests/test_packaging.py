@@ -2,6 +2,7 @@
 
 import datetime
 import importlib.util
+import re
 import tomllib
 from pathlib import Path
 
@@ -9,6 +10,7 @@ import yaml
 
 import climpact
 import climpact_web
+from climpact.io.output_files import CITE_URL
 
 ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / "packages" / "climpact-web"
@@ -42,6 +44,15 @@ def test_set_version_changes_every_copy(tmp_path, monkeypatch):
     assert citation["version"] == "9.8.7"
     assert citation["date-released"] == datetime.date.today()
     assert all("9.8.7" in copy.read_text() for copy, _, _ in copies)
+
+
+def test_one_doi_everywhere():
+    """#378: the DOI of all versions, wherever the project says how to cite it."""
+    doi = yaml.safe_load((ROOT / "CITATION.cff").read_text())["doi"]
+    assert f"https://doi.org/{doi}" == CITE_URL
+    about = WEB / "src/climpact_web/help/guides/en/about.md"
+    for page in (ROOT / "README.md", about, ROOT / "RELEASING.md"):
+        assert set(re.findall(r"10\.5281/zenodo\.\d+", page.read_text())) == {doi}, page.name
 
 
 def test_license_copies_match():

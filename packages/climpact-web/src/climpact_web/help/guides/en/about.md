@@ -42,12 +42,13 @@ cannot repeat them with Climpact for R.
 
 ## How to cite it {#cite}
 
-Give the name, the version and the address:
+Give the name, the version and the DOI:
 
 > Walmsley, G. Climpact for Python (version [[cli-version]]).
-> [github.com/geoffwalmsley/climpactpy](https://github.com/geoffwalmsley/climpactpy)
+> [doi.org/10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932)
 
-Use the version you calculated with: it is at the foot of every page, in
+The DOI leads to the latest version. Each version from 0.3.0 on also has a DOI of its own, listed
+on that page. Use the version you calculated with: it is at the foot of every page, in
 `climpact_run.json`, and from `climpact --version`. Please cite the work it is built on as
 well:
 

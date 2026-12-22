@@ -41,7 +41,7 @@ cmd_smoke() {
     : "${SMOKE_NETWORK:?SMOKE_NETWORK must name the Docker network of the database}"
     : "${SMOKE_DATABASE_URL:?SMOKE_DATABASE_URL must be the database URL on that network}"
     # Globals, not locals: the EXIT trap runs after this function has returned.
-    web=climpact-smoke-web volume=climpact-smoke-media
+    web=climpact-smoke-web proxy=climpact-smoke-proxy volume=climpact-smoke-media
     local port=${SMOKE_PORT:-8000}
     # As deployed: read-only root, a tmpfs at /tmp, the media volume, the hosted variables.
     local run=(--platform linux/amd64 --network "$SMOKE_NETWORK" --read-only --tmpfs /tmp
@@ -57,11 +57,11 @@ cmd_smoke() {
         if [ "$status" -ne 0 ] && docker container inspect "$web" >/dev/null 2>&1; then
             echo "--- web container log ---"; docker logs "$web" 2>&1 | tail -n 100
         fi
-        docker rm -f "$web" >/dev/null 2>&1 || true
+        docker rm -f "$web" "$proxy" >/dev/null 2>&1 || true
         docker volume rm "$volume" >/dev/null 2>&1 || true
     }
     trap cleanup EXIT
-    docker rm -f "$web" >/dev/null 2>&1 || true
+    docker rm -f "$web" "$proxy" >/dev/null 2>&1 || true
     docker volume rm "$volume" >/dev/null 2>&1 || true
 
     echo "::group::migrate, check --deploy"
@@ -121,6 +121,24 @@ job = Job.objects.get(owner='smoke')
 print(job.status, job.step, job.total, job.result.get('zip'))
 assert job.status == 'succeeded' and job.step == job.total, job.log
 "
+    echo "::endgroup::"
+
+    echo "::group::station-proxy: starts as in compose.yaml and refuses other hosts (#398)"
+    docker run -d --name "$proxy" --platform linux/amd64 --read-only --cap-drop ALL \
+        --entrypoint /opt/venv/bin/python "$image" \
+        -I /usr/local/bin/climpact-station-proxy www.ncei.noaa.gov >/dev/null
+    local answer=""
+    for _ in $(seq 20); do
+        answer=$(docker exec "$proxy" /opt/venv/bin/python -I -c "
+import socket
+with socket.create_connection(('127.0.0.1', 3128), 3) as s:
+    s.sendall(b'CONNECT example.org:443 HTTP/1.1\r\n\r\n')
+    print(s.recv(100).decode().splitlines()[0])
+" 2>/dev/null) && break
+        sleep 1
+    done
+    echo "$answer"
+    [ "$answer" = "HTTP/1.1 403 Not an allowed host" ] || die "station-proxy did not refuse example.org"
     echo "::endgroup::"
 
     docker stop "$web" >/dev/null

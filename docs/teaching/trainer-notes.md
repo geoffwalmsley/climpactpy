@@ -175,5 +175,5 @@ changed significantly" with nothing after it.
 | What you see | What to do |
 | --- | --- |
 | "This workspace is not here" | The page was opened in another browser, or a private window was closed. Go back to the first browser, or start again: it takes 5 minutes |
-| "Replace file" refuses the corrected file | It takes files in Climpact's own format only. Use **Add stations**, as the exercise says |
+| Somebody used **Replace file** for the corrected station | That works, but there is nothing to compare with. Add `station_a.csv` again with **Add stations** |
 | Numbers that differ from these pages | Check the base period (1971–2000), the latitude and the file. If they are the same, [tell us](https://github.com/geoffwalmsley/climpactpy/issues) |

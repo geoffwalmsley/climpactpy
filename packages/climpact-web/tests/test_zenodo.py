@@ -114,10 +114,16 @@ def test_the_metadata_comes_from_citation_cff(script, citation):
     assert found["creators"] == [
         {"name": "Doe, Jo", "affiliation": "Somewhere", "orcid": "0000-0002-1825-0097"}
     ]
+    assert found["custom"]["code:codeRepository"] == citation["repository-code"]
     related = {item["identifier"]: item["relation"] for item in found["related_identifiers"]}
     assert related[f"{citation['repository-code']}/tree/v1.2.3"] == "isSupplementTo"
     assert related["https://github.com/ARCCSS-extremes/climpact"] == "isDerivedFrom"
     assert related["10.1002/wcc.147"] == "references"
+
+
+def test_the_author_has_an_orcid_id(script, citation):
+    (author,) = script.metadata(citation, "v1.2.3")["creators"]
+    assert author == {"name": "Walmsley, Geoff", "orcid": "0009-0002-6355-3385"}
 
 
 def test_the_archive_leaves_out_the_data_with_other_terms(script):

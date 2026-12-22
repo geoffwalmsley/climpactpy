@@ -137,7 +137,8 @@ def metadata(citation: dict, tag: str) -> dict:
         "leaves out the station records and R results used to test it against Climpact for R, "
         "because some national weather services restrict the commercial use of their data. They "
         f"are in the project's repository: {link}",
-        "Install it with <code>pip install climpact-web</code>.",
+        "Install it with <code>pip install climpact</code> for the command line and Python, or "
+        "<code>pip install climpact-web</code> for the browser app as well.",
     ]
     related = [{"identifier": f"{repository}/tree/{tag}", "relation": "isSupplementTo"}]
     for work in citation.get("references", []):
@@ -156,6 +157,12 @@ def metadata(citation: dict, tag: str) -> dict:
         "keywords": citation["keywords"],
         "language": "eng",
         "related_identifiers": related,
+        # The form's "Software" section
+        "custom": {
+            "code:codeRepository": repository,
+            "code:programmingLanguage": [{"id": "python"}],
+            "code:developmentStatus": {"id": "active"},
+        },
     }
 
 

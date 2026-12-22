@@ -127,7 +127,7 @@ access to the GitHub account than this needs.
 **What is archived:** the source at the tag, without `reference/` and
 `packages/climpact/tests/data/ghcn_oxford.csv`. Some countries' GHCN-Daily records may not be used
 commercially, and the archive is under the GPL. Add any new file of such data to `NOT_ARCHIVED` in
-the script. The title, author, licence and related works are those of `CITATION.cff`.
+the script. The title, author, licence, repository and related works are those of `CITATION.cff`.
 
 **An earlier release, or a look at a draft first:** *Actions → Zenodo → Run workflow*, from `main`,
 with the tag. Without *Publish* it makes a draft that only you can see; run it again with *Publish*

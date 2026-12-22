@@ -9,6 +9,7 @@ type: software
 authors:
   - family-names: Walmsley
     given-names: Geoff
+    orcid: https://orcid.org/0009-0002-6355-3385
 version: 0.3.0
 date-released: 2026-12-22
 license: GPL-3.0-or-later

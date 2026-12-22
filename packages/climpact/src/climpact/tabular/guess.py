@@ -43,9 +43,10 @@ class Question:
     it, ``options`` its possible values if they are few.
 
     ``facts`` by field: ``codes`` (how many times each is there) and ``rows`` (the first row
-    of each) of ``trace`` and ``missing``, and ``known``, the sure missing codes; ``example``
-    and ``row`` of ``date_order`` and ``first_year``; ``comma`` and ``point`` of ``decimal``;
-    ``most`` of ``prcp_unit`` and ``typical`` of ``temp_unit``."""
+    of each) of ``trace`` and ``missing``, and ``known``, the sure missing codes;
+    ``example`` and ``row`` of ``date_order`` (with its ``parts``, three numbers) and
+    ``first_year``; ``comma`` and ``point`` of ``decimal``; ``columns``, as a mapping names
+    them, when several fit; ``most`` of ``prcp_unit``; ``typical`` of ``temp_unit``."""
 
     field: str
     message: str
@@ -212,7 +213,7 @@ def _find_rows(table: Table) -> tuple[int | None, int]:
                 if len(words) >= 2 and len(words) > len(names) / 2 and not is_units_row(names):
                     return above, after_header(table, above)
             return None, number
-    raise MappingError(f"{table.name}: no rows of daily data were found")
+    raise MappingError(f"{table.name}: no rows of daily data were found", "no_data")
 
 
 def _day_columns(row: list[Cell]) -> tuple[int, int] | None:
@@ -273,12 +274,7 @@ class _Guesser:
 
     def ref(self, i: int):
         """How a mapping names column ``i``: by its name when that is unique."""
-        if self.header_row is None or not self.header[i]:
-            return i + 1
-        if self.header.count(self.header[i]) > 1:
-            return i + 1
-        name = self.table.cell(self.header_row, i)
-        return " ".join(str(name).split()) if isinstance(name, str) else i + 1
+        return column_ref(self.table, self.header_row, i)
 
     def values(self, i: int, limit: int | None = None) -> list[Cell]:
         """The cells of column ``i`` that are not blank, in the first ``limit`` rows of data."""
@@ -323,7 +319,8 @@ class _Guesser:
             found = [i for i in found if not any(map(has_hour, self.values(i, 50)))]
         if len(found) > 1:
             names = tuple(str(self.ref(i)) for i in found)
-            self.ask(role, f"Several columns could be {_WORDS[role]}: {', '.join(names)}.", names)
+            text = f"Several columns could be {_WORDS[role]}: {', '.join(names)}."
+            self.ask(role, text, names, columns=tuple(self.ref(i) for i in found))
         elif found:
             self.set(role, self.ref(found[0]), "name")
             taken.add(found[0])
@@ -561,14 +558,17 @@ class _Guesser:
             text, row = max((x for x in misfit.values() if x), key=lambda x: x[1])
             self.set("date_order", fit[0], "cell", text=text, row=row)
         elif fit:
+            # One where the day isn't the month's number: 1 January says nothing.
+            example, _, row = next((x for x in dates if x[1][0] != x[1][1]), dates[0])
             words = {"dmy": "day/month/year", "mdy": "month/day/year", "ymd": "year/month/day"}
             self.ask(
                 "date_order",
-                f"Is {dates[0][0]} {' or '.join(words[o] for o in fit)}? The dates fit "
+                f"Is {example} {' or '.join(words[o] for o in fit)}? The dates fit "
                 f"{'both' if len(fit) == 2 else 'all of them'}.",
                 tuple(fit),
-                example=dates[0][0],
-                row=dates[0][2],
+                example=example,
+                row=row,
+                parts=next(p for c, p, _ in dates if c == example),
             )
         else:
             self.ask(
@@ -782,7 +782,9 @@ class _Guesser:
                 said[v] = _unit(name, v) or (_unit(under[i], v) if i in under else None)
         temps = {said[v] for v in ("tmax", "tmin") if said.get(v)}
         if len(temps) > 1:
-            raise MappingError(f"{self.table.name}: tmax and tmin have different units")
+            raise MappingError(
+                f"{self.table.name}: tmax and tmin have different units", "units_differ"
+            )
         temp = self.temp_unit(parsed, temps.pop() if temps else None)
         # "RR : precipitation amount in 0.1 mm", in the notes above the names.
         tenths = re.search(r"\b0[.,]1 ?mm|tenths? of (a )?(mm|millim)", above) is not None
@@ -862,6 +864,14 @@ class _Guesser:
             variable=variable,
         )
         return likely[0]
+
+
+def column_ref(table: Table, header_row: int | None, i: int) -> str | int:
+    """How a mapping names column ``i`` (from 0): by its name when that is unique."""
+    if header_row is None or is_blank(name := table.cell(header_row, i)):
+        return i + 1
+    same = [c for c in table.rows[header_row - 1] if not is_blank(c) and plain(c) == plain(name)]
+    return " ".join(name.split()) if isinstance(name, str) and len(same) == 1 else i + 1
 
 
 def _two_digits(text: str, parts: tuple[int, int, int]) -> bool:

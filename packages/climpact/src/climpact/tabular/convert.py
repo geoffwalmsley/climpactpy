@@ -67,7 +67,7 @@ class Conversion:
 
     stations: dict[str, pd.DataFrame]  # by the station column's text; "" without one
     mapping: Mapping
-    warnings: list[str] = field(default_factory=list)
+    warnings: list[Remark] = field(default_factory=list)
 
 
 @dataclass
@@ -86,6 +86,22 @@ class CombineError(ValueError):
     def __init__(self, message: str, kind: str, station="", day=None, variable=None):
         super().__init__(message)
         self.kind, self.station, self.day, self.variable = kind, station, day, variable
+
+
+class Remark(str):
+    """A warning of a conversion: a sentence, with its ``kind`` and ``facts`` for a program
+    that words it itself. ``notes`` (``row``, ``text``), ``time_of_day`` (``text``, ``row``,
+    ``day``), ``repeated`` (``count``), ``gap`` (``before``, ``after``), ``no_values``
+    (``variable``), ``implausible`` (``variable``, ``count``, ``worst``) and ``swapped``; all
+    but the first two have the ``station``."""
+
+    kind: str
+    facts: dict
+
+    def __new__(cls, text: str, kind: str, /, **facts):
+        out = super().__new__(cls, text)
+        out.kind, out.facts = kind, facts
+        return out
 
 
 class _Problems:
@@ -145,7 +161,8 @@ def locate_header(table: Table, mapping: Mapping) -> Mapping:
     raise MappingError(
         f"{table.name}: no column named {absent[0]!r} in row {mapping.header_row}"
         if absent
-        else f"{table.name}: the column names were not found"
+        else f"{table.name}: the column names were not found",
+        "no_name",
     )
 
 
@@ -159,7 +176,8 @@ def column_index(table: Table, mapping: Mapping, column: Column) -> int:
     found = [i for i, cell in enumerate(header) if not is_blank(cell) and _same(cell, column)]
     if len(found) > 1:
         raise MappingError(
-            f"{table.name}: {len(found)} columns are named {column!r}; use the column's number"
+            f"{table.name}: {len(found)} columns are named {column!r}; use the column's number",
+            "two_names",
         )
     return found[0]
 
@@ -264,14 +282,22 @@ def _data_rows(table: Table, mapping: Mapping, warnings: list[str]) -> _Rows:
         if is_data(table.rows[number - 1]):
             raise MappingError(
                 f"{table.name}: row {number} holds data, but the mapping starts at row "
-                f"{mapping.first_row}"
+                f"{mapping.first_row}",
+                "start",
             )
     numbers = filled(table, mapping.first_row)
     kept = before_notes(table, numbers)
     if len(kept) < len(numbers):
         first = numbers[len(kept)]
         text = " ".join(str(c) for c in table.rows[first - 1] if not is_blank(c))
-        warnings.append(f"notes under the data were left out, from row {first}: {text!r}")
+        warnings.append(
+            Remark(
+                f"notes under the data were left out, from row {first}: {text!r}",
+                "notes",
+                row=first,
+                text=text,
+            )
+        )
     return [(n, table.rows[n - 1]) for n in kept]
 
 
@@ -287,7 +313,8 @@ def _check_widths(table: Table, mapping: Mapping, rows: _Rows, problems: _Proble
         if names and names != width and _names_used(mapping):
             raise MappingError(
                 f"{table.name}: row {mapping.header_row} has {names} names and the data has "
-                f"{width} columns. Give each column's number instead of its name"
+                f"{width} columns. Give each column's number instead of its name",
+                "names",
             )
         for number, row in rows:
             if len(row) != width:
@@ -527,7 +554,7 @@ def attempt(table: Table, mapping: Mapping) -> Attempt:
     if not rows and problems.count:
         return Attempt(None, problems.error())
     if not rows:
-        raise MappingError(f"{table.name}: no rows of data from row {mapping.first_row}")
+        raise MappingError(f"{table.name}: no rows of data from row {mapping.first_row}", "no_data")
     frame = pd.DataFrame(
         {
             "station": [r[0] for r in rows],
@@ -553,21 +580,25 @@ def attempt(table: Table, mapping: Mapping) -> Attempt:
 # ---- after reading -----------------------------------------------------------------------
 
 
-def _time_of_day(rows: _Rows, index: int) -> str:
+def _time_of_day(rows: _Rows, index: int) -> Remark | None:
     """What was read from dates with a time: the time is left out, which is wrong by a day
     for local days written in UTC."""
     for number, row in rows:
         cell = _get(row, index)
         if not is_blank(cell) and has_hour(cell):
             day = str(cell)[:10]
-            return (
+            return Remark(
                 f"the dates have a time of day, which was left out: {str(cell)!r} in row {number} "
-                f"is read as {day}. Check that this is the day the values are for"
+                f"is read as {day}. Check that this is the day the values are for",
+                "time_of_day",
+                text=str(cell),
+                row=number,
+                day=day,
             )
-    return ""
+    return None
 
 
-def _warnings(stations: dict[str, pd.DataFrame], mapping: Mapping) -> list[str]:
+def _warnings(stations: dict[str, pd.DataFrame], mapping: Mapping) -> list[Remark]:
     """What looks wrong but was read as it is."""
     out = []
     for name, df in stations.items():
@@ -577,30 +608,34 @@ def _warnings(stations: dict[str, pd.DataFrame], mapping: Mapping) -> list[str]:
             text = f"{who}{repeated} dates are given more than once"
             if repeated > len(df) / 10:
                 text += "; the file may have more than one reading a day, or several stations"
-            out.append(text)
+            out.append(Remark(text, "repeated", station=name, count=repeated))
         steps = df["date"].diff()
         if steps.max() > pd.Timedelta(days=366):
             i = int(steps.argmax())
             before, after = df["date"].iloc[i - 1].date(), df["date"].iloc[i].date()
-            out.append(f"{who}no rows between {before} and {after}")
+            text = f"{who}no rows between {before} and {after}"
+            out.append(Remark(text, "gap", station=name, before=str(before), after=str(after)))
         for v in VARIABLES:
             x = df[v].dropna()
             if x.empty:
                 if mapping.layout == "monthly" or getattr(mapping, v) is not None:
-                    out.append(f"{who}no {v} values")
+                    out.append(Remark(f"{who}no {v} values", "no_values", station=name, variable=v))
                 continue
             low, high = PLAUSIBLE[v]
             strange = x[(x < low) | (x > high)]
             if len(strange):
                 unit = "mm" if v == "prcp" else "°C"
                 worst = strange.loc[strange.abs().idxmax()]
-                out.append(
+                text = (
                     f"{who}{len(strange)} {v} values are not plausible, such as {worst:g} {unit}: "
                     "check the unit and the missing codes"
                 )
+                facts = {"variable": v, "count": len(strange), "worst": float(worst)}
+                out.append(Remark(text, "implausible", station=name, **facts))
         both = df[["tmax", "tmin"]].dropna()
         if len(both) and (both["tmax"] < both["tmin"]).mean() > 0.5:
-            out.append(f"{who}tmax is below tmin on most days: the columns may be swapped")
+            text = f"{who}tmax is below tmin on most days: the columns may be swapped"
+            out.append(Remark(text, "swapped", station=name))
     return out
 
 

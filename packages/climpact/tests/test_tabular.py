@@ -1014,9 +1014,11 @@ def test_questions_and_reasons_say_what_they_are_about(tmp_path):
 
 
 def test_facts_of_the_other_questions(tmp_path):
-    ambiguous = lines(tmp_path / "a.csv", "date,rain", *(f"03/0{m}/2011,1" for m in range(1, 9)))
+    ambiguous = lines(tmp_path / "a.csv", "date,rain", *(f"03/0{m}/2011,1" for m in range(3, 9)))
     found, asked_about = facts(ambiguous)
-    assert asked_about["date_order"] == {"example": "03/01/2011", "row": 2}
+    assert asked_about["date_order"] == {
+        "example": "03/04/2011", "row": 3, "parts": (3, 4, 2011),
+    }  # fmt: skip
     assert found.tentative() is None
     doubtful = lines(tmp_path / "b.csv", "date,rain (mm)", *(
         f"1961-01-{d:02},{99.9 if d > 25 else d}" for d in range(1, 32)
@@ -1129,3 +1131,23 @@ def test_two_files_with_a_value_for_the_same_day(tmp_path):
     assert (exc.kind, exc.variable, exc.day) == ("clash", "prcp", dt.date(1961, 1, 2))
     assert list(combine(parts, prefer=0)[""]["prcp"]) == [1, 2, 3]
     assert list(combine(parts, prefer=1)[""]["prcp"]) == [1, 7, 3]
+
+
+def test_errors_and_warnings_have_a_kind(tmp_path):
+    (tmp_path / "old.xls").write_bytes(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 100)
+    with pytest.raises(TableError) as caught:
+        open_table(tmp_path / "old.xls")
+    assert caught.value.kind == "old_excel"
+    with pytest.raises(MappingError) as caught:
+        guess(open_table(lines(tmp_path / "a.txt", "Dear all,", "no data here")))
+    assert caught.value.kind == "no_data"
+    path = lines(tmp_path / "b.csv", "date,rain (mm)", "1961-01-01,1", "1961-01-02,5000",
+                 "1963-01-01,1", "1963-01-02,1", "end of file,")  # fmt: skip
+    table = open_table(path)
+    warnings = convert(table, guess(table).mapping).warnings
+    assert [(w.kind, w.facts) for w in warnings] == [
+        ("notes", {"row": 6, "text": "end of file"}),
+        ("gap", {"station": "", "before": "1961-01-02", "after": "1963-01-01"}),
+        ("implausible", {"station": "", "variable": "prcp", "count": 1, "worst": 5000.0}),
+    ]
+    assert json.loads(json.dumps(warnings))[0].startswith("notes under the data")

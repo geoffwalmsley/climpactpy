@@ -22,7 +22,7 @@ from climpact.tabular.convert import (
     read_month,
     station_text,
 )
-from climpact.tabular.guess import Guess
+from climpact.tabular.guess import Guess, column_ref
 from climpact.tabular.mapping import VARIABLES, Mapping, MappingError
 from climpact.tabular.rows import before_notes, filled, is_units_row, rows_of_codes
 from climpact.tabular.table import Cell, Table, is_blank
@@ -58,6 +58,7 @@ class PreviewRow:
 @dataclass
 class Preview:
     columns: list[int]  # the columns shown, from 0
+    refs: list[str | int]  # how a mapping names each: Mapping's columns
     rows: list[PreviewRow]
     # The days read, when a row of the file isn't one; None: PreviewRow.reads has them.
     days: list[dict[str, Read] | None] | None = None  # None in the list: days left out
@@ -215,7 +216,8 @@ def preview(table: Table, guess: Guess, problems: Iterable[Problem] = ()) -> Pre
     if later:
         rows.append(PreviewRow("gap"))
         rows += [_data_row(reader, n, columns) for n in sorted(later)]
-    return Preview(columns, rows, None, sorted(proofs, key=lambda p: p[2]))
+    refs = [column_ref(table, mapping.header_row, i) for i in columns]
+    return Preview(columns, refs, rows, None, sorted(proofs, key=lambda p: p[2]))
 
 
 def _data_row(reader: _Reader, number: int, columns: list[int]) -> PreviewRow:
@@ -294,4 +296,5 @@ def _monthly(reader: _Reader, numbers: list[int]) -> Preview:
             if "station" in at:
                 reads["station"] = Read("value", name)
             out.append(reads)
-    return Preview(columns, rows, out)
+    refs = [column_ref(table, mapping.header_row, i) for i in columns]
+    return Preview(columns, refs, rows, out)

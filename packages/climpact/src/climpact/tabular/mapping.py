@@ -19,7 +19,15 @@ Column = str | int
 
 
 class MappingError(ValueError):
-    """The mapping is not complete or not valid. The message is for the user."""
+    """The mapping is not complete or not valid. The message is for the user. ``kind`` is set
+    for what a file can be the cause of: ``no_data`` (no rows of daily data),
+    ``units_differ`` (tmax's and tmin's), ``names`` (they don't fit the data's columns),
+    ``no_name`` (a column's isn't there), ``two_names`` or ``start`` (data above the first
+    row)."""
+
+    def __init__(self, message: str, kind: str = ""):
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass(frozen=True)

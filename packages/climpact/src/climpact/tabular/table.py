@@ -22,7 +22,13 @@ _DELIMITER_NAMES = {"tab": "\t", "comma": ",", "semicolon": ";", "pipe": "|"}
 
 
 class TableError(ValueError):
-    """The file can't be read as a table. The message is for the user."""
+    """The file can't be read as a table. The message is for the user. ``kind`` is
+    ``old_excel``, ``too_large``, ``web_page``, ``empty``, ``not_text``, ``quote``, ``damaged``,
+    ``opendocument``, ``zip`` or ``no_openpyxl``, and "" for a wrong argument."""
+
+    def __init__(self, message: str, kind: str = ""):
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass
@@ -74,15 +80,16 @@ def open_table(
     if head.startswith(b"\xd0\xcf\x11\xe0"):
         raise TableError(
             f"{path.name}: this is an old Excel file (.xls). Open it in Excel or LibreOffice "
-            "and save it as .xlsx or .csv"
+            "and save it as .xlsx or .csv",
+            "old_excel",
         )
     if sheet is not None:
         raise TableError(f"{path.name}: a text file has no sheets")
     if path.stat().st_size > max_bytes:
-        raise TableError(f"{path.name}: larger than {max_bytes // 2**20} MB")
+        raise TableError(f"{path.name}: larger than {max_bytes // 2**20} MB", "too_large")
     text = _decode(path.read_bytes(), path.name)
     if re.match(r"\s*<(!doctype|html|\?xml)", text[:200], re.IGNORECASE):
-        raise TableError(f"{path.name}: this is a web page, not a file of data")
+        raise TableError(f"{path.name}: this is a web page, not a file of data", "web_page")
     text = text.replace("\r\n", "\n").replace("\r", "\n").rstrip("\x1a")  # old Mac and DOS files
     if delimiter is None:
         delimiter = find_delimiter(text)
@@ -94,7 +101,7 @@ def open_table(
     else:
         rows = _csv_rows(text, delimiter, path.name)
     if not any(not is_blank(c) for row in rows for c in row):
-        raise TableError(f"{path.name}: the file is empty")
+        raise TableError(f"{path.name}: the file is empty", "empty")
     return Table(path.name, rows, delimiter=delimiter)
 
 
@@ -102,7 +109,7 @@ def _decode(data: bytes, name: str) -> str:
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16")
     if b"\x00" in data[:4096]:
-        raise TableError(f"{name}: this is not a text file or an .xlsx workbook")
+        raise TableError(f"{name}: this is not a text file or an .xlsx workbook", "not_text")
     try:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError:
@@ -132,11 +139,12 @@ def _csv_rows(text: str, delimiter: str, name: str) -> list[list[Cell]]:
             if any(line.count(delimiter) >= 2 for c in cells for line in c.split("\n")[1:]):
                 raise TableError(
                     f"{name}: a quotation mark in line {first} is not closed until line "
-                    f"{reader.line_num}, so the rows between can't be read. Remove it"
+                    f"{reader.line_num}, so the rows between can't be read. Remove it",
+                    "quote",
                 )
             rows.append([c.strip() for c in cells])
     except csv.Error as exc:
-        raise TableError(f"{name}: line {reader.line_num}: {exc}") from None
+        raise TableError(f"{name}: line {reader.line_num}: {exc}", "damaged") from None
     return rows
 
 
@@ -187,19 +195,27 @@ def _open_workbook(path: Path, sheet: str | None, max_bytes: int) -> Table:
             # zipfile reads no more of a member than the size its header declares.
             size = sum(info.file_size for info in z.infolist())
     except zipfile.BadZipFile:
-        raise TableError(f"{path.name}: the file is damaged, or not a workbook") from None
+        raise TableError(
+            f"{path.name}: the file is damaged, or not a workbook", "damaged"
+        ) from None
     if "xl/workbook.xml" not in names:
         kind = "an OpenDocument file" if "content.xml" in names else "a zip file"
-        raise TableError(f"{path.name}: this is {kind}, not an .xlsx workbook. Save it as .xlsx")
+        raise TableError(
+            f"{path.name}: this is {kind}, not an .xlsx workbook. Save it as .xlsx",
+            "opendocument" if "content.xml" in names else "zip",
+        )
     if size > max_bytes:
-        raise TableError(f"{path.name}: larger than {max_bytes // 2**20} MB when unpacked")
+        raise TableError(
+            f"{path.name}: larger than {max_bytes // 2**20} MB when unpacked", "too_large"
+        )
     try:
         import openpyxl
         from openpyxl.utils.exceptions import InvalidFileException
     except ImportError:
         raise TableError(
             "reading .xlsx files needs openpyxl: pip install 'climpact[excel]', or save the "
-            "sheet as .csv"
+            "sheet as .csv",
+            "no_openpyxl",
         ) from None
     damaged = (InvalidFileException, zipfile.BadZipFile, zlib.error, EOFError, KeyError,
                ValueError, TypeError, SyntaxError)  # fmt: skip
@@ -207,7 +223,7 @@ def _open_workbook(path: Path, sheet: str | None, max_bytes: int) -> Table:
         # data_only: the values Excel last calculated, not the formulas.
         book = openpyxl.load_workbook(path, read_only=True, data_only=True)
     except damaged as exc:
-        raise TableError(f"{path.name}: the workbook can't be read ({exc})") from None
+        raise TableError(f"{path.name}: the workbook can't be read ({exc})", "damaged") from None
     try:
         sheets = [ws.title for ws in book.worksheets]
         if sheet is not None and sheet not in sheets:
@@ -219,13 +235,13 @@ def _open_workbook(path: Path, sheet: str | None, max_bytes: int) -> Table:
     except TableError:
         raise
     except damaged as exc:
-        raise TableError(f"{path.name}: the workbook can't be read ({exc})") from None
+        raise TableError(f"{path.name}: the workbook can't be read ({exc})", "damaged") from None
     finally:
         book.close()
     with_data = [t for t, rows in read.items() if any(not is_blank(c) for r in rows for c in r)]
     if not with_data:
         raise TableError(f"{path.name}: " + (f"sheet {sheet!r}" if sheet else "every sheet")
-                         + " is empty")  # fmt: skip
+                         + " is empty", "empty")  # fmt: skip
     chosen = sheet if sheet is not None else with_data[0]
     return Table(
         path.name,

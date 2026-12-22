@@ -1,10 +1,12 @@
 """The worker as a real process on a file database: killed in the middle of a job, the job
 fails with a retry (not a page that hangs), and the retried job completes. A speculative
-run (#178) waits for the jobs people asked for, and stops when it is cancelled."""
+run (#178) waits for the jobs people asked for, and stops when it is cancelled. A server that
+doesn't answer (#398) delays no calculation."""
 
 import json
 import os
 import signal
+import socket
 import sqlite3
 import subprocess
 import sys
@@ -214,3 +216,45 @@ def test_a_cancelled_speculative_run_stops(env, tmp_path):
     finally:
         worker.terminate()
         worker.wait(timeout=30)
+
+
+def test_a_slow_download_delays_no_calculation(env, tmp_path):
+    """#398: the downloads have a lane of their own. The proxy here takes the connection and
+    says nothing, as NOAA's server may; nothing leaves this computer."""
+    station = tmp_path / "station.txt"
+    station.write_text(station_text())
+    db = tmp_path / "data" / "db.sqlite3"
+    out = django_script(
+        env,
+        "from climpact_web.jobs.models import Job\n"
+        "ids = {'stations': ['UK000056225', 'UK000056226']}\n"
+        "print(Job.objects.create(kind='station-fetch', owner='o', params=ids).pk)",
+    )
+    fetch = out.stdout.strip().splitlines()[-1]
+    params = {"station_file": "station.txt", "metadata": {"name": "stn"}}
+    out = django_script(env, CREATE_JOB, str(station), json.dumps(params))
+    calculation = out.stdout.strip().splitlines()[-1]
+    with socket.create_server(("127.0.0.1", 0)) as proxy:
+        address = f"http://127.0.0.1:{proxy.getsockname()[1]}"
+        worker = subprocess.Popen(
+            [sys.executable, "-m", "climpact_web", "manage", "runworker"],
+            env={**env, "CLIMPACT_WEB_STATIONS_PROXY": address, "no_proxy": ""},
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            proxy.settimeout(60)
+            connection, _ = proxy.accept()
+            with connection:
+                assert connection.recv(1000).startswith(b"CONNECT www.ncei.noaa.gov:443 ")
+                wait_for(lambda: job_row(db, calculation)["status"] != "queued")
+                assert job_row(db, fetch)["status"] == "running"
+                wait_for(lambda: job_row(db, calculation)["status"] == "succeeded")
+            row = wait_for(lambda: (r := job_row(db, fetch))["status"] == "failed" and r)
+            assert "NOAA's server is not answering" in row["error"]
+            assert row["worker"] == job_row(db, calculation)["worker"]
+            worker.terminate()
+            assert worker.wait(timeout=30) == 0  # both lanes stop
+        finally:
+            if worker.poll() is None:
+                worker.kill()

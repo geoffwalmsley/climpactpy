@@ -20,6 +20,7 @@ _LABELS = {
     "thresholds": lambda: _("Calculating the thresholds"),
     "trends": lambda: _("Trends and the map"),
     "correlate": lambda: _("Calculating the correlations"),
+    "download": lambda: _("Downloading from NOAA"),
     "failed": lambda: _("Failed"),
 }
 

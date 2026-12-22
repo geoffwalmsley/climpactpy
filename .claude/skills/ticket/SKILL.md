@@ -20,7 +20,7 @@ Size     field PVTSSF_lAHOAFbo984BraA5zhps4zs  XS 6c6483d2 | S f784b110 | M 7515
 If an edit fails with an unknown ID, re-read the fields: `gh project field-list 2 --owner geoffwalmsley --format json`.
 
 - **Status:** Backlog (not ready or blocked) → Ready (can start now) → In progress → In review (PR open) → Done.
-- **Priority:** P0 (needed for R parity on stations, which is how WMO judges the port), P1 (in the WMO scope but not on the parity critical path), P2 (nice to have).
+- **Priority:** P0 (needed before we invite outside researchers to use it, or a security fix), P1 (next), P2 (later, or waiting on evidence that someone needs it). Tickets closed before December 2026 used P0 for R parity on stations.
 - **Size:** XS (< 1 hour), S (half a day), M (1–2 days), L (3–5 days), XL (too big, so split it; only epics are XL).
 
 **Built-in board automations (already on, don't duplicate them):** new repo issues and sub-issues are auto-added to the board; a linked PR merging closes its issue and moves the card to Done; a card moved to Done closes its issue. The "item added" automation sets a default status, so always set Status explicitly after adding a card and **verify it stuck**.
@@ -29,11 +29,14 @@ If an edit fails with an unknown ID, re-read the fields: `gh project field-list 
 
 | # | Epic | Covers |
 |---|------|--------|
-| #8 | Station index parity with Climpact R | indices, thresholds, trends, CSV writer, batch, performance |
-| #9 | Quality control port | QC CSV outputs, QC module |
-| #10 | Gridded (netCDF) data | gridded thresholds and indices |
-| #11 | Web front end | split into children before starting |
-| #12 | Containers, deployment and handover | split into children before starting |
+| #371 | Trust, reach and first outside users | releases, citation, packaging, docs, languages, outreach |
+| #372 | Start from the data people have | spreadsheet and CSV import, public station records, rain-only stations |
+| #373 | Results ready to publish | sector correlation, seasons, trend statistics, maps, figures, tables and methods text |
+| #374 | Trigger workbench (define an event, see its history) | user-defined events and their past years, for planners and insurance designers |
+
+The roadmap, #427, holds the order of work and the reasons for it. The epics of the port
+(#8 stations, #9 quality control, #10 gridded, #11 web, #12 deployment) are finished: don't
+add tickets to them.
 
 Cross-cutting tickets (for example the plugin interfaces, #28) and decision tickets sit outside the epics.
 

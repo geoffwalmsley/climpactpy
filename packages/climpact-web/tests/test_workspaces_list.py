@@ -58,8 +58,8 @@ def test_the_list_of_workspaces(client):
     sydney = Station.objects.get(source="sample").workspace
     # Another session's workspace is not listed.
     Workspace.objects.create(owner="someone else", name="Not mine")
-    # One deleted in two days.
-    soon = timezone.now() - dt.timedelta(days=5, hours=1)
+    # One deleted in two days (counted by date, so at the same time of day).
+    soon = timezone.now() - dt.timedelta(days=5)
     Workspace.objects.filter(pk=run.workspace_id).update(updated_at=soon)
 
     html = client.get("/w/").content.decode()

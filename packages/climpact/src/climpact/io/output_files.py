@@ -72,9 +72,9 @@ CLIMPACT_VERSION = "3.4.3"
 # Never plain "Climpact", so its outputs are told apart from R Climpact's (#131).
 SOFTWARE_NAME = "Climpact for Python"
 
-# Where a citation of the software points (#378): its DOI once a release has one
-# (RELEASING.md, "The DOI").
-CITE_URL = "https://github.com/geoffwalmsley/climpactpy"
+# Where a citation of the software points (#378): the DOI of all its versions on Zenodo, which
+# leads to the latest. Each version has its own too (RELEASING.md, "The DOI").
+CITE_URL = "https://doi.org/10.5281/zenodo.25517932"
 
 
 def software_credit() -> str:

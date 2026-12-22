@@ -201,14 +201,11 @@ The same steps for every version; the first two are below.
    can pull it without credentials (TECHNICAL.md › "Image in CI and on ghcr.io").
 
 5. **The DOI.** Open the record from the `zenodo` job's summary and check its title, author and
-   version. It has two DOIs: one for this version, and one for *all versions*, which always leads to the
-   latest. After the **first** release with a DOI, open a pull request that puts the
-   all-versions one:
-   - in `CITE_URL` (`packages/climpact/src/climpact/io/output_files.py`), as
-     `https://doi.org/10.5281/zenodo.N`: "Copy citation" and "Copy methods text" use it;
-   - in `CITATION.cff`, as `doi: 10.5281/zenodo.N`;
-   - in `README.md` ("Citing") and the help's "How to cite it" (`about.md`), in place of the
-     repository's address.
+   version. Zenodo has given this version a DOI of its own. The DOI of *all versions*,
+   [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932), stays the same and now leads to it. It is the one in
+   `CITATION.cff`, `CITE_URL` (`packages/climpact/src/climpact/io/output_files.py`, for "Copy
+   citation" and "Copy methods text"), `README.md` and the help's "How to cite it" (`about.md`), so
+   nothing needs changing.
 
 ### The first two releases
 

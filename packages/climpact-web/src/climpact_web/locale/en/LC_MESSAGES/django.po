@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 19:47+0000\n"
+"POT-Creation-Date: 2026-12-22 21:13+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16582,21 +16582,27 @@ msgid ""
 "data."
 msgstr ""
 
-#: stations/views.py:954
+#: stations/views.py:903
+msgid ""
+"Load a corrected or longer file of this station. A spreadsheet or CSV export "
+"with the same columns as before is read the same way."
+msgstr ""
+
+#: stations/views.py:971
 msgid ""
 "The new file is loaded, but the station details need a change before the "
 "checks can run."
 msgstr ""
 
-#: stations/views.py:960
+#: stations/views.py:977
 msgid "The new file is loaded. The checks and results are updated."
 msgstr ""
 
-#: stations/views.py:1028 stations/views_workspace.py:619
+#: stations/views.py:1045 stations/views_workspace.py:619
 msgid "The change was undone. The earlier settings and results are back."
 msgstr ""
 
-#: stations/views.py:1034 stations/views_workspace.py:625
+#: stations/views.py:1051 stations/views_workspace.py:625
 msgid ""
 "The recalculation has finished, so the change can no longer be undone. "
 "Change the settings back instead."

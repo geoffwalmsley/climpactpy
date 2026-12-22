@@ -30,6 +30,10 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   with two stations with planted problems, trainer's notes with the answers, and how to
   install Climpact on many computers without the internet. It is in
   [docs/teaching](docs/teaching/README.md).
+- **Quality's "Large day-to-day change" shows every change** (#464). Only the first row had its
+  temperatures; the others said "missing". The daily chart and the CSV files were right.
+- **Replace file takes a corrected spreadsheet or CSV export** (#465), when a file with the same
+  columns was added to the workspace before. It took only files in Climpact's own format.
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 

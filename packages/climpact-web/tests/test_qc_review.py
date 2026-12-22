@@ -275,6 +275,25 @@ def test_jump_rows_show_both_days_and_the_change(checked):
     assert [c.text for c in tn.cells] == ["1.2", "\u221250", "1963-12-01", "51.2"]
 
 
+@pytest.mark.parametrize("variable, check", [("tmax", "tx_jumps"), ("tmin", "tn_jumps")])
+def test_every_jump_row_shows_its_own_days(variable, check):
+    """A mistyped value makes two jumps, down and up again (#464)."""
+    from climpact.config import QCParams
+
+    days = ["1985-07-08", "1985-07-09", "1985-07-10"]
+    station = qc_review.StationRows(days, {variable: [46.1, 14.7, 42.2]})
+    qcfile = qc_review.QCFile({}, [], [("", [day]) for day in days[:2]])
+    rows = qc_review._jump_rows(qcfile, station, variable, QCParams())
+    assert [[c.text for c in r.cells] for r in rows] == [
+        ["46.1", "14.7", "1985-07-09", "31.4"],
+        ["14.7", "42.2", "1985-07-10", "27.5"],
+    ]
+    assert [[c.text for c in r.values] for r in rows] == [
+        ["46.1", "14.7", "31.4"],
+        ["14.7", "42.2", "27.5"],
+    ]
+
+
 def test_flatline_rows_give_the_run(checked):
     review = qc_review.review(checked.qc_job, checked.station_file)
     row = review.check("tn_flatline").rows[0]

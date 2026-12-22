@@ -103,11 +103,43 @@ def _input_files(args: argparse.Namespace, parser: argparse.ArgumentParser) -> l
 
 def _open_grid_args(args: argparse.Namespace) -> dict:
     return {
-        "names": {"tasmax": args.tmax, "tasmin": args.tmin, "pr": args.prec},
+        "names": {
+            v: name
+            for v, name in (("tasmax", args.tmax), ("tasmin", args.tmin), ("pr", args.prec))
+            if name is not None
+        },
         "max_values": int(args.max_values * 1e6),
         "rechunk": {"auto": None, "yes": True, "no": False}[args.rechunk],
         "tmp_dir": args.tmp_dir,
     }
+
+
+def _grid_variable_arguments(parser: argparse.ArgumentParser) -> None:
+    for flag, what, name in (
+        ("--tmax", "TX", "tasmax"),
+        ("--tmin", "TN", "tasmin"),
+        ("--prec", "precipitation", "pr"),
+    ):
+        parser.add_argument(
+            flag,
+            default=None,
+            metavar="NAME",
+            help=f"{what} variable name (default: {name}, if the files have it; '' leaves it out)",
+        )
+
+
+def _print_left_out(inp, what: str, names: Sequence[str]) -> None:
+    """Say which variables a run is without, and what is not calculated for that."""
+    if not inp.absent:
+        return
+    from climpact.gridded.io import ROLES
+
+    print(
+        f"note: no {' or '.join(ROLES[v] for v in inp.absent)}, so these {what} are left "
+        f"out: {', '.join(names)}",
+        file=sys.stderr,
+        flush=True,
+    )
 
 
 def _grid_progress(args: argparse.Namespace):
@@ -398,15 +430,14 @@ def build_parser() -> argparse.ArgumentParser:
         "gridded-thresholds",
         help="calculate the base-period thresholds of every cell of a netCDF grid",
         description="Calculate the base-period percentile thresholds of every cell of a "
-        "grid of daily TX, TN and precipitation, and write them to a netCDF file in the "
+        "grid of daily TX, TN and precipitation, or those of the variables the files have, "
+        "and write them to a netCDF file in the "
         "layout of Climpact's climpact.ncdf.thresholds.wrapper.r. Temperatures may be in "
         "K or degrees_C, precipitation in kg m-2 d-1 or kg m-2 s-1.",
     )
     grid.add_argument("input_files", type=Path, nargs="+", help=_INPUT_FILES_HELP)
     grid.add_argument("--out", type=Path, required=True, help="thresholds netCDF file to write")
-    grid.add_argument("--tmax", default="tasmax", help="TX variable name (" + _DEFAULT + ")")
-    grid.add_argument("--tmin", default="tasmin", help="TN variable name (" + _DEFAULT + ")")
-    grid.add_argument("--prec", default="pr", help="precipitation variable name (" + _DEFAULT + ")")
+    _grid_variable_arguments(grid)
     grid.add_argument(
         "--base-start",
         type=int,
@@ -436,7 +467,8 @@ def build_parser() -> argparse.ArgumentParser:
         "gridded-indices",
         help="calculate the indices of every cell of a netCDF grid",
         description="Calculate the indices of every cell of a grid of daily TX, TN and "
-        "precipitation, and write one netCDF file per index and frequency in the layout "
+        "precipitation, or those that the variables in the files allow, and write one "
+        "netCDF file per index and frequency in the layout "
         "of Climpact's climpact.ncdf.wrapper.r. Temperatures may be in K or degrees_C, "
         "precipitation in kg m-2 d-1 or kg m-2 s-1.",
     )
@@ -449,9 +481,7 @@ def build_parser() -> argparse.ArgumentParser:
         "start-end.nc (R's file.template; default: var_daily_climpact_historical_NA_"
         "<first year>-<last year>.nc)",
     )
-    gi.add_argument("--tmax", default="tasmax", help="TX variable name (" + _DEFAULT + ")")
-    gi.add_argument("--tmin", default="tasmin", help="TN variable name (" + _DEFAULT + ")")
-    gi.add_argument("--prec", default="pr", help="precipitation variable name (" + _DEFAULT + ")")
+    _grid_variable_arguments(gi)
     gi.add_argument(
         "--base-start",
         type=int,
@@ -755,6 +785,7 @@ def batch_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
 
 def gridded_thresholds_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     from climpact.gridded import open_grid, write_grid_thresholds
+    from climpact.gridded.thresholds import THRESHOLD_VARIABLES
     from climpact.thresholds import InsufficientBaseData
 
     input_files = _input_files(args, parser)
@@ -777,6 +808,8 @@ def gridded_thresholds_command(args: argparse.Namespace, parser: argparse.Argume
             f"{ny} x {nx} cells, {inp.time[0]:%Y-%m-%d} to {inp.time[-1]:%Y-%m-%d}, "
             f"base period {args.base_start}-{args.base_end}"
         )
+    left_out = [v.name for v in THRESHOLD_VARIABLES if not v.needs <= set(inp.variables)]
+    _print_left_out(inp, "thresholds", left_out)
     try:
         write_grid_thresholds(
             inp, args.out, args.base_start, args.base_end, author, args.workers, progress
@@ -832,6 +865,9 @@ def gridded_indices_command(args: argparse.Namespace, parser: argparse.ArgumentP
             f"base period {args.base_start}-{args.base_end}"
             + (f", thresholds from {args.thresholds}" if args.thresholds else "")
         )
+    if not args.indices:  # one asked for by name that cannot be calculated is an error
+        left_out = [f.index for f in index_files(params) if not f.needs <= set(inp.variables)]
+        _print_left_out(inp, "indices", list(dict.fromkeys(left_out)))
     try:
         paths = write_grid_indices(
             inp,

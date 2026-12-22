@@ -35,7 +35,6 @@ If you did give all three, check that their files cover the same days and have t
 
 ## In this app {#here}
 
-`climpact gridded-thresholds` and `climpact gridded-indices` also need all three variables.
-They name the variable that is missing, before they calculate anything. Calculating indices
-from one or two variables is [planned](https://github.com/geoffwalmsley/climpactpy/issues/443).
-See [Gridded input files](guide:format-gridded-inputs).
+`climpact gridded-thresholds` and `climpact gridded-indices` work with one, two or three of the
+variables. They list the thresholds or indices they leave out. The Gridded pages still need all
+three. See [Gridded input files](guide:format-gridded-inputs#some-variables).

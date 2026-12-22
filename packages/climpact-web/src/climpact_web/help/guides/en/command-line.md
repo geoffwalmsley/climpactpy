@@ -159,7 +159,8 @@ $ climpact stations get UK000056225 --start 1961 --end 2020 --out stations
 ## `climpact gridded-thresholds` {#gridded-thresholds}
 
 Calculates the base-period percentile thresholds of every cell of a grid of daily TX, TN
-and precipitation, and writes them to one netCDF file. Use it to calculate the percentile
+and precipitation, or [some of them](guide:format-gridded-inputs#some-variables), and writes
+them to one netCDF file. Use it to calculate the percentile
 indices of data with no day in the base period, such as a projection: see
 [thresholds from another period](guide:gridded#thresholds-from-another-period). The input
 files are described in [Gridded input files](guide:format-gridded-inputs).
@@ -174,8 +175,8 @@ $ climpact gridded-thresholds 'historical/tasmax_*.nc' 'historical/tasmin_*.nc' 
 
 ## `climpact gridded-indices` {#gridded-indices}
 
-Calculates the indices of every cell of a grid of daily TX, TN and precipitation, and
-writes one netCDF file per index and frequency, in the layout of Climpact for R's netCDF
+Calculates the indices of every cell of a grid of daily TX, TN and precipitation, or those
+that [some of them](guide:format-gridded-inputs#some-variables) allow, and writes one netCDF file per index and frequency, in the layout of Climpact for R's netCDF
 wrapper. With `--trends` it also writes `trends.nc`, the trend of every cell, which
 Climpact for R does not have.
 

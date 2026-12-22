@@ -31,7 +31,7 @@ Climpact work, and adds a modern web app and a scriptable command line.
 
 - **The same results as Climpact for R.** Every output file of 18 reference runs is
   text-identical to R's (1,921 of 1,921), and every variable of R's gridded thresholds and
-  index netCDF files is bit-identical on eight reference grids (1,024 of 1,024), checked on
+  index netCDF files is bit-identical in twelve reference runs (1,040 of 1,040), checked on
   every pull request. See [Parity testing](TECHNICAL.md#parity-testing), and
   [Coming from RClimDex or Climpact for R](https://climpact.app/help/coming-from-r/) for what
   differs.
@@ -125,6 +125,8 @@ climpact gridded-thresholds tasmax.nc tasmin.nc pr.nc --out thresholds.nc
 climpact gridded-indices tasmax.nc tasmin.nc pr.nc --out indices/ --workers 4
 # ...and trends.nc: each cell's Sen's slope per decade, its 95% interval and base-period mean
 climpact gridded-indices tasmax.nc tasmin.nc pr.nc --out indices/ --trends
+# Precipitation alone, or temperature alone: the indices that need no other variable
+climpact gridded-indices pr.nc --out indices/
 # A variable split by year: give its files, or a quoted pattern; they are joined along time
 climpact gridded-indices 'tasmax_day_*.nc' 'tasmin_day_*.nc' 'pr_day_*.nc' --out indices/
 ```

@@ -10,6 +10,7 @@ import netCDF4
 import numpy as np
 import pandas as pd
 import pytest
+import xarray as xr
 
 from climpact.cli import main
 from climpact.gridded import open_grid, write_grid_indices, write_grid_thresholds
@@ -411,3 +412,141 @@ def test_command_line(tmp_path, capsys):
 
 def test_wrapper_params():
     assert (WRAPPER_PARAMS.wsdi_days, WRAPPER_PARAMS.rx_days, WRAPPER_PARAMS.txtn_days) == (5, 7, 3)
+
+
+# --- grids with some of the variables (#443) -----------------------------------------------
+
+
+def _subset(path, out, keep):
+    with xr.open_dataset(path, decode_times=False, mask_and_scale=False) as ds:
+        ds[list(keep)].to_netcdf(out)
+    return out
+
+
+def _values(path, name):
+    with netCDF4.Dataset(path) as nc:
+        return np.ma.filled(nc.variables[name][:].astype(float), np.nan)
+
+
+def _same_variables(a, b, names=None):
+    with netCDF4.Dataset(a) as x, netCDF4.Dataset(b) as y:
+        names = names or [n for n in x.variables if n in y.variables]
+        assert names
+    for name in names:
+        assert np.array_equal(_values(a, name), _values(b, name), equal_nan=True), (a, name)
+
+
+@pytest.fixture(scope="module")
+def whole_grid(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("some_variables")
+    path = write_grid(folder / "all.nc", ny=1, nx=2, start="1971-01-01", end="1978-12-31")
+    write_grid_indices(open_grid([path]), folder / "all", 1971, 1976)
+    return folder, path
+
+
+@pytest.mark.parametrize(
+    ("keep", "count"),
+    [
+        (("pr",), 22),
+        (("tasmax",), 23),
+        (("tasmin",), 22),
+        (("tasmax", "tasmin"), 65),
+        (("tasmin", "pr"), 44),
+    ],
+)
+def test_a_grid_with_some_variables_gives_the_indices_they_allow(whole_grid, tmp_path, keep, count):
+    folder, path = whole_grid
+    inp = open_grid([_subset(path, tmp_path / "some.nc", keep)])
+    assert inp.variables == keep
+    assert set(inp.absent) == {"tasmax", "tasmin", "pr"} - set(keep)
+    paths = write_grid_indices(inp, tmp_path / "some", 1971, 1976)
+    assert len(paths) == count == len(index_files(variables=keep))
+    for p in paths:  # the same values as from the whole grid
+        _same_variables(p, folder / "all" / p.name)
+
+
+def test_rechunked_input_with_one_variable(whole_grid, tmp_path):
+    folder, path = whole_grid
+    only = _subset(path, tmp_path / "pr.nc", ["pr"])
+    inp = open_grid([only], max_values=2922, rechunk=True, tmp_dir=tmp_path)
+    paths = write_grid_indices(inp, tmp_path / "out", 1971, 1976, indices=["prcptot", "spi"])
+    for p in paths:
+        _same_variables(p, folder / "all" / p.name)
+
+
+@pytest.mark.parametrize("keep", [("pr",), ("tasmax",), ("tasmax", "tasmin")])
+def test_thresholds_of_some_variables(whole_grid, tmp_path, keep):
+    """Thresholds, and the indices of a later period calculated with them, are those of
+    the grid with all three variables."""
+    _, path = whole_grid
+    future = write_grid(tmp_path / "f.nc", ny=1, nx=2, start="1990-01-01", end="1993-12-31", seed=4)
+    whole = write_grid_thresholds(open_grid([path]), tmp_path / "all_thr.nc", 1971, 1976)
+    some = write_grid_thresholds(
+        open_grid([_subset(path, tmp_path / "some.nc", keep)]), tmp_path / "thr.nc", 1971, 1976
+    )
+    with netCDF4.Dataset(some) as nc:
+        written = [n for n in nc.variables if n in THRESHOLD_FILE_VARIABLES]
+    assert ("r95thresh" in written) == ("pr" in keep)
+    assert ("tx90thresh" in written) == ("tasmax" in keep)
+    assert ("tn90thresh" in written) == ("ehf85thresh" in written) == ("tasmin" in keep)
+    _same_variables(some, whole, written)
+
+    later = open_grid([_subset(future, tmp_path / "later.nc", keep)])
+    out = [
+        write_grid_indices(later, tmp_path / str(i), 1971, 1976, thresholds_file=thr)
+        for i, thr in enumerate((some, whole))
+    ]
+    for a, b in zip(*out, strict=True):
+        _same_variables(a, b)
+
+    # Data with more variables than the thresholds file has thresholds for.
+    with pytest.raises(ValueError, match="missing thresholds"):
+        write_grid_indices(open_grid([future]), tmp_path / "x", 1971, 1976, thresholds_file=some)
+
+
+def test_thresholds_of_precipitation_in_another_calendar(whole_grid, tmp_path):
+    _, path = whole_grid
+    only = open_grid([_subset(path, tmp_path / "pr.nc", ["pr"])])
+    thr = write_grid_thresholds(only, tmp_path / "thr.nc", 1971, 1976)
+    other = write_grid(
+        tmp_path / "f.nc", ny=1, nx=2, start="1990-01-01", end="1993-12-30", calendar="360_day"
+    )
+    later = open_grid([_subset(other, tmp_path / "later.nc", ["pr"])])
+    with pytest.raises(ValueError, match="2192 days of base-period data, .* 2160 in 1971-1976"):
+        write_grid_indices(later, tmp_path / "x", 1971, 1976, thresholds_file=thr)
+
+
+def test_which_variables_may_be_left_out(whole_grid, tmp_path):
+    _, path = whole_grid
+    # A name that was given must be there; so must one that may be there by another name.
+    only = _subset(path, tmp_path / "pr.nc", ["pr"])
+    with pytest.raises(ValueError, match=r"'tx' \(maximum temperature\) not found"):
+        open_grid([only], {"tasmax": "tx"})
+    renamed = write_grid(tmp_path / "r.nc", names=("tasmax", "tasmin", "rain"))
+    with pytest.raises(ValueError, match="variables there are rain: give its name, or an empty"):
+        open_grid([renamed])
+    assert open_grid([renamed], {"pr": None}).variables == ("tasmax", "tasmin")
+    assert open_grid([renamed], {"pr": "rain"}).absent == ()
+    with pytest.raises(ValueError, match="at least one"):
+        open_grid([path], dict.fromkeys(("tasmax", "tasmin", "pr")))
+    with pytest.raises(ValueError, match=r"txx needs maximum temperature"):
+        write_grid_indices(open_grid([only]), tmp_path / "x", 1971, 1976, indices=["cdd", "txx"])
+
+
+def test_command_line_says_what_is_left_out(whole_grid, tmp_path, capsys):
+    _, path = whole_grid
+    only = _subset(path, tmp_path / "pr.nc", ["pr"])
+    base = ["--base-start", "1971", "--base-end", "1976", "--quiet"]
+    assert main(["gridded-thresholds", str(only), "--out", str(tmp_path / "thr.nc"), *base]) == 0
+    assert "these thresholds are left out: tx05thresh" in capsys.readouterr().err
+    assert main(["gridded-indices", str(only), "--out", str(tmp_path / "a"), *base]) == 0
+    out, err = capsys.readouterr()
+    assert "Wrote 22 files" in out
+    assert "note: no maximum temperature or minimum temperature, so these indices are left" in err
+    assert "spei" in err and "spi," not in err
+    args = ["gridded-indices", str(path), "--prec", "", "--out", str(tmp_path / "b"), *base]
+    assert main([*args, "--indices", "txx"]) == 0
+    assert capsys.readouterr().err == ""
+    with pytest.raises(SystemExit):
+        main([*args, "--indices", "cdd"])
+    assert "cdd needs precipitation, which these data do not have" in capsys.readouterr().err

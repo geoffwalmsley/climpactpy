@@ -109,6 +109,16 @@ def test_gridded_indices(run, name, var, grid_indices_dir):
         )
 
 
+@pytest.mark.parametrize("run", list(GRID_RUNS))
+def test_gridded_indices_written(run, grid_indices_dir):
+    """The files are those R wrote, no more and no fewer, whichever variables the grid
+    has (``get.climdex.variable.list``)."""
+    spec = GRID_RUNS[run]
+    written = {p.name for p in grid_indices_dir(run).glob("*.nc")}
+    excluded = {n for n in written if _index_of(Path(n)) in spec.indices_exclude}
+    assert written - excluded == {p.name for p in spec.indices_dir.glob("*.nc")}
+
+
 @pytest.mark.parity
 @pytest.mark.parametrize(("run", "name"), FILES, ids=[f"{r}/{_key(n)}" for r, n in FILES])
 def test_gridded_indices_layout(run, name, grid_indices_dir):

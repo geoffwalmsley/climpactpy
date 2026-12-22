@@ -7,7 +7,8 @@
 #   ./reference/run_r_gridded.sh grid_sample     build, then run only the named runs
 #
 # Each row of reference/gridded/runs.csv is one run: the input files (';'-separated, in
-# reference/gridded/input/, made by gridded/make_grids.py), the netCDF variable names, the
+# reference/gridded/input/, made by gridded/make_grids.py), the netCDF variable names (empty:
+# the run does not have that variable), the
 # base period, whether to compute a thresholds file, the run whose thresholds file the
 # indices use (empty: none, R computes the thresholds itself), the indices to leave out
 # (';'-separated; R stops on hw and hwEHF for grids with an all-missing cell) and the

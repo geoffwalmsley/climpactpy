@@ -14,6 +14,9 @@
 #     [--tmax tasmax] [--tmin tasmin] [--prec pr] [--base_start 1971] [--base_end 2000] \
 #     [--thresholds thresholds.nc] [--exclude hw,hwEHF] [--indices hw,hwEHF,spi,spei]
 #
+# An empty --tmax, --tmin or --prec leaves that variable out: R writes the indices the
+# others allow (get.climdex.variable.list).
+#
 # --exclude leaves indices out (climdex.vars.subset is every other index of
 # server/climate.indices.csv): R stops in write.climdex.results on the hw and hwEHF
 # files of any grid with an all-missing cell. --indices computes only those indices
@@ -43,6 +46,7 @@ if (!nzchar(opt$template)) {
   opt$template <- sprintf("var_daily_climpactpy_historical_NA_%d-%d.nc", years[1], years[2])
 }
 vars <- c(prec = opt$prec, tmax = opt$tmax, tmin = opt$tmin)
+vars <- vars[nzchar(vars)]  # a grid without a variable (#443)
 base.range <- c(as.numeric(opt$base_start), as.numeric(opt$base_end))
 author.data <- list(institution = opt$institution, institution_id = opt$institution_id)
 subset <- NULL

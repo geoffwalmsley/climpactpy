@@ -2,7 +2,9 @@
 
 Climpact's gridded code (its modified climdex.pcic.ncdf 0.5-4, ``create.file.metadata``
 and ``get.data``) reads TX, TN and precipitation with ncdf4 and converts them with
-udunits2. Reproduced here, because it changes the values the thresholds are computed
+udunits2. Data with only some of the three are read too, for the indices that need no
+others (as R's ``create.indices.from.files`` does; its wrapper scripts ask for all three).
+Reproduced here, because it changes the values the thresholds are computed
 from:
 
 - **Missing values** (ncdf4 ``ncvar_get``): the variable's ``missing_value`` attribute,
@@ -14,7 +16,7 @@ from:
 - **Units** (udunits2 ``ud.convert``): temperatures to ``degrees_C`` (from kelvin,
   ``value - 273.15``), precipitation to ``kg m-2 d-1`` (from ``kg m-2 s-1``,
   ``value * 86400``). Both are exactly what udunits computes.
-- **Time** is truncated to whole days; the three variables must have the same time axis.
+- **Time** is truncated to whole days; the variables must have the same time axis.
   The ``noleap`` (``365_day``) and ``360_day`` calendars are read as a
   :class:`~climpact.calendars.CalendarDays` axis, as PCICt reads them in R.
 
@@ -61,12 +63,13 @@ from climpact.progress import Progress, Steps
 
 VARIABLES = ("tasmax", "tasmin", "pr")
 DEFAULT_NAMES = {"tasmax": "tasmax", "tasmin": "tasmin", "pr": "pr"}
-_ROLES = {
+ROLES = {
     "tasmax": "maximum temperature",
     "tasmin": "minimum temperature",
     "pr": "precipitation",
 }
-# Values (cells x days x 3 variables) read at once; climdex.pcic.ncdf's max.vals.millions
+_LEAVE_OUT = ": give its name, or an empty name to leave it out"
+# Values (cells x days x variables) read at once; climdex.pcic.ncdf's max.vals.millions
 # is 10 million.
 DEFAULT_MAX_VALUES = 5_000_000
 
@@ -189,6 +192,10 @@ def _axis(ds: xr.Dataset, dim: str) -> str | None:
     return None
 
 
+def _is_daily_grid(ds: xr.Dataset, x: xr.DataArray) -> bool:
+    return x.ndim == 3 and {_axis(ds, str(d)) for d in x.dims} == {"T", "Y", "X"}
+
+
 @dataclass(frozen=True)
 class FilePart:
     """One file of a variable: its path and the time steps of the joined time axis it
@@ -203,11 +210,12 @@ class FilePart:
 class GriddedInput:
     """Daily TX, TN and precipitation on a grid, read lazily.
 
-    ``data`` holds ``tasmax``, ``tasmin`` (degrees C) and ``pr`` (kg m-2 d-1) as float64
-    dask arrays with dimensions ``(time, y_dim, x_dim)``, chunked in blocks of cells
-    with the whole time series in each chunk. ``files`` and ``names`` give the file and
-    netCDF variable name of each; the file of ``tasmax`` is R's exemplar file, whose
-    coordinates and attributes outputs copy. ``parts`` gives every file of each variable,
+    ``data`` holds ``tasmax``, ``tasmin`` (degrees C) and ``pr`` (kg m-2 d-1), or those of
+    them the files have (``variables``), as float64 dask arrays with dimensions
+    ``(time, y_dim, x_dim)``, chunked in blocks of cells with the whole time series in each
+    chunk. ``files`` and ``names`` give the file and netCDF variable name of each; the file
+    of the first is R's exemplar file, whose coordinates and attributes outputs copy.
+    ``parts`` gives every file of each variable,
     in time order, with the time steps it holds; ``files`` is the first of them.
 
     ``max_values``, ``rechunk`` and ``tmp_dir`` are :func:`open_grid`'s options of the
@@ -229,8 +237,18 @@ class GriddedInput:
     parts: Mapping[str, tuple[FilePart, ...]] | None = None
 
     @property
+    def variables(self) -> tuple[str, ...]:
+        """Which of :data:`VARIABLES` the data have, in that order."""
+        return tuple(v for v in VARIABLES if v in self.files)
+
+    @property
+    def absent(self) -> tuple[str, ...]:
+        """Which of :data:`VARIABLES` the data do not have."""
+        return tuple(v for v in VARIABLES if v not in self.files)
+
+    @property
     def exemplar(self) -> Path:
-        return self.files["tasmax"]
+        return self.files[self.variables[0]]
 
     def parts_of(self, variable: str) -> tuple[FilePart, ...]:
         """The files of ``variable`` in time order (one, unless it is split along time)."""
@@ -267,7 +285,7 @@ class GriddedInput:
         ys, xs = block
         sub = self.data.isel({self.y_dim: ys, self.x_dim: xs})
         sub = sub.transpose(self.y_dim, self.x_dim, self.time_dim)
-        return {v: sub[v].compute(scheduler="synchronous").values for v in VARIABLES}
+        return {v: sub[v].compute(scheduler="synchronous").values for v in self.variables}
 
     def read_amplification(self) -> float:
         """How many times over reading every block straight from the files decompresses
@@ -280,7 +298,7 @@ class GriddedInput:
         ny, nx = self.shape
         blocks = list(self.blocks())
         worst = 1.0
-        for v in VARIABLES:
+        for v in self.variables:
             for part in self.parts_of(v):
                 with netCDF4.Dataset(part.path) as nc:
                     var = nc.variables[self.names[v]]
@@ -303,7 +321,7 @@ class GriddedInput:
         variables, in their file types."""
         ny, nx = self.shape
         total = 0
-        for v in VARIABLES:
+        for v in self.variables:
             for part in self.parts_of(v):
                 with netCDF4.Dataset(part.path) as nc:
                     itemsize = nc.variables[self.names[v]].dtype.itemsize
@@ -432,7 +450,7 @@ def _time_slabs(inp: GriddedInput) -> list[tuple[int, int]]:
     length = max(1, inp.max_values // (ny * nx))
     chunk = 1
     edges = {0, nt}
-    for v in VARIABLES:
+    for v in inp.variables:
         for part in inp.parts_of(v):
             edges.add(part.start)
             with netCDF4.Dataset(part.path) as nc:
@@ -475,7 +493,7 @@ class _TileFile:
     def write(cls, inp: GriddedInput, f, slabs, steps: Steps) -> _TileFile:
         dims = (inp.time_dim, inp.y_dim, inp.x_dim)
         blocks = {_block_key(b): i for i, b in enumerate(inp.blocks())}
-        offsets = np.zeros((len(slabs), len(VARIABLES), len(blocks)), dtype=np.int64)
+        offsets = np.zeros((len(slabs), len(inp.variables), len(blocks)), dtype=np.int64)
         decoding: list[list[tuple[np.dtype, dict[str, Any]]]] = []
         meta: dict[tuple[Path, str], tuple[np.dtype, dict[str, Any]]] = {}
         # Only the files of the slab being copied are open: a variable may be split
@@ -485,13 +503,14 @@ class _TileFile:
             position = 0
             for k, (t0, t1) in enumerate(slabs):
                 parts = {
-                    v: next(p for p in inp.parts_of(v) if p.start <= t0 < p.stop) for v in VARIABLES
+                    v: next(p for p in inp.parts_of(v) if p.start <= t0 < p.stop)
+                    for v in inp.variables
                 }
                 needed = {p.path for p in parts.values()}
                 for path in [path for path in opened if path not in needed]:
                     opened.pop(path).close()
                 decoding.append([])
-                for j, v in enumerate(VARIABLES):
+                for j, v in enumerate(inp.variables):
                     part = parts[v]
                     if (part.path, v) not in meta:
                         # The raw variable as open_grid sees it (its type and attributes
@@ -534,7 +553,7 @@ class _TileFile:
         dims = (inp.time_dim, inp.y_dim, inp.x_dim)
         shape = (inp.data.sizes[inp.time_dim], ys.stop - ys.start, xs.stop - xs.start)
         out = {}
-        for j, v in enumerate(VARIABLES):
+        for j, v in enumerate(inp.variables):
             decoded = np.empty(shape, dtype=np.float64)
             for k, (t0, t1) in enumerate(self.slabs):
                 dtype, attrs = self.decoding[k][j]
@@ -695,17 +714,21 @@ def open_grid(
 ) -> GriddedInput:
     """Open TX, TN and precipitation from one or more CF netCDF files.
 
-    ``names`` maps ``tasmax``, ``tasmin`` and ``pr`` to the netCDF variable names
-    (default: the same names). Each variable has dimensions time, Y and X, and is in one
-    file or split along time across several (one file per year, say): its files are
-    joined in the order of their first day, and must have the same grid, calendar and
-    units, with no day in two files and none missing between them (``ValueError``
-    naming the files otherwise). A file may hold more than one of the variables. The
-    three variables must end up with the same time axis. Times may use the standard
+    ``names`` maps ``tasmax``, ``tasmin`` and ``pr`` to the netCDF variable names. One that
+    is not in the files is an error. One given as None is left out: the indices and
+    thresholds that need it are then not calculated. One not given is looked for by its own
+    name, and left out when the files do not have it, unless they have other daily
+    variables, one of which may be it (an error, which lists them).
+
+    Each variable has dimensions time, Y and X, and is in one file or split along time across
+    several (one file per year, say): its files are joined in the order of their first day, and
+    must have the same grid, calendar and units, with no day in two files and none missing
+    between them (``ValueError`` naming the files otherwise). A file may hold more than one of
+    the variables. The variables must end up with the same time axis. Times may use the standard
     (Gregorian), ``noleap`` (``365_day``) or ``360_day`` calendar.
 
     The data are chunked in blocks of whole Y rows (or parts of a row) holding at most
-    ``max_values`` values of the three variables, like climdex.pcic.ncdf's stripes
+    ``max_values`` values of all its variables, like climdex.pcic.ncdf's stripes
     (``axis.to.split.on = "Y"``, ``max.vals.millions``). A block is the unit read from
     the files; it is computed in smaller batches of cells.
 
@@ -714,7 +737,9 @@ def open_grid(
     whichever is faster (see :meth:`GriddedInput.will_rechunk`); ``tmp_dir`` is where
     the copy is written (default: the system's temporary directory).
     """
-    names = {**DEFAULT_NAMES, **(names or {})}
+    given = dict(names or {})
+    names = {v: given.get(v, DEFAULT_NAMES[v]) for v in VARIABLES}
+    names = {v: n for v, n in names.items() if n}
     paths = list(dict.fromkeys(Path(f) for f in files))
     if not paths:
         raise ValueError("at least one input file is needed")
@@ -725,35 +750,40 @@ def open_grid(
     others: list[str] = []  # the files' other variables on a grid, for the message below
     for path in paths:
         with xr.open_dataset(path, mask_and_scale=False, decode_times=True) as ds:
-            for v in VARIABLES:
-                if names[v] in ds.data_vars:
-                    found[v].append(_found(ds, path, names[v]))
+            for v, name in names.items():
+                if name in ds.data_vars:
+                    found[v].append(_found(ds, path, name))
             others += [
                 str(n)
                 for n, x in ds.data_vars.items()
-                if n not in names.values() and x.ndim >= 3 and n not in others
+                if n not in names.values() and _is_daily_grid(ds, x) and n not in others
             ]
-    for v in VARIABLES:
-        if not found[v]:
-            raise ValueError(
-                f"variable {names[v]!r} ({_ROLES[v]}) not found in {', '.join(map(str, paths))}"
-                + (f"; the other variables there are {', '.join(others)}" if others else "")
-            )
-    for v in VARIABLES:
+    present = tuple(v for v in VARIABLES if found[v])
+    if not names:
+        raise ValueError("at least one of the three variables is needed")
+    missing = [v for v in names if not found[v] and (given.get(v) or others or not present)]
+    if missing:
+        wanted = " or ".join(f"{names[v]!r} ({ROLES[v]})" for v in missing)
+        raise ValueError(
+            f"variable {wanted} not found in {', '.join(map(str, paths))}"
+            + (f"; the other variables there are {', '.join(others)}" if others else "")
+            + ("" if all(map(given.get, missing)) or not present else _LEAVE_OUT)
+        )
+    for v in present:
         found[v].sort(key=lambda f: _ordinals(f.days)[0] if len(f.days) else -1)
-    first = found["tasmax"][0]
+    first = found[present[0]][0]
     axes = first.axes
     time_dim, y_dim, x_dim = axes["T"], axes["Y"], axes["X"]
 
     parts: dict[str, tuple[FilePart, ...]] = {}
     time = None
-    for v in VARIABLES:
+    for v in present:
         ordered = found[v]
         if any(f.axes != axes or set(f.dims) != set(first.dims) for f in ordered):
-            raise ValueError(f"{names[v]} does not have the dimensions of {names['tasmax']}")
+            raise ValueError(f"{names[v]} does not have the dimensions of {names[present[0]]}")
         _check_parts(names[v], ordered, time_dim, labels)
         if any(ordered[0].sizes[d] != first.sizes[d] for d in (y_dim, x_dim)):
-            raise ValueError(f"{names[v]} does not have the grid of {names['tasmax']}")
+            raise ValueError(f"{names[v]} does not have the grid of {names[present[0]]}")
         t = _join_days([f.days for f in ordered])
         if time is None:
             time = t
@@ -767,13 +797,13 @@ def open_grid(
     if not time.is_unique:
         raise ValueError("the time axis has a day more than once")
 
-    cells = max_values // (len(VARIABLES) * len(time))
+    cells = max_values // (len(present) * len(time))
     by, bx = _block_shape(first.sizes[y_dim], first.sizes[x_dim], cells)
     # Opened again with the blocks as dask chunks, so that reading a block reads only its
     # cells (rechunking from the file's own chunks would read whole time slices).
     chunks = {time_dim: -1, y_dim: by, x_dim: bx}
     datasets: dict[Path, xr.Dataset] = {}
-    for path in dict.fromkeys(part.path for v in VARIABLES for part in parts[v]):
+    for path in dict.fromkeys(part.path for v in present for part in parts[v]):
         with warnings.catch_warnings():
             # Blocks that split the files' own chunks are intended.
             warnings.filterwarnings("ignore", "The specified chunks separate", UserWarning)
@@ -781,7 +811,7 @@ def open_grid(
                 path, mask_and_scale=False, decode_times=True, chunks=chunks
             )
     variables = {}
-    for v in VARIABLES:
+    for v in present:
         # Each file decoded with its own attributes (missing value, packing), then joined.
         pieces = [
             _to_climpact_units(
@@ -799,8 +829,8 @@ def open_grid(
     data = xr.Dataset(variables)
     return GriddedInput(
         data=data,
-        files={v: parts[v][0].path for v in VARIABLES},
-        names={v: names[v] for v in VARIABLES},
+        files={v: parts[v][0].path for v in present},
+        names={v: names[v] for v in present},
         time_dim=time_dim,
         y_dim=y_dim,
         x_dim=x_dim,

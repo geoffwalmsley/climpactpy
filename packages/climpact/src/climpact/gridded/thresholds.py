@@ -29,7 +29,7 @@ import getpass
 import os
 import re
 import time as time_module
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -48,7 +48,7 @@ from climpact.calendars import (
     whole_years,
     year_range,
 )
-from climpact.gridded.io import GriddedInput
+from climpact.gridded.io import VARIABLES, GriddedInput
 from climpact.io.output_files import CLIMPACT_VERSION, SOFTWARE_NAME
 from climpact.products.ehf import excess_factors
 from climpact.progress import Progress
@@ -91,6 +91,14 @@ class ThresholdVariable:
     long_name: str
     kind: str
 
+    @property
+    def needs(self) -> frozenset[str]:
+        """The input variables it is calculated from."""
+        if self.name.startswith(("tavg", "ehf")):
+            return frozenset(("tasmax", "tasmin"))
+        prefix = {"tx": "tasmax", "tn": "tasmin"}
+        return frozenset((prefix.get(self.name[:2], "pr"),))
+
 
 def _running(name: str, var: str, q: str, days: str = "") -> ThresholdVariable:
     return ThresholdVariable(
@@ -114,6 +122,19 @@ THRESHOLD_VARIABLES = (
     ThresholdVariable("tnraw", "degrees_C", "tasmin_baseline", "base"),
     ThresholdVariable("precraw", "kg m-2 d-1", "prec_baseline", "base"),
 )
+
+
+def threshold_variables(variables: Collection[str]) -> list[ThresholdVariable]:
+    """The variables of the thresholds file of data that have ``variables``. R needs all
+    three, and stops without them (#443)."""
+    return [var for var in THRESHOLD_VARIABLES if var.needs <= set(variables)]
+
+
+def with_absent(data: Mapping[str, np.ndarray]) -> dict[str, np.ndarray]:
+    """A block with every variable: those the data do not have, missing throughout."""
+    like = next(iter(data.values()))
+    missing = np.broadcast_to(np.nan, like.shape)
+    return {v: data.get(v, missing) for v in VARIABLES}
 
 
 def filled_dates(time: DayAxis) -> DayAxis:
@@ -339,7 +360,7 @@ def create_thresholds_file(
                 "cell": (by, bx),
                 "base": (max(nbase, 1), by, bx),
             }
-            for var in THRESHOLD_VARIABLES:
+            for var in threshold_variables(inp.variables):
                 if var.kind == "base" and "base_time" not in nc.variables:
                     bt = nc.createVariable("base_time", "f8", ("base_time",))
                     bt.setncatts(
@@ -385,6 +406,8 @@ def _base_dates(time: DayAxis, base_start: int, base_end: int) -> DayAxis:
 def _write_block(nc: netCDF4.Dataset, block, result: dict[str, np.ndarray]) -> None:
     ys, xs = block
     for var in THRESHOLD_VARIABLES:
+        if var.name not in nc.variables:
+            continue
         values = result[var.name]
         if var.kind != "cell":
             values = np.moveaxis(values, -1, 0)  # (y, x, t) -> (t, y, x)
@@ -403,8 +426,9 @@ def block_thresholds(
     """:func:`cell_thresholds` of a block, ``{variable: (y, x, time)}``, computed in
     batches of ``cells_per_batch`` cells (on ``pool`` if given) to bound the memory used.
     """
+    data = with_absent(data)
     ny, nx, nt = data["tasmax"].shape
-    flat = {v: data[v].reshape(ny * nx, nt) for v in ("tasmax", "tasmin", "pr")}
+    flat = {v: x.reshape(ny * nx, nt) for v, x in data.items()}
     starts = range(0, ny * nx, max(cells_per_batch, 1))
 
     def batch(start: int) -> dict[str, np.ndarray]:

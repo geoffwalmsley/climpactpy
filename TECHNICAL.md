@@ -19,8 +19,8 @@ Gridded base-period thresholds (`climpact gridded-thresholds`, #29) reproduce ev
 variable of R's thresholds netCDF bit for bit on the six gridded reference grids that
 have one, and the gridded indices (`climpact gridded-indices`, #30, #87) reproduce every
 variable of all 88 index files R writes per grid, including the heatwave, EHF, SPI and
-SPEI files, bit for bit on all eight reference grids, three of them in the `noleap` and
-`360_day` calendars (#66; see [Gridded data](#gridded-data)). With `--trends` (and always
+SPEI files, bit for bit in all twelve reference runs, three of them in the `noleap` and
+`360_day` calendars (#66) and four of a grid with only some of the variables (#443; see [Gridded data](#gridded-data)). With `--trends` (and always
 in the web app) a gridded run also writes `trends.nc`, each cell's Sen's slope per decade,
 its 95% interval and base-period mean, and the grid mean, of every annual index (#290)
 and of each calendar month of every monthly index (#348). R's gridded code has no
@@ -1252,8 +1252,20 @@ netCDF files
 - Units as udunits2's `ud.convert`, which checked in the image computes exactly `value -
   273.15` for K to degrees C and `value * 86400` for kg m-2 s-1 to kg m-2 d-1
   (`unit_conversion`). Every value is converted to float64 first, as R reads doubles.
-- Blocks are whole Y rows (or parts of a row) with at most `max_values` values of the
-  three variables, like R's stripes (`axis.to.split.on = "Y"`). They are the dask chunks of
+- **Grids with some of the variables** (#443). `GriddedInput.variables` are the ones the
+  data have (in the order TX, TN, precipitation), `absent` the others. `open_grid` treats a
+  variable by how it was named: a name that was given must be in the files; a name of None
+  or `''` leaves the variable out; one not named is looked for as `tasmax`, `tasmin` or `pr`
+  and left out if it is not there. That last case is an error when the files have another
+  daily variable on the grid, which may be the missing one by another name, so that hours of
+  calculation do not end without the precipitation indices because it is called `rain`. The
+  web app names all three, so it still needs them all. `block_indices` and
+  `block_thresholds` stand NaN in for an absent variable (`with_absent`), and what depends
+  on it is neither calculated at length (`compute_block_thresholds` skips the percentiles of
+  a block with no data) nor written: `IndexFile.needs` and `ThresholdVariable.needs` say
+  which variables each output is made from.
+- Blocks are whole Y rows (or parts of a row) with at most `max_values` values of
+  all the grid's variables, like R's stripes (`axis.to.split.on = "Y"`). They are the dask chunks of
   `GriddedInput.data`, opened with those chunks so that a block reads only its cells.
 - Files chunked by time step over the whole grid are rechunked to a temporary file first
   (see [Rechunking](#rechunking-inputs-chunked-by-time-step)); `--rechunk` and
@@ -1335,6 +1347,15 @@ follow the wrapper's settings: input files and variable names as for the thresho
 (`WRAPPER_PARAMS`: `--wsdi-days`, `--csdi-days` 5, `--rx-days` 7, `--txtn-days` 3,
 `--hdd-base`, `--cdd-base` 18, `--gdd-base` 10, `--rnnmm` 30). `EHF_DEF` is always
 `NF13`, the only definition `climdex.hwEHF` accepts.
+
+The files written are those the grid's variables allow, as in R's
+`get.climdex.variable.list` (`index_files(params, variables)`): with precipitation alone 22
+of the 88 files, with TX alone 23, with TN alone 22, with both temperatures 65. SPEI needs
+all three, and the indices made from the daily mean or from both temperatures (`dtr`, `gsl`,
+`txdtnd`, the heatwaves, ...) need both. R takes the coordinates and attributes to copy from
+the first of precipitation, TX and TN there is, and so does `_input_layout`. The command
+prints a note naming the indices left out. An index asked for with `--indices` that lacks a
+variable is an error.
 
 R computes every cell as a station: `climdexInput.raw` and the index functions of
 `climpact.etsci-functions.r`. So `gridded/indices.py` computes them with the station code:
@@ -1734,10 +1755,15 @@ unless its `thresholds` column is `no`) and R's index files (`output/<run>/indic
 | `grid_filled_noleap` | `grid_filled` relabelled to the `noleap` calendar (29 February dropped); all indices | 26/26 | 118/118 (88 files) |
 | `grid_filled_360day` | `grid_filled` relabelled to `360_day` (the first 360 days of each year as twelve 30-day months); all indices | 26/26 | 118/118 (88 files) |
 | `grid_sample_360day` | `grid_sample` relabelled to `360_day` the same way, keeping its storage (hours since 1800, `time_bnds`); all indices | 26/26 | 118/118 (88 files) |
+| `grid_sample_pr` | `grid_sample` with precipitation only (#443) | none | 28/28 (22 files) |
+| `grid_sample_temp` | `grid_sample` with TX and TN only | none | 89/89 (65 files) |
+| `grid_sample_tmax` | `grid_sample` with TX only | none | 27/27 (23 files) |
+| `grid_future_pr` | `grid_future` with precipitation only, with `grid_stations`' thresholds file | none | 28/28 (22 files) |
 
 `runs.csv`'s `indices_exclude` column lists the indices R's run leaves out, and its
 `indices` column the only ones it computes (passed to `run_gridded_indices.R` as
-`--exclude` and `--indices`); the Python side computes the same.
+`--exclude` and `--indices`); the Python side computes the same. An empty `tmax`, `tmin` or
+`prec` column is a variable the run leaves out.
 
 `tests/parity/test_gridded.py` writes each run's thresholds file with small blocks, batches
 and two threads, and requires every variable (the 21 thresholds and the coordinates) to have
@@ -1753,7 +1779,8 @@ batches of 3 cells, two threads, the thresholds file for `grid_future` and
 `grid_filled_future`, only the run's `indices` if set) and compares every
 index variable of every file R wrote, `day_of_<index>` included: same name, dimensions,
 type (float32), fill-value positions, NaN positions and values (`EXACT`: both sides round
-the same doubles to float32). `test_gridded_indices_layout` checks each file's dimensions,
+the same doubles to float32). `test_gridded_indices_written` checks that Python writes the
+files R wrote and no others. `test_gridded_indices_layout` checks each file's dimensions,
 variable order, coordinate values and types, and every attribute, with the same
 exceptions as the thresholds file.
 
@@ -1957,8 +1984,12 @@ grid_filled_360day: 118/118 index netCDF variables identical to R, 0 differing, 
 grid_filled_future: 20/20 index netCDF variables identical to R, 0 differing, 0 not yet ported
 grid_filled_noleap: 118/118 index netCDF variables identical to R, 0 differing, 0 not yet ported
 grid_future: 100/100 index netCDF variables identical to R, 0 differing, 0 not yet ported
+grid_future_pr: 28/28 index netCDF variables identical to R, 0 differing, 0 not yet ported
 grid_sample: 118/118 index netCDF variables identical to R, 0 differing, 0 not yet ported
 grid_sample_360day: 118/118 index netCDF variables identical to R, 0 differing, 0 not yet ported
+grid_sample_pr: 28/28 index netCDF variables identical to R, 0 differing, 0 not yet ported
+grid_sample_temp: 89/89 index netCDF variables identical to R, 0 differing, 0 not yet ported
+grid_sample_tmax: 27/27 index netCDF variables identical to R, 0 differing, 0 not yet ported
 grid_stations: 100/100 index netCDF variables identical to R, 0 differing, 0 not yet ported
 sydney: 10/10 sector correlation CSV files matching R, 0 differing
 ```
@@ -2965,7 +2996,7 @@ up to 20 times; ties go to the first maximum.
 ### Gridded data
 
 The gridded thresholds match R's file exactly on all six reference grids that have one,
-and every gridded index file matches R's exactly on all eight reference grids (see
+and every gridded index file matches R's exactly in all twelve reference runs (see
 [Reference outputs](#reference-outputs)); the per-cell rules R follows are in
 [Gridded indices](#gridded-indices). Differences in behaviour (the reference grids
 exercise only those said to be):
@@ -2980,7 +3011,8 @@ exercise only those said to be):
 | Non-standard calendars: PCICt supports `365_day`/`noleap` and `360_day` (and stops on others) | supported the same way (#66), including R's `%Y-%j` threshold dates in `noleap` leap years, `climdex.hw`'s threshold lookup by month and day of 2001, and `day_of_<index>` numbers read as standard dates (see [Non-standard calendars](#non-standard-calendars)); `all_leap` and `julian` raise `NotImplementedError`. Identical on `grid_filled_noleap`, `grid_filled_360day` and `grid_sample_360day` |
 | Units udunits cannot convert to kg m-2 d-1 (`mm/day`) stop the run | `mm/day`, `mm d-1`, `mm day-1` and `mm` are accepted as kg m-2 d-1 |
 | `put.ETCCDI.atts` writes `R_version` and `climdex.pcic_version` (1.2.0); `history` says `Created by climdex.pcic 1.2.0 on <date>` | no `R_version`; `climpact_python_version` instead; `climdex.pcic_version` is 1.2.0 (the version reproduced, as `Climpact_version` 3.4.3); `history` says `Created by Climpact for Python <version> on <date>` |
-| Only TX, TN or precipitation alone: `get.thresholds.metadata` still lists all 21 variables and writing stops | all three variables are required, checked when the files are opened |
+| A thresholds file from one or two of TX, TN and precipitation: `get.thresholds.metadata` still lists all 21 variables and writing stops | the thresholds of the variables there are written (#443). Each equals the one calculated with all three (`test_thresholds_of_some_variables`), and `gridded-indices --thresholds` needs from a file only the thresholds of the variables its data have |
+| `climpact.ncdf.wrapper.r` with indices that need a variable the data do not have: `missing value where TRUE/FALSE needed` | an error naming the index and the variable |
 | R writes an uncompressed file with one chunk per day | compressed (zlib), chunked by block; the content is the same |
 | R reads each stripe straight from the input files, however they are chunked: with files chunked by time step, every stripe decompresses the whole file | inputs chunked by time step are copied once to a temporary file laid out by block (`GriddedInput.block_reader`, see [Rechunking](#rechunking-inputs-chunked-by-time-step)); the values read are identical |
 | Gridded indices: R stops in `write.climdex.results` on the `hw` and `hwEHF` files of any grid with an all-missing cell (`climdex.results[[i]][[ind]][[2]]` of the cell's `NA`), after writing part of the files | **Not copied** (decided 2026-11-14, #87): Python writes every file, with missing values (the fill value) for the all-missing cell, as for every other index. The `grid_stations` and `grid_future` R references leave `hw` and `hwEHF` out for this reason; `grid_filled` has no all-missing cell. `test_r_missing_values` checks the all-missing cell |

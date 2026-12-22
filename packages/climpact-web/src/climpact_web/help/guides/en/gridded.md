@@ -41,7 +41,8 @@ a file's variables, units and calendar. NCO (`ncrename`, `ncatted`) and CDO help
 and units.
 
 The [gridded input files](guide:format-gridded-inputs) page has the specification on its
-own.
+own. Only have precipitation, or only temperature? The pages here need all three variables, but
+the command line does [not](guide:format-gridded-inputs#some-variables).
 
 Climpact for R's sample grid, `climpact.sampledata.gridded.1991-2010.nc` (24 by 19 cells
 over Australia, 1991 to 2010), is a quick test. **Use the sample grid** on Gridded (**Try the sample grid** on New

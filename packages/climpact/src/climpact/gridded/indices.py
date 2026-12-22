@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import csv
 import os
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cache
@@ -49,7 +49,7 @@ import netCDF4
 import numpy as np
 import pandas as pd
 
-from climpact.calendars import CalendarDays, DayAxis, calendar_of, days_per_year
+from climpact.calendars import CalendarDays, DayAxis, calendar_of, days_per_year, year_range
 from climpact.config import IndexParams
 from climpact.gridded.drought import SCALES, spei_values, spi_values
 from climpact.gridded.heatwaves import (
@@ -59,15 +59,18 @@ from climpact.gridded.heatwaves import (
     hw_values,
     hwehf_values,
 )
-from climpact.gridded.io import GriddedInput
+from climpact.gridded.io import ROLES, VARIABLES, GriddedInput
 from climpact.gridded.thresholds import (
     FILL_VALUE,
     OUTPUT_CHUNK_CACHE,
+    THRESHOLD_VARIABLES,
     _days_since,
     _etccdi_attrs,
     _time_origin,
     check_base_period,
     filled_dates,
+    threshold_variables,
+    with_absent,
 )
 from climpact.periods import periods
 from climpact.products.indices import (
@@ -138,6 +141,7 @@ _BY_VARIABLE = {
         "gddgrown", "txbdtnbd", "txdtnd", "tmm", "hw", "hwEHF",
     ),
 }  # fmt: skip
+_NEEDS = {"tmax": ("tasmax",), "tmin": ("tasmin",), "prec": ("pr",), "tavg": ("tasmax", "tasmin")}
 _ANNUAL_ONLY = {
     "txdtnd", "txbdtnbd", "gsl", "wsdi", "wsdid", "csdi", "csdid", "hw", "hwEHF",
     "hddheatn", "cddcoldn", "gddgrown", "sdii", "r95p", "r99p", "r95ptot", "r99ptot",
@@ -164,6 +168,15 @@ class IndexFile:
     long_name: str
     definition: str
     expert_team: str
+
+    @property
+    def needs(self) -> frozenset[str]:
+        """The input variables it is calculated from. SPEI is in R's list for
+        precipitation, and taken out again without both temperatures."""
+        if self.index == "spei":
+            return frozenset(VARIABLES)
+        source = next(s for s, names in _BY_VARIABLE.items() if self.index in names)
+        return frozenset(_NEEDS[source])
 
     @property
     def key(self) -> str:
@@ -259,9 +272,11 @@ def _renamed(index: str, freq: str, params: IndexParams) -> tuple[str, str | Non
     return index, None
 
 
-def index_files(params: IndexParams = WRAPPER_PARAMS) -> list[IndexFile]:
-    """The files ``create.indices.from.files`` writes with TX, TN and precipitation, in
-    R's order (``get.climdex.variable.list``)."""
+def index_files(
+    params: IndexParams = WRAPPER_PARAMS, variables: Collection[str] = VARIABLES
+) -> list[IndexFile]:
+    """The files ``create.indices.from.files`` writes for data with ``variables``, in R's
+    order (``get.climdex.variable.list``)."""
     out: list[IndexFile] = []
     seen = set()
     for index in (i for names in _BY_VARIABLE.values() for i in names):
@@ -290,7 +305,7 @@ def index_files(params: IndexParams = WRAPPER_PARAMS) -> list[IndexFile]:
                     expert_team=row["Expert.team"],
                 )
             )
-    return out
+    return [f for f in out if f.needs <= set(variables)]
 
 
 # --- computing -----------------------------------------------------------------------------
@@ -363,6 +378,10 @@ def compute_block_thresholds(
     bootstrap = _bootstraps(full, base_start, base_end)
     for var, x in (("tasmax", tx), ("tasmin", tn)):
         base = base_period_array(x, full, base_start, base_end)
+        if np.isnan(base).all():  # not in the data, or a sea cell of a land grid
+            none = np.full((*base.shape[:-2], base.shape[-1]), np.nan)
+            outbase[var], inbase[var] = dict.fromkeys(TEMPERATURE_QUANTILES, none), {}
+            continue
         outbase[var] = running_quantiles(base, TEMPERATURE_WINDOW, TEMPERATURE_QUANTILES)
         inbase[var] = (
             bootstrap_quantiles(base, TEMPERATURE_WINDOW, INBASE_QUANTILES[var])
@@ -575,8 +594,9 @@ def block_indices(
     """:func:`cell_indices` of a block, ``data[var]`` ``(y, x, time)``, latitude and
     thresholds ``(y, x, ...)``; computed in batches of ``cells_per_batch`` cells (on
     ``pool`` if given). Returns results of shape ``(y, x, periods)``."""
+    data = with_absent(data)
     ny, nx, nt = data["tasmax"].shape
-    flat = {v: data[v].reshape(ny * nx, nt) for v in ("tasmax", "tasmin", "pr")}
+    flat = {v: x.reshape(ny * nx, nt) for v, x in data.items()}
     lat = np.asarray(latitude).reshape(ny * nx)
     thr = (
         None
@@ -633,8 +653,11 @@ def _period_bounds(time: DayAxis, freq: str, origin: str) -> tuple[np.ndarray, n
     return bounds, (first + last) / 2
 
 
-def _input_layout(inp: GriddedInput, exemplar: Path) -> dict:
-    """Names and attributes R takes from the exemplar file (the precipitation file)."""
+def _input_layout(inp: GriddedInput) -> dict:
+    """Names and attributes R takes from the exemplar: the first variable of the wrapper's
+    ``variable.name.map``, which has precipitation first, then TX and TN."""
+    variable = next(v for v in ("pr", "tasmax", "tasmin") if v in inp.variables)
+    exemplar = inp.files[variable]
     with netCDF4.Dataset(exemplar) as src:
         src_time = src.variables[inp.time_dim]
         units = src_time.getncattr("units")
@@ -646,7 +669,7 @@ def _input_layout(inp: GriddedInput, exemplar: Path) -> dict:
         bnds_dim = "bnds"
         if bounds_name in src.variables:
             bnds_dim = src.variables[bounds_name].dimensions[-1]
-        var = src.variables[inp.names["pr"]]
+        var = src.variables[inp.names[variable]]
         return {
             "origin": _time_origin(units),
             "bounds_name": bounds_name,
@@ -804,12 +827,30 @@ def _write_block(nc: netCDF4.Dataset, spec: IndexFile, block, result: IndexResul
         nc.variables[f"day_of_{spec.name}"][:, ys, xs] = np.ma.masked_invalid(day)
 
 
+def _file_thresholds(inp: GriddedInput) -> list[str]:
+    """The variables of a thresholds file that the data need."""
+    needed = {var.name for var in threshold_variables(inp.variables)}
+    return [name for name in THRESHOLD_FILE_VARIABLES if name in needed]
+
+
+def _absent_threshold(name: str, cells: tuple[int, int], inp: GriddedInput) -> np.ndarray:
+    """The missing values standing for a threshold of a variable the data do not have."""
+    kind = next(var.kind for var in THRESHOLD_VARIABLES if var.name == name)
+    days = {"day": (days_per_year(calendar_of(inp.time)),), "cell": (), "base": (0,)}[kind]
+    return np.full((*cells, *days), np.nan)
+
+
 def _read_thresholds(nc: netCDF4.Dataset, block, inp: GriddedInput) -> dict[str, np.ndarray]:
     """The thresholds of a block from a thresholds file, ``(y, x, dpy)``, ``(y, x)`` or
     ``(y, x, base days)``."""
     ys, xs = block
+    cells = (ys.stop - ys.start, xs.stop - xs.start)
     out = {}
+    needed = _file_thresholds(inp)
     for name in THRESHOLD_FILE_VARIABLES:
+        if name not in needed:
+            out[name] = _absent_threshold(name, cells, inp)
+            continue
         var = nc.variables[name]
         var.set_auto_mask(True)
         values = np.ma.filled(var[..., ys, xs].astype(float), np.nan)
@@ -829,17 +870,40 @@ def check_thresholds_file(path: Path, inp: GriddedInput, base_start: int, base_e
             f"{base_start}-{base_end} (R stops: in-base thresholds are needed)"
         )
     with netCDF4.Dataset(path) as nc:
-        missing = [v for v in THRESHOLD_FILE_VARIABLES if v not in nc.variables]
+        needed = _file_thresholds(inp)
+        missing = [v for v in needed if v not in nc.variables]
         if missing:
             raise ValueError(f"{path}: missing thresholds {missing}")
-        shape = nc.variables["r95thresh"].shape
+        shape = nc.variables[needed[0]].shape[-2:]
         if tuple(shape) != inp.shape:
             raise ValueError(f"{path}: grid {tuple(shape)} differs from the input's {inp.shape}")
-        days = nc.variables["tx90thresh"].shape[0]
-        dpy = days_per_year(calendar_of(inp.time))
-        if days != dpy:
+        calendar = calendar_of(inp.time)
+        if len(nc.variables[needed[0]].shape) == 3:
+            days = nc.variables[needed[0]].shape[0]
+            dpy = days_per_year(calendar)
+            if days != dpy:
+                raise ValueError(
+                    f"{path}: {days} days of thresholds, the input's calendar has {dpy} days a year"
+                )
+        else:  # precipitation alone: only the base-period data show the calendar
+            days = nc.variables["precraw"].shape[0]
+            base_days = year_range(calendar, base_start, base_end).size
+            if days != base_days:
+                raise ValueError(
+                    f"{path}: {days} days of base-period data, the input's calendar has "
+                    f"{base_days} in {base_start}-{base_end}"
+                )
+
+
+def check_needs(indices: Collection[str], variables: Collection[str]) -> None:
+    """Raise ``ValueError`` when an index asked for by name needs a variable the data do
+    not have (R stops: "missing value where TRUE/FALSE needed")."""
+    for spec in index_files():
+        lacks = [v for v in VARIABLES if v in spec.needs - set(variables)]
+        if spec.index in indices and lacks:
             raise ValueError(
-                f"{path}: {days} days of thresholds, the input's calendar has {dpy} days a year"
+                f"{spec.index} needs {' and '.join(ROLES[v] for v in lacks)}, which these "
+                "data do not have"
             )
 
 
@@ -881,11 +945,12 @@ def write_grid_indices(
     template = template or DEFAULT_TEMPLATE.format(start=time[0].year, end=time[-1].year)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    specs = index_files(params)
+    specs = index_files(params, inp.variables)
     if indices is not None:
         specs = [s for s in specs if s.index in set(indices)]
+        check_needs(indices, inp.variables)
     separate = [s.index for s in specs if s.index in SEPARATE]
-    layout = _input_layout(inp, inp.files["pr"])
+    layout = _input_layout(inp)
     paths = {s.key: out_dir / s.filename(template) for s in specs}
     tmp = {k: p.with_name(f".{p.name}.{os.getpid()}.tmp") for k, p in paths.items()}
     latitude = inp.cell_latitude().values

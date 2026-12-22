@@ -4432,8 +4432,10 @@ them a release later), or its release notes must say that a rollback needs a dat
 restore. A new column that must have a value needs a default in the database (`db_default`):
 Django's `default` is only in the new code, and the old code's inserts would fail, as they
 did for `Workspace.break_detection` until #452. `check_previous_release_adds_rows`
-(`tests/migration_workspaces.py`, on SQLite and Postgres) adds a workspace with the previous
-release's models; set its `PREVIOUS_RELEASE` to that release's migrations after each release.
+(`tests/migration_workspaces.py`, on SQLite and Postgres) adds a row with each of the previous
+release's models and reads it with today's (#457). Its `PREVIOUS_RELEASE` and
+`PREVIOUS_MIGRATIONS` are set in the pull request for each release; a test in
+`test_workspace.py` fails when they are behind.
 Django runs each migration in a transaction on Postgres, so a migration that fails leaves
 nothing half-applied.
 

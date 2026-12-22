@@ -832,10 +832,11 @@ def archive_text(analysis: Station, inputs: dict) -> str:
 
 
 def quality_inputs(analysis: Station) -> dict:
-    """The file Quality's checks read (``file`` and ``data`` of :func:`current_inputs`): the shown checks' record
-    while they are out of date (#269), so after "Replace file" the old checks, kept under
-    the out-of-date banner until the new ones have finished, are not described by the new
-    file. The current file's when the checks recorded none (a job from before #269)."""
+    """The file Quality's checks read (``file`` and ``data`` of :func:`current_inputs`): the
+    shown checks' record while they are out of date (#269), so after "Replace file" the old
+    checks, kept under the out-of-date banner until the new ones have finished, are not
+    described by the new file. The current file's when the checks recorded none (a job from
+    before #269)."""
     inputs = current_inputs(analysis)
     shown = shown_qc(analysis)
     if shown is not None and qc_changes(analysis, shown):

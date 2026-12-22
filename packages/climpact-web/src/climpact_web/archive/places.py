@@ -51,6 +51,14 @@ def _place(line: bytes) -> Place:
     return Place(name, region, country, code, float(lat), float(lon))
 
 
+@lru_cache(maxsize=1)
+def countries() -> dict[str, tuple[str, str]]:
+    """Every country with a place: its GHCN-Daily code and name, by its :func:`key`. NOAA's list
+    names only those with a station."""
+    pairs = {tuple(line.split(b"\t")[3:5]) for line in _lines().split(b"\n") if line}
+    return {key(name.decode()): (code.decode(), name.decode()) for name, code in pairs}
+
+
 def find(text: str, country_code: str = "") -> list[Place]:
     """The places of a name, the largest first. The region, the country or both can follow
     it: ``Springfield, Illinois``, ``Bo, Sierra Leone``."""

@@ -296,7 +296,7 @@ def _coordinate_text(value) -> str:
     hyphen-minus (numbers.py: text the user types keeps it)."""
     if value is None:
         return ""
-    return f"{value:g}"
+    return f"{value:.10g}"
 
 
 def parse_coordinate(text: str) -> str:

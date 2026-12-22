@@ -67,7 +67,8 @@ def take(run: BatchRun) -> None:
 
 
 def _read_in(run: BatchRun, job: Job | None) -> None:
-    from climpact_web.stations import views_add
+    from climpact_web.stations.add_stations import read_file
+    from climpact_web.stations.models import file_digest
 
     found, failures = service.fetched(job) if job is not None else ([], [])
     problems = [f.message for f in failures]
@@ -75,13 +76,15 @@ def _read_in(run: BatchRun, job: Job | None) -> None:
         problems.append(_("The records from NOAA are no longer here. Get them again."))
     elif job.status == Status.FAILED:
         problems.append(job.error)
-    views_add.take(run, [(f.file.name, f.file.read_bytes()) for f in found])
-    report = dict(run.report)
-    files = dict(report["files"])
+    files = dict(run.report.get("files") or {})
+    for f in found:
+        files.pop(f.file.name, None)  # fetched again: at the end, with the others
     listed = _listed_names([f.id for f in found])
     names = {(files[n].get("station") or "").casefold() for n in files}
     for f in found:
-        entry = dict(files[f.file.name])
+        data = f.file.read_bytes()
+        run.save_files({f.file.name: data})
+        entry = read_file(data)
         name = station_name(listed.get(f.id) or f.name) or f.id
         if name.casefold() in names:  # two stations at one place can have one name
             name = f"{name[:88]} {f.id}"
@@ -99,13 +102,13 @@ def _read_in(run: BatchRun, job: Job | None) -> None:
             "latitude": f.latitude,
             "longitude": f.longitude,
             "archive": {
-                "sha256": _digest(f.file),
+                "sha256": file_digest(data.decode("utf-8")),
                 "source": json.loads(f.source.read_text(encoding="utf-8"))["source"],
             },
         }
     # What was typed for a station fetched before stays.
-    report.update(files=files, upload_problems=[*report["upload_problems"], *problems])
-    run.report = report
+    run.report = {**run.report, "files": files, "upload_problems": problems}
+    run.touch()
     run.save()
 
 
@@ -122,12 +125,6 @@ def _listed_names(ids: list[str]) -> dict[str, str]:
 def station_name(text: str) -> str:
     """A name from the archive in the characters a station's name can have."""
     return " ".join(re.sub(r"[^\w .()\-]", " ", text).split()).lstrip(". ")[:100]
-
-
-def _digest(path) -> str:
-    from climpact_web.stations.models import file_digest
-
-    return file_digest(path.read_text(encoding="utf-8"))
 
 
 # ---- what the pages and the files say of it ----------------------------------------------
@@ -158,7 +155,9 @@ def short_text(source: dict) -> str:
 
 def record_of(source: dict) -> dict:
     """The source in ``climpact_run.json``: what finds the same record again."""
-    return {k: source[k] for k in ("dataset", "station", "downloaded", "url", "sha256") if k in source}
+    return {
+        k: source[k] for k in ("dataset", "station", "downloaded", "url", "sha256") if k in source
+    }
 
 
 def fetched_line(files: dict) -> str:

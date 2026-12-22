@@ -181,8 +181,9 @@ def resolve(query: Query, table: pd.DataFrame, countries: dict[str, str]) -> Tar
         row = station.iloc[0]
         return Target("one", Centre(row["lat"], row["lon"], "", row["country_code"]))
     wanted = places.key(query.q)
-    for code, name in countries.items():
-        if places.key(name) == wanted and query.country in ("", code):
+    named = {places.key(name): code for code, name in countries.items()}
+    if code := named.get(wanted) or places.countries().get(wanted, ("",))[0]:
+        if query.country in ("", code):
             return Target("country", country=code)
     if found := places.find(query.q, query.country):
         first, others = found[0], found[1 : OTHER_PLACES + 1]
@@ -501,9 +502,10 @@ class Page:
         query, found = self.query, self.found
         out = []
         if query.show:
-            back = ngettext(
-                "%(count)d with %(asked)s", "%(count)d with %(asked)s", found.count
-            ) % {"count": found.count, "asked": filter_text(query)}
+            back = ngettext("%(count)d with %(asked)s", "%(count)d with %(asked)s", found.count) % {
+                "count": found.count,
+                "asked": filter_text(query),
+            }
             out.append({"set": "show=", "text": back})
         if found.short and query.show != SHORT:
             text = ngettext(
@@ -590,7 +592,8 @@ def page(query: Query, table: pd.DataFrame, base: tuple[int, int]) -> Page | Non
     target = resolve(query, table, names)
     if target.kind == "world":
         return None
-    country = names.get(query.country or target.country, query.country)
+    code = query.country or target.country
+    country = names.get(code) or places.countries().get(places.key(query.q), ("", code))[1]
     if target.kind == "unknown":
         found = Found(table.iloc[:0].assign(first=0, last=0), 0, 0, 0)
     else:
@@ -694,9 +697,7 @@ def record(fetched, base: tuple[int, int]) -> Record:
             1 for y in range(start, end + 1) if y in missing and missing[y] <= NEARLY_COMPLETE
         )
         years.append(_("%(n)d of %(total)d") % {"n": complete[v], "total": total})
-    has = [
-        v for v in VARIABLES if any(gone < _length(y) for y, gone in fetched.missing[v].items())
-    ]
+    has = [v for v in VARIABLES if any(gone < _length(y) for y, gone in fetched.missing[v].items())]
     counts = [complete[v] for v in has]
     covers = min(counts) >= ENOUGH * total
     if covers:
@@ -787,8 +788,7 @@ def foot(chosen: list[dict], most: int) -> dict:
             "1 station chosen: {names}. Next: the table of your stations. Nothing is added yet."
         ),
         "many": _(
-            "{n} stations chosen: {names}. Next: the table of your stations. "
-            "Nothing is added yet."
+            "{n} stations chosen: {names}. Next: the table of your stations. Nothing is added yet."
         ),
         "over": _("{n} stations chosen, and at most %(most)d can be fetched at a time.")
         % {"most": most},
@@ -805,4 +805,9 @@ def foot(chosen: list[dict], most: int) -> dict:
     def fill(text: str) -> str:
         return text.replace("{n}", str(count)).replace("{names}", names)
 
-    return {"line": fill(line[kind]), "button": fill(button[kind]), "lines": line, "buttons": button}
+    return {
+        "line": fill(line[kind]),
+        "button": fill(button[kind]),
+        "lines": line,
+        "buttons": button,
+    }

@@ -13,7 +13,25 @@ from dataclasses import replace
 import numpy as np
 import pytest
 from django.http import QueryDict
-from noaa_server import forget, keep_list, lists, run_next, serve
+from noaa_server import (
+    COFFS,
+    COFFS_CSV,
+    COUNTRIES,
+    HILL,
+    HILL_CSV,
+    MONROVIA,
+    RAIN,
+    SHORT,
+    STATIONS,
+    SUVA,
+    TAVEUNI,
+    forget,
+    keep_list,
+    lists,
+    run_next,
+    serve,
+    years,
+)
 
 from climpact_web.archive import cache, places, runners, service
 from climpact_web.batch.models import BatchRun
@@ -21,54 +39,6 @@ from climpact_web.jobs.models import Job, Status
 from climpact_web.stations import find_map, find_page
 from climpact_web.stations.find_page import Query
 from climpact_web.stations.models import Station, Workspace
-
-ALL = ("PRCP", "TMAX", "TMIN")
-
-
-def years(first, last, elements=ALL):
-    return {element: (first, last) for element in elements}
-
-
-COFFS, HILL, RAIN, SHORT = "ASN00059040", "ASN00059001", "ASN00059010", "ASN00059151"
-MONROVIA, SUVA, TAVEUNI = "LIM00065660", "FJM00091690", "FJM00091659"
-STATIONS = [
-    (COFFS, "COFFS HARBOUR MO", -30.3107, 153.1187, years(1943, 2020)),
-    (
-        HILL,
-        "HILL'S P.O. (OLD)",
-        -30.45,
-        152.90,
-        years(1899, 2002, ["PRCP"]) | years(1957, 1990, ALL[1:]),
-    ),
-    (RAIN, "UPPER CREEK", -30.32, 153.0, years(1890, 2020, ["PRCP"])),
-    (SHORT, "COFFS HARBOUR AIRPORT", -30.32, 153.11, years(2000, 2020)),
-    (MONROVIA, "MONROVIA ROBERTS INTL", 6.234, -10.362, years(1973, 2020)),
-    (SUVA, "SUVA", -18.15, 178.45, years(1960, 2020)),
-    (TAVEUNI, "TAVEUNI", -16.8, -179.97, years(1960, 2020)),
-]
-COUNTRIES = "AS Australia\nFJ Fiji\nLI Liberia\nSL Sierra Leone\n"
-
-
-def record(station, name, first, last, no_temperature_from=9999):
-    """Every day of the years: rain, and temperatures until a year. One value fails NOAA's
-    checks."""
-    lines = ["STATION,DATE,LATITUDE,LONGITUDE,ELEVATION,NAME"]
-    for element in ALL:
-        lines[0] += f",{element},{element}_ATTRIBUTES"
-    day = dt.date(first, 1, 1)
-    while day.year <= last:
-        flag = "G" if day == dt.date(first, 6, 1) else ""
-        warm = '"255",",,a","150",",,a"' if day.year < no_temperature_from else ",,,"
-        lines.append(
-            f'"{station}","{day}","-30.3107","153.1187","5.0","{name}, AS",'
-            f'"{day.day % 7}",",{flag},a",{warm}'
-        )
-        day += dt.timedelta(days=1)
-    return "\n".join(lines) + "\n"
-
-
-COFFS_CSV = record(COFFS, "COFFS HARBOUR MO", 1965, 2003)
-HILL_CSV = record(HILL, "HILL'S P.O. (OLD)", 1965, 2003, no_temperature_from=1985)
 
 
 @pytest.fixture(autouse=True)

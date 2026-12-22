@@ -1,10 +1,13 @@
 """NOAA's archive for the tests: a server on this computer with a list and records, so that no
 test uses the network (#398, #399)."""
 
+import datetime as dt
 import http.server
 import threading
 from contextlib import contextmanager
 from pathlib import Path
+
+import pytest
 
 from climpact.sources import ghcn
 from climpact_web.archive import cache, runners, service
@@ -34,6 +37,53 @@ TOWNS = [
     (i, name, 51.7, -1.2, {element: (1950, 2020) for element in ELEMENTS})
     for i, name in [*((i, f"TOWN {i[-2:]}") for i in IDS), (OXFORD, "OXFORD")]
 ]
+
+
+# Stations to find (#399), in three countries; a fourth has none.
+def years(first, last, elements=ELEMENTS):
+    return {element: (first, last) for element in elements}
+
+
+COFFS, HILL, RAIN, SHORT = "ASN00059040", "ASN00059001", "ASN00059010", "ASN00059151"
+MONROVIA, SUVA, TAVEUNI = "LIM00065660", "FJM00091690", "FJM00091659"
+STATIONS = [
+    (COFFS, "COFFS HARBOUR MO", -30.3107, 153.1187, years(1943, 2020)),
+    (
+        HILL,
+        "HILL'S P.O. (OLD)",
+        -30.45,
+        152.90,
+        years(1899, 2002, ["PRCP"]) | years(1957, 1990, ELEMENTS[1:]),
+    ),
+    (RAIN, "UPPER CREEK", -30.32, 153.0, years(1890, 2020, ["PRCP"])),
+    (SHORT, "COFFS HARBOUR AIRPORT", -30.32, 153.11, years(2000, 2020)),
+    (MONROVIA, "MONROVIA ROBERTS INTL", 6.234, -10.362, years(1973, 2020)),
+    (SUVA, "SUVA", -18.15, 178.45, years(1960, 2020)),
+    (TAVEUNI, "TAVEUNI", -16.8, -179.97, years(1960, 2020)),
+]
+COUNTRIES = "AS Australia\nFJ Fiji\nLI Liberia\nSL Sierra Leone\n"
+
+
+def long_record(station, name, first, last, no_temperature_from=9999):
+    """Every day of the years: rain, and temperatures until a year. One value fails NOAA's
+    checks."""
+    lines = ["STATION,DATE,LATITUDE,LONGITUDE,ELEVATION,NAME"]
+    for element in ELEMENTS:
+        lines[0] += f",{element},{element}_ATTRIBUTES"
+    day = dt.date(first, 1, 1)
+    while day.year <= last:
+        flag = "G" if day == dt.date(first, 6, 1) else ""
+        warm = '"255",",,a","150",",,a"' if day.year < no_temperature_from else ",,,"
+        lines.append(
+            f'"{station}","{day}","-30.3107","153.1187","5.0","{name}, AS",'
+            f'"{day.day % 7}",",{flag},a",{warm}'
+        )
+        day += dt.timedelta(days=1)
+    return "\n".join(lines) + "\n"
+
+
+COFFS_CSV = long_record(COFFS, "COFFS HARBOUR MO", 1965, 2003)
+HILL_CSV = long_record(HILL, "HILL'S P.O. (OLD)", 1965, 2003, no_temperature_from=1985)
 
 
 def lists(stations=TOWNS, countries: str = "UK United Kingdom\n") -> dict[str, str]:
@@ -98,3 +148,15 @@ def run_next() -> Job:
 
 def keep_list() -> None:
     ghcn.get_station_list(how=ghcn.Download(folder=cache.folder()))
+
+
+def keep(folder: Path) -> None:
+    """Put the list and two records in ``folder``, a data folder's ``ghcn``, as the worker keeps
+    them, for an app that runs in a process of its own: today it asks NOAA for nothing."""
+    with pytest.MonkeyPatch.context() as patch, serve(patch) as server:
+        server.files = lists(STATIONS, COUNTRIES)
+        server.files |= {f"{COFFS}.csv": COFFS_CSV, f"{HILL}.csv": HILL_CSV}
+        how = ghcn.Download(folder=folder)
+        ghcn.get_station_list(how=how)
+        for station in (COFFS, HILL):
+            ghcn.get_record(station, how=how)

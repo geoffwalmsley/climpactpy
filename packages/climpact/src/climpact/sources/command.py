@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
-import hashlib
-import json
 import math
 import re
 import shlex
@@ -14,8 +12,8 @@ from pathlib import Path
 
 import pandas as pd
 
-from climpact.io.output_files import software_credit
 from climpact.sources import ghcn
+from climpact.sources.files import whole_years, write_station_files
 from climpact.sources.ghcn import VARIABLES, Record, SourceError
 
 _LABELS = {"prcp": "rain", "tmax": "tmax", "tmin": "tmin"}
@@ -184,24 +182,6 @@ def _left_aligned(table: pd.DataFrame) -> str:
     )
 
 
-def file_stem(record: Record) -> str:
-    """The station's name and id: two stations can have the same name."""
-    name = re.sub(r"[^\w.-]+", "_", record.name).strip("._-")
-    return f"{name}_{record.id}" if name else record.id
-
-
-def _window(record: Record, args: argparse.Namespace) -> tuple[dt.date, dt.date]:
-    """Whole years, except that nothing is written after the last day with a value."""
-    if record.period is None:
-        raise SourceError(f"{record.id} has no rain, tmax or tmin values")
-    first, last = record.period
-    start = dt.date(args.start or first.year, 1, 1)
-    end = min(dt.date(args.end or last.year, 12, 31), last)
-    if end < start or first > end:
-        raise SourceError(f"{record.id} has values from {first} to {last} only")
-    return start, end
-
-
 def _percent(share: float) -> str:
     """Rounded down, so that 100 % means every day."""
     return f"{math.floor(share * 1000) / 10:.1f}%"
@@ -226,35 +206,6 @@ def _describe(record: Record, start: dt.date, end: dt.date, base: tuple[int, int
     return _left_aligned(pd.DataFrame(rows, columns=columns))
 
 
-def _source(record: Record, stem: str, start: dt.date, end: dt.date) -> dict:
-    flagged = record.flagged.loc[pd.Timestamp(start) : pd.Timestamp(end)].sum()
-
-    def number(value: float) -> float | None:
-        return None if math.isnan(value) else value
-
-    return {
-        "software": software_credit(),
-        "created": dt.datetime.now(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "station_file": f"{stem}.txt",
-        "first_day": start.isoformat(),
-        "last_day": end.isoformat(),
-        "source": {
-            "dataset": ghcn.DATASET,
-            "station": record.id,
-            "name": record.name,
-            "latitude": number(record.lat),
-            "longitude": number(record.lon),
-            "elevation_m": number(record.elevation),
-            "url": ghcn.RECORD_URL.format(id=record.id),
-            "downloaded": record.downloaded.isoformat(),
-            "sha256": hashlib.sha256(record.path.read_bytes()).hexdigest(),
-            "failed_checks_read_as_missing": {v: int(flagged[v]) for v in VARIABLES},
-            "citation": ghcn.citation(record.downloaded),
-            "terms": ghcn.TERMS,
-        },
-    }
-
-
 def _get(args: argparse.Namespace) -> int:
     if args.base_end < args.base_start:
         raise SourceError("--base-end is before --base-start")
@@ -263,7 +214,7 @@ def _get(args: argparse.Namespace) -> int:
     for station_id in dict.fromkeys(args.ids):
         try:
             record = ghcn.get_record(station_id, args.refresh, _say)
-            start, end = _window(record, args)
+            start, end = whole_years(record, args.start, args.end)
         except SourceError as exc:
             print(f"climpact stations: error: {exc}", file=sys.stderr)
             failed = True
@@ -275,12 +226,7 @@ def _get(args: argparse.Namespace) -> int:
         print(f"{record.id} {record.name} ({record.lat}, {record.lon}{height})")
         print("  " + _describe(record, start, end, base).replace("\n", "\n  "))
         if args.out is not None:
-            args.out.mkdir(parents=True, exist_ok=True)
-            stem = file_stem(record)
-            target = args.out / f"{stem}.txt"
-            target.write_text("\n".join(ghcn.station_lines(record, start, end)) + "\n")
-            text = json.dumps(_source(record, stem, start, end), indent=2, ensure_ascii=False)
-            (args.out / f"{stem}.source.json").write_text(text + "\n", encoding="utf-8")
+            target, _ = write_station_files(record, args.out, start, end)
             print(f"  Wrote {target}, {start} to {end}. For its indices:")
             place = f"--lat {record.lat} --lon {record.lon}"
             print(f"  climpact run {shlex.quote(str(target))} {place} --out RESULTS")

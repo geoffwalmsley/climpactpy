@@ -41,6 +41,10 @@ dependencies = [
     "dj-database-url>=2.1",  # DATABASE_URL in hosted mode (conda-forge has 2.1)
     "platformdirs>=4.2",  # the user data folder in local mode
     "markdown>=3.6",  # the help guides (#81)
+    # Spreadsheets on Add stations (#396): what the core's `excel` extra has, named here so
+    # that the pin above, which the release checks read, stays as it is.
+    "openpyxl>=3.1",
+    "defusedxml>=0.7",
 ]
 
 [project.scripts]

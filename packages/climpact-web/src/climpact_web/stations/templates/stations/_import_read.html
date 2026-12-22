@@ -1,0 +1,1 @@
+{% for c in cells %}<td class="{% if c.kind != 'word' %}code{% endif %}{% if c.kind %} import-cell--{{ c.kind }}{% endif %}{% if forloop.counter0 >= rows.first_number %} is-number{% endif %}"{% if c.span > 1 %} colspan="{{ c.span }}"{% endif %}>{{ c.text }}</td>{% endfor %}

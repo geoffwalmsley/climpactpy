@@ -46,6 +46,7 @@ from urllib.parse import quote, urljoin, urlparse
 
 import pytest
 from browser import Chrome, DevToolsError, find_chrome
+from import_samples import parts, problems_csv, trace_csv
 
 pytestmark = pytest.mark.browser
 
@@ -223,10 +224,17 @@ def setup_page(c: Chrome, open_url) -> None:
 def choose_file(c: Chrome, input: str, name: str, text: str) -> None:
     """Choose a file in a file input (a CSS selector) as the file picker would, and wait
     for the page the change sends the form to (the New station page's, #201)."""
+    choose_files(c, input, {name: text})
+
+
+def choose_files(c: Chrome, input: str, files: dict[str, str]) -> None:
     c.events.clear()
-    c.evaluate(
-        "(function () { var t = new DataTransfer();"
+    added = "".join(
         f" t.items.add(new File([{json.dumps(text)}], {json.dumps(name)}));"
+        for name, text in files.items()
+    )
+    c.evaluate(
+        f"(function () {{ var t = new DataTransfer();{added}"
         f" var i = document.querySelector({json.dumps(input)}); i.files = t.files;"
         " i.dispatchEvent(new Event('change', {bubbles: true})); })()"
     )
@@ -305,6 +313,20 @@ def site(chrome, server):
         choose_file(c, "[data-add-files]", "bad.txt", "2000 1 1 0 20 10\n2000 1 2 0.4 21\n")
         choose_file(c, "[data-add-files]", "good.txt", GOOD_FILE)
 
+    def columns(c):
+        """Files in another format (#396): a question, two layouts, several files."""
+        c.navigate(open_url("/add/"))
+        choose_files(c, "[data-add-files]", {
+            "taree.csv": trace_csv(), "casino.csv": trace_csv("1970-01-01"),
+            "ulong_rain.csv": parts()["ulong_rain.csv"]})  # fmt: skip
+
+    def cells(c):
+        """A file with cells that can't be read (#396)."""
+        c.navigate(open_url("/add/"))
+        choose_file(c, "[data-add-files]", "grafton.csv", problems_csv())
+
+    pages["add stations, columns"] = columns
+    pages["add stations, cells that can't be read"] = cells
     pages["add stations, errors"] = upload_errors
     pages["add stations, file errors"] = file_errors
 
@@ -1584,6 +1606,42 @@ def test_add_stations_by_keyboard(chrome, site, server):
     c.settle()
     assert c.evaluate("location.pathname").endswith("/quality")
     assert "Keyboard Hill" in c.evaluate("document.querySelector('h1').textContent")
+
+
+def test_columns_by_keyboard(chrome, site):
+    """#396: the columns page. An answer redraws the page's body and keeps the focus, the line
+    under it says what is left (read out) and the button is free; a setting does the same; a
+    corrected file is sent at once; Enter on the button reads the files and goes on."""
+    c = chrome
+    open_page(c, site["add stations, columns"])
+    go = "document.querySelector('[data-import-go]')"
+    foot = "document.querySelector('[data-import-foot]').textContent"
+    assert c.evaluate(f"{go}.getAttribute('aria-disabled')") == "true"
+    assert c.evaluate("[...document.querySelectorAll('[data-nojs]')].every(e => e.hidden)")
+    assert c.evaluate(foot).startswith("1 question to answer")
+    focus(c, "#answer-trace-1")
+    c.press(" ")
+    wait_for(c, f"!{go}.hasAttribute('aria-disabled')", what="the answer")
+    assert c.evaluate("document.activeElement.id") == "answer-trace-1"
+    assert c.evaluate("document.activeElement.checked")
+    assert c.evaluate(foot).startswith("Next: ulong_rain.csv")
+    focus(c, "#set-prcp_unit")
+    c.evaluate(f"document.activeElement.value = 'cm'; {CHANGED}")
+    wait_for(c, "document.querySelector('#why-prcp_unit').textContent === 'Your choice'",
+             what="the unit")  # fmt: skip
+    assert c.evaluate("document.activeElement.id") == "set-prcp_unit"
+    focus(c, "[data-import-go]")
+    c.events.clear()
+    c.press("Enter")
+    c.wait_event("Page.loadEventFired", timeout=60)
+    c.settle()
+    assert "ulong_rain.csv" in c.evaluate("document.querySelector('#import-body').textContent")
+
+    open_page(c, site["add stations, cells that can't be read"])
+    fixed = problems_csv().replace("see note", "0.0").replace("14..2", "14.2")
+    choose_file(c, "[data-import-corrected]", "grafton.csv", fixed)
+    assert c.evaluate("!document.querySelector('#import-problems')")
+    assert c.evaluate(foot).startswith("Next: the table of your stations.")
 
 
 def test_chart_by_keyboard(chrome, site):

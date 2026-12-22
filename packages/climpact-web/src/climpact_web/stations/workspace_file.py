@@ -9,7 +9,8 @@ file" (the WorkspaceList board) downloads ``climpact_workspace.zip``, which hold
     thresholds, index settings and output options, and break detection since format 2,
     #367, all filled in) and its stations, each
     with its file in the zip, its file's original name and SHA-256, its name, latitude and
-    longitude, its own index values (a batch metadata line's), whether it is the sample and
+    longitude, its own index values (a batch metadata line's), how its file was made from one in
+    another format (``converted_from``, #396; not in every file), whether it is the sample and
     whether its results were in use ("Go to indices").
 ``stations/<slug>.txt``
     Each station's input file, as the workspace keeps it.
@@ -88,6 +89,7 @@ RATIO_FREE_BYTES = 1024 * 1024
 CHUNK = 64 * 1024
 
 _STATION_ENTRY = re.compile(r"stations/[a-z0-9][a-z0-9-]{0,59}\.txt")
+MAX_SOURCES_TEXT = 50_000  # characters of a station's converted_from
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _UNSAFE_FILE = re.compile(r"[^A-Za-z0-9._()\- ]+")
 
@@ -134,6 +136,14 @@ def settings_record(space: Workspace) -> dict:
     }
 
 
+def _converted(station: Station) -> dict:
+    """How the station's file was made from one in another format (#396), if it was."""
+    converted = (station.origin or {}).get("converted") or {}
+    if converted.get("sha256") != station.file_hash:
+        return {}
+    return {"converted_from": converted["from"]}
+
+
 def manifest(space: Workspace, stations: list[Station], created: dt.datetime) -> dict:
     """``workspace.json``."""
     from climpact.io.output_files import CLIMPACT_VERSION
@@ -153,6 +163,7 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
                 "params": workspace.own_params(station),
                 "sample": station.source == "sample",
                 "use_results": workspace.committed(station),
+                **_converted(station),
             }
         )
     return {
@@ -230,6 +241,7 @@ class SavedStation:
     params: dict = field(default_factory=dict)
     sample: bool = False
     use_results: bool = False
+    converted_from: list[dict] = field(default_factory=list)  # as in climpact.json (#396)
 
 
 @dataclass
@@ -539,6 +551,20 @@ def safe_file_name(name, fallback: str) -> str:
     return base or fallback
 
 
+def _sources(value) -> list[dict]:
+    """A saved station's ``converted_from``: kept for the record, so what isn't one is left
+    out rather than refused."""
+    if not isinstance(value, list) or len(json.dumps(value)) > MAX_SOURCES_TEXT:
+        return []
+    ok = all(
+        isinstance(s, dict)
+        and isinstance(s.get("file"), str)
+        and isinstance(s.get("mapping"), dict)
+        for s in value
+    )
+    return value if ok else []
+
+
 def check_stations(records, files: dict[str, bytes]) -> list[SavedStation]:
     from climpact_web.stations.forms_indices import PARAM_FIELDS
     from climpact_web.stations.models import file_digest
@@ -593,6 +619,7 @@ def check_stations(records, files: dict[str, bytes]) -> list[SavedStation]:
                 params=dict(params),
                 sample=record.get("sample") is True,
                 use_results=record.get("use_results") is True,
+                converted_from=_sources(record.get("converted_from")),
             )
         )
     unknown = sorted(n for n in files if n.startswith(STATIONS_DIR) and n not in used)
@@ -646,10 +673,17 @@ def staged_report(opened: Opened, names: list[str]) -> dict:
     stations: each file read once, its metadata line (its location and own index values)
     and its name and location as typed, so the review table is the saved stations."""
     from climpact_web.stations import add_stations
+    from climpact_web.stations.models import file_digest
 
     rows, edits, files = {}, {}, {}
     for i, (station, name) in enumerate(zip(opened.stations, names, strict=True), start=1):
         files[name] = add_stations.read_file(station.data)
+        if station.converted_from:
+            files[name]["converted"] = {
+                "sha256": file_digest(station.data.decode("utf-8")),
+                "from": station.converted_from,
+                "warnings": [],
+            }
         rows[name] = {
             "line": i,
             "latitude": station.latitude,

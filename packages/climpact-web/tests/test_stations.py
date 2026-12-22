@@ -615,12 +615,11 @@ def test_metadata_warnings(summary):
     form = form_errors(summary, latitude="0", base_start="1981", base_end="2010")
     assert form.is_valid()
     assert "Southern Hemisphere" in form.warnings["latitude"][0]
-    assert (
-        "covers only 11 years of the base period (1990 to 2000)" in form.warnings["base_period"][0]
-    )
+    said = form.warnings["base_period"][0]
+    assert "Only 11 of the 30 years of the base period (1981–2010) have data" in said
     # The last year of the data is the only base year covered: 365 days, enough
     form = form_errors(summary, base_start="2000", base_end="2030")
-    assert form.is_valid() and "covers only 1 year" in form.warnings["base_period"][0]
+    assert form.is_valid() and "Only 1 of the 31 years" in form.warnings["base_period"][0]
     form = form_errors(summary, base_start="1990", base_end="2000")
     assert form.is_valid() and form.warnings == {}
 

@@ -1,0 +1,4 @@
+{% comment %}
+A choice of the columns page (#396): a list, with the value the page was made with beside it
+(views_import.changed). Context: name, options, label, and extra classes.
+{% endcomment %}{% for o in options %}{% if o.checked %}<input type="hidden" name="was-{{ name }}" value="{{ o.value }}">{% endif %}{% empty %}{% endfor %}<select class="import-select{% if classes %} {{ classes }}{% endif %}" name="{{ name }}" id="{{ name }}" aria-label="{{ label }}"{% if described %} aria-describedby="{{ described }}"{% endif %}>{% for o in options %}<option value="{{ o.value }}"{% if o.checked %} selected{% endif %}>{{ o.title }}</option>{% endfor %}</select>

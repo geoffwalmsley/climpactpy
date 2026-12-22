@@ -394,9 +394,12 @@ def similar_file(name: str, files: dict[str, bytes]) -> str | None:
 def short_summary(summary: dict) -> dict:
     """What Add stations' review keeps of a station file's summary (its period and missing
     values, for the base period check)."""
+    from climpact_web.stations.station_file import year_counts
+
     keys = ("first_date", "last_date", "first_year", "last_year", "days")
     out = {k: summary[k] for k in keys}
     out["missing"] = {v["key"]: v["percent_missing"] for v in summary["variables"]}
+    out["year_counts"] = year_counts(summary)
     return out
 
 

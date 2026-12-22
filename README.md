@@ -60,7 +60,7 @@ and Files. Save a workspace to a file to keep it or open it on another computer.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/add-stations.jpg" alt="Add stations: four station files and a metadata file read into a review table of names, coordinates, periods and missing data"><br><sub><b>Add stations.</b> One file or a whole network, with a metadata file or a zip. Check the names and coordinates in a table before anything runs.</sub></td>
+    <td width="50%"><img src="docs/images/add-stations.jpg" alt="Add stations: four station files and a metadata file read into a review table of names, coordinates, periods and missing data"><br><sub><b>Add stations.</b> One file or a whole network, as Climpact text files, spreadsheets or CSV exports. Check the names and coordinates in a table before anything runs.</sub></td>
     <td width="50%"><img src="docs/images/quality.jpg" alt="Quality for Sydney Observatory Hill: the verdict Usable, the coverage of each variable by year, and the checks listed with the one selected shown on a chart"><br><sub><b>Check quality.</b> A verdict (Ready, Usable, Fix first), coverage by year, and each check's flagged values on a chart and in a table. Your data is never changed.</sub></td>
   </tr>
   <tr>

@@ -148,6 +148,8 @@ def _place(run: BatchRun, existing: dict, name: str, station_file: str, entry: d
     # the job's metadata file has the workspace's for the others).
     own = entry["own_params"] if "own_params" in entry else entry["params"]
     origin.update(batch=str(run.pk), station=name, params=own)
+    if entry.get("converted"):  # from a file in another format (#396)
+        origin["converted"] = entry["converted"]
     station.origin = origin
     return station
 

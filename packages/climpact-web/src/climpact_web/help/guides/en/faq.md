@@ -5,9 +5,8 @@ summary: Answers to common questions, and what to do when something does not wor
 
 Climpact lists each problem with the line of your file. The usual causes are a value
 missing from a line, a blank or a code such as `N/A` instead of -99.9 (`NA` is accepted),
-a comma used as the decimal mark, or a spreadsheet loaded instead of text. To turn a
-spreadsheet or a CSV export into a station file, use
-[`climpact convert`](guide:command-line#convert) on your computer. See
+or a comma used as the decimal mark. Spreadsheets and CSV exports with other columns are
+read too: see [Spreadsheets and other files](guide:station-file#other-files). See also
 [Common problems](guide:station-file#common-problems). If the file looks right and is still
 refused, [tell us](guide:about#get-help): it may be a layout Climpact should read.
 

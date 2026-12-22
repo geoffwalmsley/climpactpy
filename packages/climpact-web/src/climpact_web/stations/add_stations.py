@@ -15,7 +15,12 @@ Reading a file is the slow part, so each file is read once, when it arrives
 
 ``files``
     ``{name: {"ok", "problems", "problem_count", "warnings", "repeats", "summary"}}``,
-    in the order the files came.
+    in the order the files came. A station made from a file in another format (#396,
+    :mod:`.imports`) has ``source`` (the files it is from), ``from`` (how the table names
+    them), ``station`` (its name in the file) and ``converted`` (how it was made) too.
+``imports``
+    The files in other formats and how they are read (:mod:`.imports`). Those whose columns
+    are not set yet are rows that wait: they don't keep the others from being added.
 ``metadata``
     The metadata file's name, its problems and warnings, and its stations by file:
     ``{"name", "problems", "problem_count", "warnings", "rows": {file: {"line",
@@ -53,6 +58,7 @@ SAMPLE_COORDINATES = (-33.86, 151.21)  # reference/stations.csv
 # A row's state: ready to add; needs something typed (a name or a coordinate); has a
 # problem in the files that only a new file fixes (unread, missing, a metadata value).
 READY, NEEDS, BLOCKED = "ready", "needs", "blocked"
+WAITING = "waiting"  # in another format, and its columns are not set yet (#396)
 
 # A trailing year range in a file name: "sydney_observatory_hill_1936-2015".
 _YEARS = re.compile(r"[\s_-]*\(?\d{4}\s*[-–_]\s*\d{4}\)?$")
@@ -125,11 +131,14 @@ def read_metadata(name: str, raw: bytes) -> dict:
 
 def read_files(
     report: dict, uploads: list[tuple[str, bytes]]
-) -> tuple[dict, dict[str, bytes], tuple[str, bytes] | None]:
+) -> tuple[dict, dict[str, bytes], tuple[str, bytes] | None, dict[str, bytes]]:
     """Add ``uploads`` (loose files and zips, :func:`climpact_web.batch.check.unpack`) to
     the report: each station file read once, replacing one of the same name; a metadata
     file, loose or in a zip, replacing the one before. Returns the report, the station
-    files to keep by name, and the metadata file (its name and bytes) when one came."""
+    files to keep by name, the metadata file (its name and bytes) when one came, and the files
+    in other formats, by name, for :func:`climpact_web.stations.imports.take`."""
+    from climpact_web.stations.imports import is_other
+
     loose_metadata = []
     station_uploads = []
     for name, data in uploads:
@@ -140,9 +149,15 @@ def read_files(
     unpacked = check.unpack(station_uploads)
     report = dict(report)
     files = dict(report.get("files") or {})
+    kept, others = {}, {}
     for name, data in unpacked.files.items():
         files.pop(name, None)  # a replaced file moves to the end, where it was added
-        files[name] = read_file(data)
+        found_in = read_file(data)
+        if is_other(data, found_in["ok"]):
+            others[name] = data
+            continue
+        files[name] = found_in
+        kept[name] = data
     report["files"] = files
     found = loose_metadata + ([unpacked.metadata] if unpacked.metadata else [])
     problems = list(unpacked.problems)
@@ -155,7 +170,26 @@ def read_files(
     if metadata is not None:
         report["metadata"] = read_metadata(*metadata)
     report["upload_problems"] = problems
-    return report, unpacked.files, metadata
+    return report, kept, metadata, others
+
+
+def refuse(report: dict, refused: dict[str, Exception], uploads: dict[str, bytes]) -> dict:
+    """The report with a row for each file that is no table of daily data (:func:`.imports.take`
+    says why), which says so. A text file without daily data keeps the problem Climpact's own
+    format has with it, and its lines."""
+    from climpact_web.stations.imports import is_workbook
+    from climpact_web.stations.imports_page import error_sentence
+
+    files = dict(report.get("files") or {})
+    for name, exc in refused.items():
+        found = read_file(uploads[name])
+        own = getattr(exc, "kind", "") in ("no_data", "empty", "not_text", "")
+        if is_workbook(uploads[name]) or not own or found["ok"]:
+            message = error_sentence(exc)
+            problem = {"message": message, "line": None, "text": "", "short": message}
+            found = {**found, "ok": False, "problems": [problem], "problem_count": 1}
+        files[name] = found
+    return {**report, "files": files}
 
 
 # ---- the review table ------------------------------------------------------------------
@@ -188,6 +222,12 @@ class Row:
     ready_status: str = ""  # the Read column once the typed values are fine
     readable: bool = True
     values: dict = field(default_factory=dict)  # the cleaned name and coordinates
+    label: str = ""  # the From column: the file, or the sheet's station (#396)
+    title: str = ""  # every file it is from
+
+    def __post_init__(self) -> None:
+        self.label = self.label or self.file
+        self.title = self.title or self.label
 
     @property
     def addable(self) -> bool:
@@ -206,7 +246,11 @@ class Review:
 
     @property
     def problem_rows(self) -> list[Row]:
-        return [r for r in self.rows if not r.addable]
+        return [r for r in self.rows if r.state in (NEEDS, BLOCKED)]
+
+    @property
+    def waiting(self) -> list[Row]:
+        return [r for r in self.rows if r.state == WAITING]
 
     @property
     def noted_rows(self) -> list[Row]:
@@ -217,9 +261,30 @@ class Review:
     def station_files(self) -> int:
         return sum(1 for r in self.rows if r.readable)
 
+    def heading(self) -> str:
+        """ "3 stations read, 4 files waiting"."""
+        read = ngettext("%(count)d station read", "%(count)d stations read", self.station_files) % {
+            "count": self.station_files
+        }
+        if not (waiting := len(self.waiting)):
+            return read
+        return _("%(read)s, %(waiting)s") % {
+            "read": read,
+            "waiting": ngettext("%(count)d file waiting", "%(count)d files waiting", waiting)
+            % {"count": waiting},
+        }
+
     def summary(self) -> str:
         """The line under the table: what stands between the rows and being added."""
-        return problem_sentence(self.problem_rows, len(self.addable))
+        text = problem_sentence(self.problem_rows, len(self.addable))
+        if waiting := len(self.waiting):
+            left = ngettext(
+                "%(count)d file is left out until its columns are set.",
+                "%(count)d files are left out until their columns are set.",
+                waiting,
+            ) % {"count": waiting}
+            return f"{text} {left}" if self.problem_rows else left
+        return text
 
 
 def _coordinate_text(value) -> str:
@@ -262,6 +327,7 @@ def _read_status(found: dict, form, warnings: int) -> str:
     """The Read column of a file that was read, whose details are ``form``'s: what to know
     first (repeated dates, a base period the data barely reach), else its missing data and
     how much of the base period it covers."""
+    from climpact_web.stations.imports_page import base_text
     from climpact_web.stations.station_file import codes
 
     summary = found["summary"] or {}
@@ -287,15 +353,52 @@ def _read_status(found: dict, form, warnings: int) -> str:
         text = _("Read · %(percent)s%% missing") % {"percent": shown}
     if form.base_years is not None:  # said here, so not one more thing to check either
         total = form.cleaned_data["base_end"] - form.cleaned_data["base_start"] + 1
-        text += " · " + ngettext(
-            "%(covered)d of %(total)d base year", "%(covered)d of %(total)d base years", total
-        ) % {"covered": form.base_years, "total": total}
+        text += " · " + base_text(form.base_years, total, form.base_codes)
         warnings -= 1
     if warnings > 0:
         text += " · " + ngettext(
             "%(count)d thing to check", "%(count)d things to check", warnings
         ) % {"count": warnings}
     return text
+
+
+def _metadata_entry(listed: dict, name: str, found: dict) -> tuple[str, dict]:
+    """The metadata's line for a station: the one that names its file, or, for a station made
+    from a file in another format, that file or the station (its name in the file)."""
+    if name in listed:
+        return name, listed[name]
+    if "source" not in found:
+        return "", {}
+    by_name = {k.casefold(): k for k in listed}
+    station = found.get("station") or ""
+    wanted = [name, station, f"{station}.txt"] if station else [name]
+    if not station or found["from"] == found["source"][0]:  # the file's only station
+        wanted += found["source"]
+    for text in filter(None, wanted):
+        if key := by_name.get(text.casefold()):
+            return key, listed[key]
+    return "", {}
+
+
+def _waiting_rows(report: dict) -> list[Row]:
+    from climpact_web.stations import imports
+
+    return [
+        Row(
+            file=name,
+            name="",
+            latitude="",
+            longitude="",
+            settings="–",
+            state=WAITING,
+            status=_("Columns needed"),
+            status_kind="waiting",
+            kind="columns",
+            readable=False,
+        )
+        for _key, one in imports.waiting(report)
+        for name in one["files"]
+    ]
 
 
 def review(report: dict, space) -> Review:
@@ -310,19 +413,25 @@ def review(report: dict, space) -> Review:
     edits = report.get("edits") or {}
     files = report.get("files") or {}
     rows: list[Row] = []
+    named = set()  # the metadata's files that came
 
     for name, found in files.items():
-        entry = listed.get(name) or {}
+        line, entry = _metadata_entry(listed, name, found)
+        named.add(line)
         typed = edits.get(name) or {}
         row = Row(
             file=name,
-            name=typed["name"] if "name" in typed else tidy_name(name),
+            name=typed["name"]
+            if "name" in typed
+            else (found.get("station") or tidy_name(name))[:100],
             latitude=typed.get("latitude", _coordinate_text(entry.get("latitude"))),
             longitude=typed.get("longitude", _coordinate_text(entry.get("longitude"))),
             params=entry.get("params") or {},
             metadata_line=entry.get("line"),
             summary=found.get("summary"),
             warnings=list(found.get("warnings") or []),
+            label=found.get("from", ""),
+            title=", ".join(found["source"]) if len(found.get("source", ())) > 1 else "",
         )
         if name == SAMPLE_FILE and "latitude" not in typed and not entry:
             row.latitude, row.longitude = (_coordinate_text(v) for v in SAMPLE_COORDINATES)
@@ -376,8 +485,11 @@ def review(report: dict, space) -> Review:
         _settle(row)
         rows.append(row)
 
-    for name, entry in listed.items():
-        if name in files:
+    waiting = _waiting_rows(report)
+    # Files in the run of those left out (imports.carry_over): the others have been added.
+    expected = {} if metadata.get("optional") else listed
+    for name, entry in expected.items():
+        if name in named or name in files or any(name == row.file for row in waiting):
             continue
         row = Row(
             file=name,
@@ -403,7 +515,7 @@ def review(report: dict, space) -> Review:
         rows.append(row)
 
     _repeated_names(rows)
-    return Review(rows, metadata, list(report.get("upload_problems") or []))
+    return Review([*rows, *waiting], metadata, list(report.get("upload_problems") or []))
 
 
 def _settle(row: Row) -> None:

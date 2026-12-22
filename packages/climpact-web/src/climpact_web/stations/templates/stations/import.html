@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load i18n static ui %}
+{% comment %}
+The columns of files that are not in Climpact's format (#396, board ImportFiles.dc.html):
+the questions, the file beside how it is read, and each setting with its reason. One form;
+a change is sent as it is made and the body comes back (htmx, js/import-files.js); without
+JavaScript "Show how it reads" does it. Context from stations/views_import.show.
+{% endcomment %}
+{% block title %}{% translate "Which column is which?" %}{% endblock %}
+{% block head %}<script src="{% static 'climpact_web/js/import-files.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="add-stations import">
+  <header class="add-stations__head">
+    <nav aria-label="{% translate 'Breadcrumb' %}"><ol class="add-stations__crumbs">{% if space %}<li><a href="{{ space.get_absolute_url }}">{{ space.display_name }}</a></li>{% endif %}<li><a href="{{ review_url }}">{% translate "Add stations" %}</a></li><li aria-current="page">{% translate "Columns" %}</li></ol></nav>
+    <h1>{% translate "Which column is which?" %}</h1>
+  </header>
+  <form method="post" action="{{ action }}" enctype="multipart/form-data" id="import-form" class="add-stations__form" novalidate hx-post="{{ action }}" hx-trigger="change" hx-target="#import-body" hx-swap="outerHTML" hx-sync="this:replace">
+    {% csrf_token %}
+    {# Enter in a field shows how the file reads (the first submit button is the form's default). #}
+    <button type="submit" name="intent" value="show" class="sr-only" tabindex="-1" aria-hidden="true">{% translate "Show how it reads" %}</button>
+    <input type="hidden" name="layout" value="{{ page.key }}">
+    {% include "stations/_import_body.html" %}
+    <div class="add-stations__foot">
+      <p class="add-stations__summary" aria-live="polite" data-import-foot>{{ page.foot }}</p>
+      <div class="add-stations__buttons">
+        <button type="submit" name="intent" value="show" class="button button--secondary" data-nojs>{% translate "Show how it reads" %}</button>
+        <button type="submit" name="intent" value="leave" class="button button--secondary">{{ page.leave }}</button>
+        <button type="submit" name="intent" value="read" class="button" data-import-go{% if page.blocked %} aria-disabled="true"{% endif %}>{{ page.go }}</button>
+      </div>
+    </div>
+    {% turnstile %}
+  </form>
+</div>
+{% endblock %}

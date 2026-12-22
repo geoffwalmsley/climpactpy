@@ -17,7 +17,11 @@ Reading a file is the slow part, so each file is read once, when it arrives
     ``{name: {"ok", "problems", "problem_count", "warnings", "repeats", "summary"}}``,
     in the order the files came. A station made from a file in another format (#396,
     :mod:`.imports`) has ``source`` (the files it is from), ``from`` (how the table names
-    them), ``station`` (its name in the file) and ``converted`` (how it was made) too.
+    them), ``station`` (its name in the file) and ``converted`` (how it was made) too. One from
+    NOAA's archive (#399, :mod:`.archive_files`) has ``from``, ``station``, ``latitude``,
+    ``longitude`` and ``archive`` (where it is from).
+``fetch``
+    The download whose records are to join the files (:mod:`.archive_files`), until they have.
 ``imports``
     The files in other formats and how they are read (:mod:`.imports`). Those whose columns
     are not set yet are rows that wait: they don't keep the others from being added.
@@ -424,8 +428,12 @@ def review(report: dict, space) -> Review:
             name=typed["name"]
             if "name" in typed
             else (found.get("station") or tidy_name(name))[:100],
-            latitude=typed.get("latitude", _coordinate_text(entry.get("latitude"))),
-            longitude=typed.get("longitude", _coordinate_text(entry.get("longitude"))),
+            latitude=typed.get(
+                "latitude", _coordinate_text(entry.get("latitude", found.get("latitude")))
+            ),
+            longitude=typed.get(
+                "longitude", _coordinate_text(entry.get("longitude", found.get("longitude")))
+            ),
             params=entry.get("params") or {},
             metadata_line=entry.get("line"),
             summary=found.get("summary"),

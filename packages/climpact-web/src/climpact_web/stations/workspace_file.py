@@ -10,7 +10,8 @@ file" (the WorkspaceList board) downloads ``climpact_workspace.zip``, which hold
     #367, all filled in) and its stations, each
     with its file in the zip, its file's original name and SHA-256, its name, latitude and
     longitude, its own index values (a batch metadata line's), how its file was made from one in
-    another format (``converted_from``, #396; not in every file), whether it is the sample and
+    another format (``converted_from``, #396; not in every file) or where in NOAA's archive it is
+    from (``source``, #399; not in every file), whether it is the sample and
     whether its results were in use ("Go to indices").
 ``stations/<slug>.txt``
     Each station's input file, as the workspace keeps it.
@@ -64,7 +65,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from climpact_web.batch import check
-from climpact_web.stations import workspace
+from climpact_web.stations import archive_files, workspace
 from climpact_web.stations.models import Station, Workspace
 
 FILE_NAME = "climpact_workspace.zip"
@@ -144,6 +145,12 @@ def _converted(station: Station) -> dict:
     return {"converted_from": converted["from"]}
 
 
+def _source(station: Station) -> dict:
+    """Where the station's file is from, if from NOAA's archive (#399)."""
+    source = archive_files.source_of(station)
+    return {"source": source} if source else {}
+
+
 def manifest(space: Workspace, stations: list[Station], created: dt.datetime) -> dict:
     """``workspace.json``."""
     from climpact.io.output_files import CLIMPACT_VERSION
@@ -164,6 +171,7 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
                 "sample": station.source == "sample",
                 "use_results": workspace.committed(station),
                 **_converted(station),
+                **_source(station),
             }
         )
     return {
@@ -242,6 +250,7 @@ class SavedStation:
     sample: bool = False
     use_results: bool = False
     converted_from: list[dict] = field(default_factory=list)  # as in climpact.json (#396)
+    source: dict = field(default_factory=dict)  # as in a .source.json (#399)
 
 
 @dataclass
@@ -620,6 +629,7 @@ def check_stations(records, files: dict[str, bytes]) -> list[SavedStation]:
                 sample=record.get("sample") is True,
                 use_results=record.get("use_results") is True,
                 converted_from=_sources(record.get("converted_from")),
+                source=archive_files.saved(record.get("source")),
             )
         )
     unknown = sorted(n for n in files if n.startswith(STATIONS_DIR) and n not in used)
@@ -683,6 +693,11 @@ def staged_report(opened: Opened, names: list[str]) -> dict:
                 "sha256": file_digest(station.data.decode("utf-8")),
                 "from": station.converted_from,
                 "warnings": [],
+            }
+        if station.source:
+            files[name]["archive"] = {
+                "sha256": file_digest(station.data.decode("utf-8")),
+                "source": station.source,
             }
         rows[name] = {
             "line": i,

@@ -33,7 +33,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.files.base import ContentFile
 from django.db import transaction
-from django.http import Http404, JsonResponse
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.translation import gettext as _
@@ -48,9 +48,9 @@ from climpact_web.batch.models import BatchRun
 from climpact_web.core.limits import Refused, check_job_quotas, disk_required, human_required
 from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Job
-from climpact_web.jobs.views import OWNER_KEY, create_job, owner_token
+from climpact_web.jobs.views import OWNER_KEY, create_job, owner_token, progress_context
 from climpact_web.stations import add_stations as review_module
-from climpact_web.stations import calculation, imports, imports_page, workspace
+from climpact_web.stations import archive_files, calculation, imports, imports_page, workspace
 from climpact_web.stations.models import Source, Station, Step, Workspace
 from climpact_web.stations.station_file import decode, inspect_station_bytes
 
@@ -169,6 +169,7 @@ def apply_settings(space: Workspace, run: BatchRun | None, form: OptionsForm) ->
 
 def page_context(request, space: Workspace | None, run: BatchRun | None, **extra) -> dict:
     review = review_module.review(run.report, space) if run is not None else None
+    fetching = archive_files.fetching(run) if run is not None else None
     editable = space is None or settings_editable(space)
     existing = space is not None and space.stations.exists()
     context = {
@@ -193,6 +194,10 @@ def page_context(request, space: Workspace | None, run: BatchRun | None, **extra
         if run is not None and review.waiting
         else "",
         "waiting": waiting_text(run) if run is not None and review.waiting else ("", ""),
+        "find_url": find_url(space, run),
+        "fetching": progress_context(request, fetching) if fetching else None,
+        "fetching_title": archive_files.progress_title(fetching) if fetching else "",
+        "fetched_line": archive_files.fetched_line(run.report.get("files") or {}) if run else "",
         "labels": {
             "one": review_module.button_label(1),
             "many": review_module.button_label(2).replace("2", "{n}"),
@@ -231,6 +236,15 @@ def add_url(space: Workspace | None) -> str:
     if space is None:
         return reverse("stations:add")
     return reverse("stations:add_to", args=[space.pk])
+
+
+def find_url(space: Workspace | None, run: BatchRun | None) -> str:
+    """Find a station (#399), whose stations join these files."""
+    if run is not None:
+        return reverse("stations:find_run", args=[run.workspace_id, run.pk])
+    if space is not None:
+        return reverse("stations:find_to", args=[space.pk])
+    return reverse("stations:find")
 
 
 def review_url(run: BatchRun) -> str:
@@ -398,11 +412,12 @@ def typed(request, run: BatchRun) -> dict:
 
 
 def keep_typed(request, run: BatchRun) -> None:
-    report = dict(run.report)
-    report["edits"] = typed(request, run)
-    run.report = report
-    run.touch()
-    run.save()
+    with transaction.atomic():
+        # Records from NOAA can come in while the table is typed in (archive_files.take).
+        run.report = BatchRun.objects.select_for_update().get(pk=run.pk).report
+        run.report = {**run.report, "edits": typed(request, run)}
+        run.touch()
+        run.save()
 
 
 @never_cache
@@ -413,7 +428,13 @@ def review_page(request, workspace_id, run_id):
     run = get_staged(request, workspace_id, run_id)
     space = run.workspace
     if request.method != "POST":
-        return render(request, "stations/add.html", page_context(request, space, run))
+        archive_files.take(run)
+        context = page_context(request, space, run)
+        if request.headers.get("HX-Target") == "add-fetching" and not context["fetching"]:
+            response = HttpResponse()  # the records have come: show them in the table
+            response["HX-Refresh"] = "true"
+            return response
+        return render(request, "stations/add.html", context)
     intent = request.POST.get("intent", "")
     if intent == "cancel":
         return cancel(request, run)
@@ -443,6 +464,10 @@ def review_page(request, workspace_id, run_id):
         # JavaScript) and anything else: back to the table, checked again. Only "Add N
         # stations and check them" adds (#318).
         return redirect(review_url(run))
+    if archive_files.fetching(run):
+        messages.error(request, _("Wait for the records from NOAA, then add the stations."))
+        return redirect(review_url(run))
+    archive_files.take(run)
     review = review_module.review(run.report, space)
     rows = review.addable
     if not rows:
@@ -517,6 +542,8 @@ def cancel(request, run: BatchRun):
     """Cancel: the files waiting are deleted, with a workspace that holds nothing else."""
     space = run.workspace
     existing = space.stations.exists()
+    if job := archive_files.fetching(run):
+        job.request_cancel()
     run.delete_files()
     run.delete()
     if existing:
@@ -554,8 +581,9 @@ def add_one(request, run: BatchRun, row) -> Station:
         )
         if row.params:
             station.origin = {"params": row.params}  # the metadata line's own values
-        if converted := run.report["files"][row.file].get("converted"):
-            station.origin = {**(station.origin or {}), "converted": converted}  # (#396)
+        for key in ("converted", "archive"):  # how its file was made (#396), or got (#399)
+            if made := run.report["files"][row.file].get(key):
+                station.origin = {**(station.origin or {}), key: made}
         _keep_file(station, inspection, row.file)
         station.advance_to(Step.QC)
         several = space.stations.exists()
@@ -672,6 +700,7 @@ def add_many(request, run: BatchRun, rows) -> str:
                 "warnings": row.warnings,
                 "summary": summary,
                 "converted": run.report["files"][row.file].get("converted"),
+                "archive": run.report["files"][row.file].get("archive"),
             }
         )
     report = dict(run.report)

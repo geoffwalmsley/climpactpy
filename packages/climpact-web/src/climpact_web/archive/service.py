@@ -5,7 +5,9 @@ here waits for NOAA: the worker downloads, as jobs, and pages read what is kept.
 - :func:`start_list_download` gets the list on a local install, when the user asks. The
   hosted site gets it by itself (:func:`refresh_list_if_due`).
 - :func:`start_fetch` gets one station, to show its gaps, or up to ``STATIONS_PER_FETCH``.
+- :func:`recent_fetch` is the visitor's last fetch of the same stations, if any.
 - :func:`fetched` is what a finished one brought.
+- :func:`server_down` says whether NOAA's server failed the last download.
 
 A view whose POST calls one of the two ``start_`` functions needs ``human_required`` or
 ``disk_required`` and its address in ``deploy/cloudflare/rate-limit.txt``.
@@ -20,18 +22,20 @@ from pathlib import Path
 
 import pandas as pd
 from django.conf import settings
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from climpact_web.archive import cache
-from climpact_web.archive.messages import failure_message
+from climpact_web.archive.messages import UNAVAILABLE, failure_message, unavailable_message
 from climpact_web.archive.runners import FETCH_KIND, LIST_KIND
 from climpact_web.jobs.models import SPECULATIVE, Job, Status
 
 _UNFINISHED = (Status.QUEUED, Status.RUNNING)
 # After a failed refresh of the hosted site's list, before it is tried again by itself.
 LIST_RETRY = dt.timedelta(hours=6)
+# How long the pages say that NOAA's server can't be reached, after a download failed.
+DOWN_FOR = dt.timedelta(minutes=10)
 
 
 # ---- the list ----------------------------------------------------------------------------
@@ -114,6 +118,26 @@ def refresh_list_if_due() -> None:
         )
 
 
+def server_down() -> bool:
+    """Whether the last download, anyone's, in the last few minutes failed because NOAA's
+    server could not be reached."""
+    last = (
+        Job.objects.filter(
+            kind__in=(LIST_KIND, FETCH_KIND),
+            status__in=(Status.SUCCEEDED, Status.FAILED),
+            finished_at__gt=timezone.now() - DOWN_FOR,
+        )
+        .order_by("-finished_at")
+        .first()
+    )
+    if last is None:
+        return False
+    if last.status == Status.FAILED:  # the job keeps the words, in the worker's language
+        with translation.override(settings.LANGUAGE_CODE):
+            return unavailable_message() in last.error
+    return any(f["reason"] == UNAVAILABLE for f in last.result.get("failed", []))
+
+
 # ---- records -----------------------------------------------------------------------------
 
 
@@ -154,22 +178,37 @@ def start_fetch(request, ids: list[str], change: str = "") -> Job:
     that of :func:`~climpact_web.jobs.views.create_job`.
 
     May raise :class:`StationChoiceError` and :class:`~climpact_web.core.limits.Refused`."""
-    from climpact_web.jobs.views import create_job, owner_token
+    from climpact_web.jobs.views import create_job
 
     ids = _checked(ids)
-    recent = Job.objects.filter(
-        kind=FETCH_KIND,
-        owner=owner_token(request),
-        cancel_requested=False,
-        created_at__gt=timezone.now() - dt.timedelta(days=1),
-    )
-    for job in recent:
-        if set(job.params["stations"]) == set(ids) and (
-            job.status in _UNFINISHED or _complete(job)
-        ):
+    for job in _recent(request, ids):
+        if job.status in _UNFINISHED or _complete(job):
             return job
     title = _("Station data from NOAA: %(stations)s") % {"stations": ", ".join(ids)}
     return create_job(request, FETCH_KIND, {"stations": ids}, title=title, change=change)
+
+
+def _recent(request, ids: list[str]) -> list[Job]:
+    """The visitor's fetches of exactly these stations in the last day, the latest first."""
+    from climpact_web.jobs.views import OWNER_KEY
+
+    recent = Job.objects.filter(
+        kind=FETCH_KIND,
+        owner=request.session.get(OWNER_KEY) or "-",
+        cancel_requested=False,
+        created_at__gt=timezone.now() - dt.timedelta(days=1),
+    ).exclude(status=Status.CANCELLED)
+    return [
+        job for job in recent.order_by("-created_at") if set(job.params["stations"]) == set(ids)
+    ]
+
+
+def recent_fetch(request, ids: list[str]) -> Job | None:
+    """The visitor's last fetch of exactly these stations, whatever became of it; None when
+    there is none in the last day. It starts nothing."""
+    jobs = _recent(request, ids)
+    useful = [job for job in jobs if job.status in _UNFINISHED or job.status == Status.SUCCEEDED]
+    return next(iter(useful or jobs), None)
 
 
 def _complete(job: Job) -> bool:

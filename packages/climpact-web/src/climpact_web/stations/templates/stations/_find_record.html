@@ -1,0 +1,43 @@
+{% load i18n l10n ui %}{% comment %}
+Find a station's opened station (#399): its years, against the base period, before it is
+chosen. While the record is fetched this part alone is polled. Context: opened
+(views_find.opened), page, place, address, down.
+{% endcomment %}{% with r=opened.record p=opened.progress %}
+<div id="record-body" class="find-record__body"{% if p %} hx-get="{{ address }}" hx-trigger="load delay:{{ p.delay }}s, climpact:visible from:document" data-poll-hidden hx-sync="this:replace" hx-select="#record-body" hx-swap="outerHTML"{% endif %}>
+  <div><h2 id="record-title">{{ opened.name }}</h2>{% if r %}<p class="find-record__line">{{ r.line }}</p>{% endif %}</div>
+  {% if r %}
+  {% if r.older %}<p class="find-record__text">{% blocktranslate with day=r.older|date:"j F Y" %}NOAA's server could not be reached. This is the record as it was on {{ day }}.{% endblocktranslate %}</p>{% endif %}
+  <p class="find-verdict{% if not r.covers %} find-verdict--part{% endif %}" data-announce="now">{{ r.verdict }}</p>
+  <div class="find-record__parts">
+    <div>
+      <div class="find-years">
+        <div class="find-years__labels" aria-hidden="true">{% for v in r.labels %}<span>{{ v }}</span>{% endfor %}</div>
+        {% localize off %}<div class="find-years__chart">
+          <svg viewBox="0 0 {{ r.width }} 72" preserveAspectRatio="none" role="img" aria-label="{{ r.alt }}"><rect class="find-base" x="{{ r.base_x }}" y="-2" width="{{ r.base_width }}" height="76"/><path class="find-years__good" d="{{ r.good }}"/><path class="find-years__poor" d="{{ r.poor }}"/></svg>
+          <svg class="find-years__ticks" aria-hidden="true">{% for t in r.ticks %}<text x="{{ t.x }}%" y="12">{{ t.text }}</text>{% endfor %}</svg>
+        </div>{% endlocalize %}
+      </div>
+      <p class="find-years__key"><span><span class="find-swatch find-swatch--good" aria-hidden="true"></span>{% translate "nearly complete year: at most 15 days missing" %}</span> <span><span class="find-swatch find-swatch--poor" aria-hidden="true"></span>{% translate "more missing" %}</span> <span>{% translate "blank: no values" %}</span></p>
+    </div>
+    <div class="find-record__numbers">
+      <table class="find-record__table">
+        <thead><tr><th scope="col">{% blocktranslate with start=page.base.0|unlocalize end=page.base.1|unlocalize %}In {{ start }}–{{ end }}{% endblocktranslate %}</th>{% for v in r.labels %}<th scope="col">{{ v }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          <tr><th scope="row">{% translate "Days with a value" %}</th>{% for x in r.days %}<td>{{ x }}</td>{% endfor %}</tr>
+          <tr><th scope="row">{% translate "Years nearly complete" %}</th>{% for x in r.years %}<td>{{ x }}</td>{% endfor %}</tr>
+        </tbody>
+      </table>
+      <p class="find-record__checks">{{ r.checks }}</p>
+      <div><button type="submit" name="toggle" value="{{ opened.id }}" class="button button--secondary button--sm" data-find-toggle data-on="{% translate 'Chosen · remove it' %}" data-off="{% translate 'Choose this station' %}">{% if opened.chosen %}{% translate "Chosen · remove it" %}{% else %}{% translate "Choose this station" %}{% endif %}</button></div>
+    </div>
+  </div>
+  {% elif p %}
+  <p class="find-record__text" data-announce>{% translate "Getting the record from NOAA, to show its gaps. This takes a few seconds." %}</p>
+  {% if p.worker_missing %}{% translate "No calculation worker is running, so the download cannot start yet. If you run Climpact yourself, restart it with the climpact-web command." as worker_message %}{% include "components/alert.html" with kind="warning" message=worker_message title="" %}{% endif %}
+  <noscript><p class="find-record__text"><a href="{{ address }}#record">{% translate "Show the record" %}</a></p></noscript>
+  {% else %}
+  <p class="find-record__text"{% if opened.error %} data-announce="now"{% endif %}>{% if opened.error and down %}{% translate "This record hasn't been fetched before, and NOAA's server can't be reached now. Its years are in the list; its gaps are not known yet." %}{% elif opened.error %}{{ opened.error }}{% else %}{% translate "Its years are in the list. Get the record to see its gaps." %}{% endif %}</p>
+  <div><button type="submit" name="open" value="{{ opened.id }}" formaction="{{ place.get }}" class="button button--secondary button--sm">{% if opened.error %}{% translate "Try again" %}{% else %}{% translate "Show the record" %}{% endif %}</button></div>
+  {% endif %}
+</div>
+{% endwith %}

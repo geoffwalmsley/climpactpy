@@ -1,0 +1,42 @@
+{% load i18n l10n ui %}{% comment %}
+Find a station's list (#399): a row a station, with the years it has of each variable. Opening
+one gets its record from NOAA. Context: page, place.
+{% endcomment %}
+<section class="find-box" id="found" aria-labelledby="found-title" tabindex="-1">
+  <div class="add-review__head">
+    <h2 id="found-title">{{ page.heading }} <span class="find-note">{{ "·" }} {{ page.note }}</span></h2>
+    {% if page.also and not page.nothing %}<p class="find-also">{% translate "Also:" %} {% include "stations/_find_also.html" %}</p>{% endif %}
+  </div>
+  <div class="find-table__scroll" role="region" aria-label="{% translate 'Stations found' %}" tabindex="0">
+    <table class="table table--data find-table">
+      <thead><tr>
+        <th scope="col"><span class="sr-only">{% translate "Choose" %}</span></th>
+        <th scope="col">{% translate "Station" %}</th>
+        <th scope="col">{% translate "Id" %}</th>
+        {% if page.has_distance %}<th scope="col" class="num">{% translate "Distance" %}</th>{% endif %}
+        <th scope="col">{{ page.years_label }}</th>
+        <th scope="col" class="find-table__span"><span>{% translate "First to last year" %}</span>{% localize off %}<svg width="{{ page.spans.width }}" height="12" viewBox="0 0 {{ page.spans.width }} 12" aria-hidden="true">{% for t in page.spans.ticks %}<text x="{{ t.x }}" y="10">{{ t.text }}</text>{% endfor %}</svg>{% endlocalize %}</th>
+      </tr></thead>
+      <tbody>
+        {% for r in page.rows %}
+        <tr{% if r.opened %} class="is-selected"{% endif %}>
+          <td><input type="checkbox" name="choose" value="{{ r.id }}"{% if r.chosen %} checked{% endif %} data-name="{{ r.name }}" aria-label="{% blocktranslate with name=r.name id=r.id %}Choose {{ name }}, {{ id }}{% endblocktranslate %}"></td>
+          <th scope="row"><button type="submit" name="open" value="{{ r.id }}" formaction="{{ place.get }}" class="link-button" title="{{ r.name }}"{% if r.opened %} aria-current="true"{% endif %}>{{ r.name }}</button></th>
+          <td class="code">{{ r.id }}</td>
+          {% if page.has_distance %}<td class="num code">{{ r.km }}</td>{% endif %}
+          <td class="code">{{ r.years }}</td>
+          <td>{% localize off %}<svg class="find-span" width="{{ page.spans.width }}" height="22" viewBox="0 0 {{ page.spans.width }} 22" role="img" aria-label="{{ r.alt }}"><rect class="find-base" x="{{ page.spans.base_x }}" y="0" width="{{ page.spans.base_width }}" height="22"/>{% for v, d in r.bars.items %}<path class="find-span__{{ v }}" d="{{ d }}"/>{% endfor %}</svg>{% endlocalize %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="find-box__foot">
+    <span class="find-key"><span class="find-key__prcp">{% translate "PR" %}</span> <span class="find-key__tmax">{% translate "TX" %}</span> <span class="find-key__tmin">{% translate "TN" %}</span></span>
+    <span>{% blocktranslate with start=page.base.0|unlocalize end=page.base.1|unlocalize %}Shaded: the base period, {{ start }}–{{ end }}.{% endblocktranslate %}</span>
+    <span>{% translate "There can be gaps between the years. Click a station to see its record." %}</span>
+    {% if page.previous or page.next %}
+    <span class="find-pages">{% if page.previous %}<button type="submit" name="set" value="page={{ page.previous|unlocalize }}" class="link-button">{% translate "Previous" %}</button>{% endif %} {% blocktranslate with first=page.first|count last=page.last|count total=page.total|count %}{{ first }}–{{ last }} of {{ total }}{% endblocktranslate %} {% if page.next %}<button type="submit" name="set" value="page={{ page.next|unlocalize }}" class="link-button">{% translate "Next" %}</button>{% endif %}</span>
+    {% endif %}
+  </div>
+</section>

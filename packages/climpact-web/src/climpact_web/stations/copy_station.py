@@ -4,7 +4,7 @@ from a station to put it in another; it is recalculated with that workspace's se
 The copy is a new station of the workspace chosen, or of a new one: the station's file,
 its name and location, and its own index values (a batch metadata line's,
 ``origin["params"]``), and how its file was made from one in another format
-(``origin["converted"]``, #396). Nothing else goes with it: its checks and its run are queued again
+(``origin["converted"]``, #396) or got from an archive (``origin["archive"]``, #399). Nothing else goes with it: its checks and its run are queued again
 with the settings of the workspace it goes to (:func:`calculation.bring_up_to_date`). The
 station copied is not changed.
 
@@ -140,7 +140,7 @@ def copy_to(request, station: Station, target: Workspace | None) -> Station:
             longitude=station.longitude,
         )
         origin = station.origin or {}
-        kept = {k: dict(origin[k]) for k in ("params", "converted") if origin.get(k)}
+        kept = {k: dict(origin[k]) for k in ("params", "converted", "archive") if origin.get(k)}
         if kept:
             copy.origin = kept
         copy.save_station_text(text)

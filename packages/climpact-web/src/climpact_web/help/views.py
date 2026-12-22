@@ -62,6 +62,7 @@ def index(request):
         "questions": common_questions(),
         "faq": get_guide("faq"),
         "about": get_guide("about"),
+        "coming_from_r": get_guide("coming-from-r"),
         "page_meta": page_meta(request, HOME_LEAD),
         **sample_data(),
     }

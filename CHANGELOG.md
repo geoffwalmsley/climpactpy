@@ -59,6 +59,10 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 - Add stations (#438) says how much of the base period a file covers ("12 of 30 base years")
   beside its missing data. Until now it said "under a year in the base period" of every file
   that did not cover all of it.
+- Coming from RClimDex or Climpact for R (#381): a guide to bringing your files, where each
+  step is, RClimDex's index names, and every result that differs. RClimDex 2.0 was run on 14
+  stations for it: 24 of its 29 indices are the same, and its TX10p, TX90p, TN10p and TN90p are
+  days, not percent.
 - Rain-only stations (#400): a station that measures only rain, or only temperature, is judged
   on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
   first" with 66.7% missing, and the indices that need the other variables are one closed line

@@ -8,7 +8,7 @@
 [![PyPI: climpact](https://img.shields.io/pypi/v/climpact?label=climpact&color=0a5aa8)](https://pypi.org/project/climpact/)
 [![PyPI: climpact-web](https://img.shields.io/pypi/v/climpact-web?label=climpact-web&color=0a5aa8)](https://pypi.org/project/climpact-web/)
 [![Python versions](https://img.shields.io/pypi/pyversions/climpact)](https://pypi.org/project/climpact/)
-[![R parity](https://img.shields.io/badge/R%20parity-1%2C791%2F1%2C791%20files%20identical-brightgreen)](TECHNICAL.md#parity-testing)
+[![R parity](https://img.shields.io/badge/R%20parity-1%2C921%2F1%2C921%20files%20identical-brightgreen)](TECHNICAL.md#parity-testing)
 [![Container image](https://img.shields.io/badge/ghcr.io-climpact--web-0a5aa8?logo=docker&logoColor=white)](https://github.com/geoffwalmsley/climpactpy/pkgs/container/climpact-web)
 [![License: GPL v3](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](LICENSE)
 
@@ -32,7 +32,9 @@ Climpact work, and adds a modern web app and a scriptable command line.
 - **The same results as Climpact for R.** Every output file of 18 reference runs is
   text-identical to R's (1,921 of 1,921), and every variable of R's gridded thresholds and
   index netCDF files is bit-identical on eight reference grids (1,024 of 1,024), checked on
-  every pull request. See [Parity testing](TECHNICAL.md#parity-testing).
+  every pull request. See [Parity testing](TECHNICAL.md#parity-testing), and
+  [Coming from RClimDex or Climpact for R](https://climpact.app/help/coming-from-r/) for what
+  differs.
 - **All the indices.** 80 ET-SCI indices per station, including Tx90/Tn90 and EHF heatwaves,
   SPI and SPEI, with quality control, base-period thresholds, Sen's-slope trends and sector
   correlation.

@@ -26,7 +26,7 @@ from climpact_web.help.guides import GUIDE_ORDER, get_guide, guide_url
 from climpact_web.help.indices import catalogue
 
 # Guides listed under More rather than Guides: they are not a step of the work.
-MORE_GUIDES = ("faq", "about", "accessibility")
+MORE_GUIDES = ("faq", "coming-from-r", "about", "accessibility")
 
 
 @dataclass(frozen=True)
@@ -92,10 +92,11 @@ def contents(path: str) -> dict:
             continue
         children = [_link(c.label, c.url, path) for c in item.children if c.url]
         reference.append(_link(item.label, url, path, item.section, children))
-    faq, about, accessibility = (get_guide(slug) for slug in MORE_GUIDES)
+    faq, coming, about, accessibility = (get_guide(slug) for slug in MORE_GUIDES)
     more = [
         _link(faq.title, faq.url, path),
         _link(_("Help topics, A to Z"), reverse("help:topics"), path),
+        _link(coming.title, coming.url, path),
         _link(about.title, about.url, path),
         _link(accessibility.title, accessibility.url, path),
     ]

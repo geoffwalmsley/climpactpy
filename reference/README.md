@@ -181,6 +181,23 @@ are installed in layers after the others, so the packages the other references u
 unchanged. `homogeneity/extract_rhtests_tables.py` copies RHtests' critical-value tables
 (PTmax and PFmax percentiles) into the package (`climpact/homogeneity/data/`).
 
+## RClimDex
+
+RClimDex 2.0 (Environment and Climate Change Canada, LGPL-2.1) is not Climpact, but many
+people come from it, so the guide "Coming from RClimDex or Climpact for R" says how its
+results compare (#381):
+
+```sh
+./reference/run_rclimdex.sh          # every station; build the image first (above)
+./reference/run_rclimdex.sh oxford   # only the named runs
+```
+
+It downloads RClimDex's source at commit `c1433c3`, checks it by its SHA-256, and runs its
+quality control and index calculation in the reference image, without its windows
+(`rclimdex/run_rclimdex.R`): base period 1971-2000, every index. The files go to
+`rclimdex/output/<run>/` as RClimDex writes them, and
+`packages/climpact/tests/test_rclimdex.py` compares them with ours.
+
 ## Synthetic QC station
 
 `qc_stress_1961-2020.txt` is Potsdam's input with faults planted for every per-value QC

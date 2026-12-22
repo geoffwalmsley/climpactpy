@@ -171,6 +171,7 @@ def test_every_help_page_has_the_help_contents(client, url):
         *reference,
         "/help/faq/",
         "/help/topics/",
+        "/help/coming-from-r/",
         "/help/about/",
         "/help/accessibility/",
     ]
@@ -566,6 +567,21 @@ def test_every_place_says_the_project_is_independent(client):
     root = Path(__file__).resolve().parents[3]
     for readme in ("README.md", "packages/climpact/README.md", "packages/climpact-web/README.md"):
         assert INDEPENDENCE in flat((root / readme).read_text()), readme
+
+
+def test_coming_from_r_is_linked_and_names_every_rclimdex_index(client):
+    """#381: the guide's numbers are fixed by the core's ``test_rclimdex.py``."""
+    guide = get_guide("coming-from-r")
+    assert guide.url == "/help/coming-from-r/"
+    for url in ("/help/", "/help/faq/", "/help/station-file/", "/help/about/"):
+        assert f'href="{guide.url}' in client.get(url).content.decode(), url
+    names = guide.html[guide.html.index('id="names"') :]
+    table = names[: names.index("</table>")]
+    core = """fd su id tr gsl txx txn tnx tnn tx10p tx90p tn10p tn90p wsdi csdi dtr rx1day rx5day
+    sdii prcptot cdd cwd r10mm r20mm rnnmm r95p r99p""".split()
+    assert len(core) == 27
+    for code in core:
+        assert f"/help/indices/{code}/" in table, code
 
 
 def test_help_says_where_to_report_a_problem(client):

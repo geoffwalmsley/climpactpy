@@ -26,6 +26,15 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   the breaks it finds, with the station history near them, to `homogeneity/`. It reports
   breaks only and leaves the data unchanged. Climpact R has no homogeneity check; the
   tests match R's `trend` package and RHtestsV4 on the 14 reference stations.
+- The PDF report's cover says "Climpact for Python" and that the project is independent
+  (#376).
+
+### climpact-web
+
+- About Climpact for Python (#376): a help page on who makes it, how it relates to Climpact
+  for R and what Climpact for R does not have. Every page's footer says that the project is
+  independent, not affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact
+  for R.
 
 ### climpact-web
 

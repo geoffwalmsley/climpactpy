@@ -588,7 +588,10 @@ strips, worklist and detail pane.
   examples), then Guides (a numbered list of title and summary, a hairline between rows)
   beside Common questions (five questions and "All questions"), Sample data (one row a
   sample, its actions as links; "Open it in a workspace" a POST form's button styled as a
-  link) and "Take the tour of the start page".
+  link), "Take the tour of the start page" and About (one sentence and a link to the guide,
+  #376). More holds the questions, the topics, About and the accessibility statement.
+- **The footer** (#376): the independence statement with a link to About (up to 42rem wide),
+  the version, and Accessibility. It is legal text: don't shorten or reword it on one page.
 - **Data pages use the width.** Desktop first: a station's pages fill the whole window
   (#263), with no max width; the 72rem content width stays for reading pages. Nothing on
   them scrolls sideways at 1280px or wider (Quality's since #264; on a phone a table's

@@ -859,7 +859,7 @@ date=None, progress=None)` (#79) writes one, read back from the files a run wrot
 `<out>/<station>/`, so it can also be made later for any run whose folder is kept:
 
 1. a cover: station, coordinates, period of the data (from `qc/nastatistics`), base
-   period, date, software versions, every `IndexParams` value and the `QCParams`
+   period, date, software versions, the independence statement (#376), every `IndexParams` value and the `QCParams`
    thresholds (`qc`, default R's; the report states them, it cannot read them back);
 2. the contents, two columns per page, each entry a link to its page;
 3. the quality-control summary (`qc_summary`): the rows each `qc/` file lists, with what
@@ -3483,7 +3483,8 @@ packages/climpact-web/src/climpact_web/
     templatetags/help.py  `{% help_contents as contents %}`, `{% section_help "id" %}`,
                      `{% help_topic "id" %}`
     guides/en/*.md   the guides, in English (accessibility.md: the accessibility
-                     statement, #83, linked from every page's footer); command-line.md and
+                     statement, #83, and about.md: who makes it and what R does not
+                     have, #376, both linked from every page's footer); command-line.md and
                      format-*.md, Reference pages (#319); index-notes.md, the index pages'
                      hand-written text
     templates/help/  frame.html (the help frame every help page extends, #325),
@@ -4532,6 +4533,14 @@ PyPI ownership moves to WMO at handover (#12). Everything the port writes names 
 3.4.3)`, used by `climpact --version`, the plot and sector plot footers and the PDF
 report's footer, cover and `Creator`; the report's `Author` and the gridded netCDF
 `history` use `SOFTWARE_NAME`, and the netCDF attribute is `climpact_python_version`.
+
+**Independence** (#376). One statement, `report.INDEPENDENCE`: "Climpact for Python is an
+independent open-source project. It is not affiliated with or endorsed by WMO, ET-SCI or
+the authors of Climpact for R." It is in the three READMEs, the web app's footer (every
+page), the guide `about` (`/help/about/`) and on the PDF report's cover;
+`tests/test_help.py` checks they agree. The guide also lists what Climpact for R does not
+have: **add a row when a feature with no R counterpart is added.** The index CSVs carry no
+name, since they stay text-identical to R's.
 
 **Versions.** One version number for both, SemVer in its PEP 440 form, starting at
 `0.1.0`; tags are `vX.Y.Z`. The version is in three places: `climpact.__version__`,

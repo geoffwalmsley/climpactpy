@@ -333,6 +333,11 @@
     margin: 0;
   }
 
+  /* Who makes it (#376): up to two lines, so the version and Accessibility stay beside it. */
+  .site-footer__about {
+    max-inline-size: 42rem;
+  }
+
   .site-footer a {
     color: inherit;
   }

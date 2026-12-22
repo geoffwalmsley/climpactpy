@@ -78,6 +78,11 @@ the guides in order, common questions, sample data and the tour.
         </ul>
       </section>
       <p class="help-home__more"><a href="{% url 'core:home' %}?tour=1">{% translate "Take the tour of the start page" %}</a></p>
+      <section aria-labelledby="about-title">
+        <h2 id="about-title">{% translate "About" %}</h2>
+        <p class="help-home__note">{{ about.summary }}</p>
+        <p class="help-home__more"><a href="{{ about.url }}">{{ about.title }}</a></p>
+      </section>
     </div>
   </div>
 </div>

@@ -117,5 +117,6 @@ View the files with Panoply or Ncview, or read them with Python, R or any netCDF
 
 - SPI and SPEI need a long base period: with 10 years or less, many values are missing.
 - Latitude decides the hemisphere of each cell, for the growing season and heatwaves.
-- Results match Climpact for R's gridded output. Differences are listed in the technical
-  notes that come with the software.
+- The thresholds and indices match Climpact for R's gridded output. The trends, base-period
+  means and grid means (`trends.nc`) are not in Climpact for R. Differences are listed in the
+  technical notes that come with the software.

@@ -123,7 +123,7 @@ station's series: the yearly and monthly means of TX and TN, and the yearly PRCP
 A shift like this is what a station move, a new instrument or a new screen leaves. The
 tests only report: the data are not changed, and the indices are calculated from them as
 they are. The tests, the series, the significance level (95% by default) and the station
-history file are the workspace's settings.
+history file are the workspace's settings. Climpact for R has no break tests.
 
 Each series has its own row in the list. Its detail shows the yearly values with the mean
 of each segment between the breaks, a mark at each break, and the station history under

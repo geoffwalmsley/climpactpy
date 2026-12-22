@@ -153,7 +153,7 @@ What you need; and a closing Get started. Context from core.views.home.
         <div><dt>{% translate "Heatwaves" %}</dt><dd>{% translate "Number, duration and intensity, from TX90, TN90 and the Excess Heat Factor." %}</dd></div>
         <div><dt>{% translate "Outputs" %}</dt><dd>{% translate "Index CSVs, trends, thresholds, plots and a PDF report per station, and a sector comparison." %}</dd></div>
         {% if gridded_url %}<div><dt><a href="{{ gridded_url }}">{% translate "Gridded data" %}</a></dt><dd>{% translate "NetCDF in, index fields out, with the same definitions." %}</dd></div>{% endif %}
-        <div><dt>{% translate "Open source" %}</dt><dd>{% if is_hosted %}{% translate "A Python port of Climpact. Run it on your own computer, where workspaces stay until you delete them, or from a script with the climpact command." %}{% else %}{% translate "A Python port of Climpact. Workspaces on this computer stay until you delete them; the climpact command runs the same calculations from a script." %}{% endif %}</dd></div>
+        <div><dt>{% translate "Open source" %}</dt><dd>{% if is_hosted %}{% translate "An independent Python port of Climpact for R, not made or endorsed by its authors. Run it on your own computer, where workspaces stay until you delete them, or from a script with the climpact command." %}{% else %}{% translate "An independent Python port of Climpact for R, not made or endorsed by its authors. Workspaces on this computer stay until you delete them; the climpact command runs the same calculations from a script." %}{% endif %}</dd></div>
       </dl>
     </div>
   </section>

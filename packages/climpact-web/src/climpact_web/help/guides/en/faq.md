@@ -46,7 +46,13 @@ p-value. See [Interpreting trends](guide:trends#confidence-bounds-and-significan
 
 Yes: the indices, thresholds, trends and quality checks are calculated to give the same
 values as Climpact for R 3.4.3, and the files have the same names and layout. The plots are
-drawn differently.
+drawn differently. A few features are not in Climpact for R: see
+[What Climpact for R does not have](guide:about#not-in-r).
+
+## Is this the official Climpact? {#official}
+
+No. It is an independent project, not affiliated with or endorsed by WMO, ET-SCI or the
+authors of Climpact for R. See [About Climpact for Python](guide:about).
 
 ## Where is my data kept? {#data-kept}
 

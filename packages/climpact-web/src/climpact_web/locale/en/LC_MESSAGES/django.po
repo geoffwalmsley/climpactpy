@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 21:41+0000\n"
+"POT-Creation-Date: 2026-12-21 22:14+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -822,8 +822,8 @@ msgid "Main"
 msgstr ""
 
 #: core/templates/base.html:45 core/templates/base.html:66 help/contents.py:55
-#: help/guides.py:340 help/templates/help/index_reference.html:11
-#: help/views.py:238
+#: help/guides.py:341 help/templates/help/index_reference.html:11
+#: help/views.py:239
 msgid "Index reference"
 msgstr ""
 
@@ -843,16 +843,20 @@ msgstr ""
 
 #: core/templates/base.html:90
 msgid ""
-"Climpact calculates the climate indices defined by the WMO Expert Team on "
-"Sector-specific Climate Indices (ET-SCI)."
+"Climpact for Python is an independent open-source project. It is not "
+"affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact for R."
 msgstr ""
 
-#: core/templates/base.html:94
+#: core/templates/base.html:90 help/templates/help/index.html:82
+msgid "About"
+msgstr ""
+
+#: core/templates/base.html:91
 #, python-format
 msgid "Climpact web, version %(version)s"
 msgstr ""
 
-#: core/templates/base.html:95
+#: core/templates/base.html:92
 msgid "Accessibility"
 msgstr ""
 
@@ -1125,7 +1129,7 @@ msgid "Climpact: indices of climate extremes"
 msgstr ""
 
 #: core/templates/core/home.html:16 core/templates/core/home.html:19
-#: help/views.py:161 help/views.py:339
+#: help/views.py:162 help/views.py:340
 msgid "Get started"
 msgstr ""
 
@@ -1193,7 +1197,7 @@ msgid "not significant"
 msgstr ""
 
 #: core/templates/core/home.html:56
-#: gridded/templates/gridded/_cell_pane.html:36 help/views.py:146
+#: gridded/templates/gridded/_cell_pane.html:36 help/views.py:147
 #: stations/index_page.py:430 stations/templates/stations/_index_chart.html:10
 #: stations/templates/stations/_index_detail.html:24
 msgid "base period"
@@ -1437,14 +1441,16 @@ msgstr ""
 
 #: core/templates/core/home.html:156
 msgid ""
-"A Python port of Climpact. Run it on your own computer, where workspaces "
-"stay until you delete them, or from a script with the climpact command."
+"An independent Python port of Climpact for R, not made or endorsed by its "
+"authors. Run it on your own computer, where workspaces stay until you delete "
+"them, or from a script with the climpact command."
 msgstr ""
 
 #: core/templates/core/home.html:156
 msgid ""
-"A Python port of Climpact. Workspaces on this computer stay until you delete "
-"them; the climpact command runs the same calculations from a script."
+"An independent Python port of Climpact for R, not made or endorsed by its "
+"authors. Workspaces on this computer stay until you delete them; the "
+"climpact command runs the same calculations from a script."
 msgstr ""
 
 #: core/templates/core/home.html:164
@@ -6057,7 +6063,7 @@ msgid "Command line"
 msgstr ""
 
 #: help/contents.py:63 help/templates/help/formats.html:6
-#: help/templates/help/formats.html:10 help/views.py:324
+#: help/templates/help/formats.html:10 help/views.py:325
 msgid "File formats"
 msgstr ""
 
@@ -6077,73 +6083,73 @@ msgstr ""
 msgid "Help topics, A to Z"
 msgstr ""
 
-#: help/contents.py:104 help/templates/help/index.html:38
+#: help/contents.py:105 help/templates/help/index.html:38
 msgid "Guides"
 msgstr ""
 
-#: help/contents.py:107 help/templates/help/index.html:23 help/views.py:192
-#: help/views.py:260 help/views.py:304
+#: help/contents.py:108 help/templates/help/index.html:23 help/views.py:193
+#: help/views.py:261 help/views.py:305
 msgid "Reference"
 msgstr ""
 
-#: help/contents.py:108 help/templates/help/topics.html:19
+#: help/contents.py:109 help/templates/help/topics.html:19
 msgid "More"
 msgstr ""
 
-#: help/contents.py:111
+#: help/contents.py:112
 msgid "Help home"
 msgstr ""
 
-#: help/contents.py:122
+#: help/contents.py:123
 #, python-format
 msgid ""
 "All %(count)s ET-SCI indices: definition, unit, settings, missing-data rule "
 "and file names."
 msgstr ""
 
-#: help/contents.py:129
+#: help/contents.py:130
 msgid ""
 "Install the climpact package and run stations, batches and grids without the "
 "browser. Every option of every command."
 msgstr ""
 
-#: help/contents.py:136
+#: help/contents.py:137
 msgid ""
 "The station file, the batch metadata file, the gridded netCDF inputs and the "
 "sector data file, with examples."
 msgstr ""
 
-#: help/guides.py:272
+#: help/guides.py:273
 #, python-format
 msgid "Units: %(units)s"
 msgstr ""
 
-#: help/guides.py:274
+#: help/guides.py:275
 msgid "yearly and monthly values"
 msgstr ""
 
-#: help/guides.py:276
+#: help/guides.py:277
 msgid "monthly values"
 msgstr ""
 
-#: help/guides.py:278
+#: help/guides.py:279
 msgid "yearly values"
 msgstr ""
 
-#: help/guides.py:280
+#: help/guides.py:281
 msgid "uses the base period"
 msgstr ""
 
-#: help/guides.py:287
+#: help/guides.py:288
 msgid "an extra time scale"
 msgstr ""
 
-#: help/guides.py:288
+#: help/guides.py:289
 #, python-format
 msgid "You choose %(what)s in the index settings, in Your inputs."
 msgstr ""
 
-#: help/guides.py:347
+#: help/guides.py:348
 msgid "Help topic"
 msgstr ""
 
@@ -7511,7 +7517,7 @@ msgstr ""
 msgid "This guide is not yet translated, so it is shown in English."
 msgstr ""
 
-#: help/templates/help/guide.html:23 help/views.py:320
+#: help/templates/help/guide.html:23 help/views.py:321
 msgid "Other formats"
 msgstr ""
 
@@ -7605,11 +7611,11 @@ msgstr ""
 msgid "%(code)s %(name)s: definition"
 msgstr ""
 
-#: help/templates/help/index_page.html:21 help/views.py:225
+#: help/templates/help/index_page.html:21 help/views.py:226
 msgid "At a glance"
 msgstr ""
 
-#: help/templates/help/index_page.html:26 help/views.py:226
+#: help/templates/help/index_page.html:26 help/views.py:227
 msgid "How it is calculated"
 msgstr ""
 
@@ -7617,7 +7623,7 @@ msgstr ""
 msgid "Read with care."
 msgstr ""
 
-#: help/templates/help/index_page.html:30 help/views.py:227
+#: help/templates/help/index_page.html:30 help/views.py:228
 msgid "In the result files"
 msgstr ""
 
@@ -7628,7 +7634,7 @@ msgid ""
 "files</a>; values that could not be calculated are written as −99.9."
 msgstr ""
 
-#: help/templates/help/index_page.html:38 help/views.py:228
+#: help/templates/help/index_page.html:38 help/views.py:229
 msgid "On the command line"
 msgstr ""
 
@@ -7637,11 +7643,11 @@ msgstr ""
 msgid "Every option is in <a href=\"%(url)s\">Command line</a>."
 msgstr ""
 
-#: help/templates/help/index_page.html:44 help/views.py:229
+#: help/templates/help/index_page.html:44 help/views.py:230
 msgid "Related indices"
 msgstr ""
 
-#: help/templates/help/index_page.html:49 help/views.py:230
+#: help/templates/help/index_page.html:49 help/views.py:231
 msgid "References"
 msgstr ""
 
@@ -8487,44 +8493,44 @@ msgid ""
 "background: come back to them, even after closing the page."
 msgstr ""
 
-#: help/views.py:114
+#: help/views.py:115
 msgid "Search the help."
 msgstr ""
 
-#: help/views.py:139
+#: help/views.py:140
 msgid "daily maximum temperature"
 msgstr ""
 
-#: help/views.py:140
+#: help/views.py:141
 msgid "daily minimum"
 msgstr ""
 
-#: help/views.py:141
+#: help/views.py:142
 msgid "mean of TX and TN"
 msgstr ""
 
-#: help/views.py:143
+#: help/views.py:144
 msgid "daily precipitation"
 msgstr ""
 
-#: help/views.py:144
+#: help/views.py:145
 msgid "wet day"
 msgstr ""
 
-#: help/views.py:147
+#: help/views.py:148
 msgid "the years percentiles come from, 1971–2000 by default"
 msgstr ""
 
-#: help/views.py:159
+#: help/views.py:160
 msgid "Calculate it"
 msgstr ""
 
-#: help/views.py:160
+#: help/views.py:161
 #, python-format
 msgid "%(code)s for your own stations, with its trend and chart."
 msgstr ""
 
-#: help/views.py:178
+#: help/views.py:179
 #, python-format
 msgid ""
 "The %(count)s indices Climpact calculates, as defined by the WMO Expert Team "
@@ -8533,26 +8539,26 @@ msgid ""
 "it is written to."
 msgstr ""
 
-#: help/views.py:261
+#: help/views.py:262
 msgid "Command line: climpact run, batch and gridded"
 msgstr ""
 
-#: help/views.py:298
+#: help/views.py:299
 msgid ""
 "The files Climpact reads: the station file, the batch metadata file, the "
 "gridded netCDF inputs and the sector data file, each with an example and its "
 "rules."
 msgstr ""
 
-#: help/views.py:319
+#: help/views.py:320
 msgid "Example"
 msgstr ""
 
-#: help/views.py:334
+#: help/views.py:335
 msgid "Check a file"
 msgstr ""
 
-#: help/views.py:336
+#: help/views.py:337
 msgid ""
 "Add it to a workspace: the file is read and every problem listed before "
 "anything is calculated."

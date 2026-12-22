@@ -6547,6 +6547,10 @@ without errors; the user corrects the file outside the app and loads it again.
   file replaces the old one, the station details and thresholds are kept and the checks
   and the run start again, the old ones shown out of date until then (#179); if the base
   period no longer fits the new data, the station's New station page opens to change it.
+  A file in another format is read as the workspace read an earlier one with its columns
+  (`imports.read_again`, #465), through a `BatchRun` that is never saved, and the station's
+  `origin["converted"]` is the new file's. One that would raise a question (other columns, a new
+  code, several stations) is refused with the way to Add stations, which asks it.
   A file with problems is refused with the same messages as on that page, on the sheet's page, and the
   previous results stay. When the checks failed, were stopped or have not run, "Run the
   checks" opens the thresholds sheet, whose Apply runs them.

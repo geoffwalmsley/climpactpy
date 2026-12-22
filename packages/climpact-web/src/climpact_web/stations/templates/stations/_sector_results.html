@@ -38,6 +38,7 @@ bars_svg, order, categories.
     {% endblocktranslate %}</figcaption>
     <ul class="m-0 flex list-none flex-wrap gap-4 p-0 text-sm" aria-label="{% translate 'Legend' %}">
       {% for c in categories %}<li class="flex items-center gap-2"><span class="inline-block size-[0.9rem] rounded-sm forced-colors:border forced-colors:border-[CanvasText] bg-(--swatch) swatch-{{ c.token|token_name }}" aria-hidden="true"></span>{{ c.label }}</li>{% endfor %}
+      {% if results.skips_missing_years %}<li class="flex items-center gap-2"><span class="inline-block size-[0.9rem] rounded-sm border border-dashed border-text-muted" aria-hidden="true"></span>{% translate "Dashed: the 95% interval includes zero" %}</li>{% endif %}
     </ul>
     <div class="overflow-x-auto [&_.sector-plot]:min-w-[34rem]" role="region" aria-label="{% translate 'Correlation with each index' %}: {% translate 'chart' %}" tabindex="0">{{ bars_svg }}</div>
     {% if results.missing %}<p class="text-sm text-text-muted">{% blocktranslate trimmed with names=results.missing_names count counter=results.missing|length %}
@@ -48,8 +49,8 @@ bars_svg, order, categories.
       <div class="disclosure__body">
         <div class="table-wrap" role="region" aria-label="{% translate 'Correlation with each index' %}" tabindex="0">
           <table class="table">
-            <thead><tr><th scope="col">{% translate "Index" %}</th><th scope="col" class="num">{% translate "Correlation" %}</th><th scope="col">{% translate "Category" %}</th></tr></thead>
-            <tbody>{% for bar in bars %}<tr><th scope="row"><a href="{% url 'stations:result' analysis.workspace_id analysis.slug bar.index %}">{% include "components/index_name.html" with code=bar.name name=bar.title only %}</a></th><td class="num">{{ bar.cor_text }}</td><td>{{ bar.category_text }}</td></tr>{% endfor %}</tbody>
+            <thead><tr><th scope="col">{% translate "Index" %}</th><th scope="col" class="num">{% translate "Correlation" %}</th>{% if results.skips_missing_years %}<th scope="col" class="num">{% translate "95% interval" %}</th><th scope="col" class="num">{% translate "Years" %}</th>{% endif %}<th scope="col">{% translate "Category" %}</th></tr></thead>
+            <tbody>{% for bar in bars %}<tr><th scope="row"><a href="{% url 'stations:result' analysis.workspace_id analysis.slug bar.index %}">{% include "components/index_name.html" with code=bar.name name=bar.title only %}</a></th><td class="num">{{ bar.cor_text }}</td>{% if results.skips_missing_years %}<td class="num">{{ bar.interval_text }}</td><td class="num">{{ bar.years }}</td>{% endif %}<td>{{ bar.category_text }}</td></tr>{% endfor %}</tbody>
           </table>
         </div>
       </div>
@@ -59,7 +60,10 @@ bars_svg, order, categories.
       {% if results.correlation_png %}<a href="{% url 'jobs:file' job.pk results.correlation_png %}">{% icon "image" %} {% translate "Image (PNG)" %}</a>{% endif %}
     </p>
   </figure>
-  <p class="text-sm text-text-muted">{% translate "Missing index values count as -99.9, as in Climpact for R. This can distort the correlation. Correlation is not cause." %}</p>
+  {% if results.skips_missing_years %}<p class="text-sm text-text-muted">{% blocktranslate trimmed with significant=results.significant_count count counter=bars|length %}
+    {{ significant }} of {{ counter }} index has a 95% interval that excludes zero.{% plural %}{{ significant }} of {{ counter }} indices have a 95% interval that excludes zero.
+  {% endblocktranslate %} {% translate "About 1 in 20 would by chance alone. Years without a value for the index or for your data are left out. Correlation is not cause." %}</p>
+  {% else %}<p class="text-sm text-text-muted">{% translate "This comparison was made by an earlier version, which counted missing index values as -99.9. That can distort the correlation: calculate the correlations again." %}</p>{% endif %}
 </section>
 
 <section class="page-section stack" aria-labelledby="sector-scatter-title" id="scatter-plots">

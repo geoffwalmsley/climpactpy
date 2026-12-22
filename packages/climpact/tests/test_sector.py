@@ -17,6 +17,7 @@ from climpact.sector import (
     SectorCorrelationError,
     SectorData,
     annual_temperature,
+    correlation_interval,
     default_y_label,
     detrend,
     file_part,
@@ -127,13 +128,80 @@ def _rows(years):
     )
 
 
-def test_missing_index_values_are_correlated_as_minus_99_9():
+def test_missing_years_are_left_out():
+    """#404: over the years with both values, with their number and the 95% interval."""
+    years = np.arange(2000.0, 2015)
+    values = np.array([3.0, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5, 8, 9, 7, 9])
+    index = np.array([2.0, 7, 1, 8, 2, 8, 1, 8, 2, 8, 4, 5, 9, 0, 4])
+    values[3] = np.nan
+    index[[5, 9]] = np.nan
+    ok = ~(np.isnan(values) | np.isnan(index))
+    tables = {
+        "indices/su_ANN": pd.DataFrame({"time": years, "su": index}),
+        # Constant apart from its missing years: R makes a correlation of those alone.
+        "indices/fd_ANN": pd.DataFrame({"time": years, "fd": np.where(ok, 0.0, np.nan)}),
+        # 9 years left: too few.
+        "indices/tr_ANN": pd.DataFrame(
+            {"time": years, "tr": np.where(years < 2010, index, np.nan)}
+        ),
+        # No year in common: no correlation, and the others are still given.
+        "indices/dtr_ANN": pd.DataFrame({"time": years + 50, "dtr": index}),
+    }
+    sector = SectorData(years, values, "Y")
+    result = sector_correlation(_rows(years), tables, sector, "st", detrend_sector=False)
+    table = result.correlations
+    assert list(table.columns) == ["indice", "cor", "category", "years", "lower", "upper"]
+    rows = table.set_index("indice")
+    r = np.corrcoef(values[ok], index[ok])[0, 1]
+    assert rows["cor"]["su"] == round(r, 2) and rows["years"]["su"] == ok.sum() == 12
+    lower, upper = np.tanh(np.arctanh(r) + np.array([-1, 1]) * 1.959963984540054 / 3)
+    assert (rows["lower"]["su"], rows["upper"]["su"]) == (round(lower, 2), round(upper, 2))
+    assert rows["years"].to_dict() == {"fd": 12, "su": 12, "tr": 7, "dtr": 0}
+    assert rows.loc[["fd", "tr", "dtr"], ["cor", "lower", "upper"]].isna().all(axis=None)
+
+    # R's: one missing sector value leaves no correlation at all.
+    del tables["indices/dtr_ANN"]
+    r_table = sector_correlation(
+        _rows(years), tables, sector, "st", detrend_sector=False, r_compatible=True
+    ).correlations
+    assert list(r_table.columns) == ["indice", "cor", "category"] and r_table["cor"].isna().all()
+
+
+def test_correlation_interval():
+    # atanh(0.5) = 0.549306, plus and minus 1.959964 / sqrt(17) = 0.475361, back through tanh.
+    lower, upper = correlation_interval(0.5, 20)
+    assert (round(lower, 4), round(upper, 4)) == (0.0738, 0.7718)
+    assert correlation_interval(1.0, 20) == (1.0, 1.0)
+    assert np.isnan(correlation_interval(np.nan, 20)).all()
+    assert np.isnan(correlation_interval(0.5, 3)).all()
+
+
+def test_sydney_frost_days_have_no_correlation():
+    """Sydney's fd is 0 in every year it has; R gives -0.25 from its one missing year."""
+    args = (
+        read_station_rows(STATION_FILE),
+        read_index_tables(INDICES, STATION),
+        read_sector_file(SECTOR_FILE),
+        STATION,
+    )
+    r = sector_correlation(*args, r_compatible=True).correlations.set_index("indice")
+    ours = sector_correlation(*args).correlations.set_index("indice")
+    assert r["cor"]["fd"] == -0.25 and np.isnan(ours["cor"]["fd"])
+    assert ours["years"]["fd"] == 63
+    # An index with every year agrees with R's.
+    complete = ours.index[ours["years"] == 64]
+    assert len(complete) == 10 and (ours["cor"][complete] == r["cor"][complete]).all()
+
+
+def test_r_compatible_correlates_missing_index_values_as_minus_99_9():
     years = np.arange(2000.0, 2012)
     values = np.arange(12.0)
     sector = SectorData(years, values, "Y")
     index = np.where(years == 2005, np.nan, 1.0)  # constant apart from one missing year
     tables = {"indices/su_ANN": pd.DataFrame({"time": years, "su": index})}
-    result = sector_correlation(_rows(years), tables, sector, "st", detrend_sector=False)
+    result = sector_correlation(
+        _rows(years), tables, sector, "st", detrend_sector=False, r_compatible=True
+    )
     cor = result.correlations.set_index("indice")["cor"]
     expected = np.corrcoef(values, np.where(np.isnan(index), -99.9, index))[0, 1]
     assert cor["su"] == round(expected, 2)
@@ -165,7 +233,7 @@ def test_too_few_common_years():
     sector = SectorData(years, np.arange(9.0), "Y")
     with pytest.raises(SectorCorrelationError, match="no data in common"):
         sector_correlation(_rows(years), {}, sector, "st")
-    # An index with no year in common with the sector data: R's same message.
+    # No index has a year in common with the sector data: R's same message.
     years = np.arange(2000.0, 2012)
     sector = SectorData(years, np.arange(12.0), "Y")
     tables = {"indices/su_ANN": pd.DataFrame({"time": years + 50, "su": 1.0})}
@@ -187,7 +255,12 @@ def test_files_match_in_memory_path():
     tables = read_index_tables(INDICES, STATION)
     assert "indices/fd_ANN" in tables and "indices/hddheat18_ANN" in tables
     result = sector_correlation(
-        read_station_rows(STATION_FILE), tables, read_sector_file(SECTOR_FILE), STATION, False
+        read_station_rows(STATION_FILE),
+        tables,
+        read_sector_file(SECTOR_FILE),
+        STATION,
+        detrend_sector=False,
+        r_compatible=True,
     )
     r = pd.read_csv(R_SECTOR / "raw" / f"{STATION}_index-sector_correlation_wheat.yield.csv")
     pd.testing.assert_frame_equal(result.correlations, r, check_dtype=False)
@@ -225,7 +298,7 @@ def test_run_sector_correlation_progress_and_zip(tmp_path):
 def test_cli_sector_correlation_with_plots(tmp_path, capsys):
     out = _run_folder(tmp_path)
     args = ["sector-correlation", str(STATION_FILE), str(SECTOR_FILE), "--out", str(out)]
-    assert main([*args, "--no-detrend", "--plots"]) == 0
+    assert main([*args, "--no-detrend", "--plots", "--r-compatible"]) == 0
     corr = out / STATION / "corr"
     names = {p.name for p in corr.iterdir()}
     expected = {p.name for p in (R_SECTOR / "raw").glob("*.csv")}
@@ -233,6 +306,10 @@ def test_cli_sector_correlation_with_plots(tmp_path, capsys):
     for name in expected:
         assert (corr / name).read_text() == (R_SECTOR / "raw" / name).read_text()
     assert f"Wrote 10 files to {corr}" in capsys.readouterr().out
+    # Without --r-compatible the bar chart's table has the years and interval too (#404).
+    assert main([*args, "--no-detrend"]) == 0
+    table = (corr / f"{STATION}_index-sector_correlation_wheat.yield.csv").read_text()
+    assert table.startswith('"indice","cor","category","years","lower","upper"\n"fd",NA,')
 
 
 def test_cli_sector_correlation_errors(tmp_path, capsys):

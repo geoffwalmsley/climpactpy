@@ -3,12 +3,14 @@ the server as inline SVG, each with a table of the same numbers.
 
 The core writes R's files to ``<station>/corr/``: the four scatter tables (``year``, a
 temperature summary, the sector series) and the table of correlations (``indice``,
-``cor``, ``category``), with their PNGs. The page reads the CSV files the user downloads,
+``cor``, ``category``, and since #404 ``years``, ``lower`` and ``upper``), with their PNGs.
+The page reads the CSV files the user downloads,
 so what it shows is what is in them, and draws:
 
 - the correlation of the sector series with each index as horizontal bars (R draws
   vertical bars with the values halfway along them), temperature and precipitation
-  indices in their chart colours, each value written at the end of its bar;
+  indices in their chart colours, each value written at the end of its bar, and a bar
+  whose 95% interval includes zero drawn as a dashed outline;
 - each scatter plot with its least-squares line, and R's equation and R² (rounded to 2
   decimals, from the job's result, the numbers the PNG prints).
 
@@ -86,10 +88,44 @@ class Bar:
     cor: float | None
     category: str
     title: str = ""  # the short name, after the code in the table (#218): "Hottest day"
+    # The years correlated and the 95% interval; None in a comparison made before #404.
+    years: int | None = None
+    lower: float | None = None
+    upper: float | None = None
 
     @property
     def cor_text(self) -> str:
         return number(self.cor)
+
+    @property
+    def has_interval(self) -> bool:
+        return self.lower is not None and self.upper is not None
+
+    @property
+    def significant(self) -> bool:
+        """The 95% interval excludes zero."""
+        return self.has_interval and (self.lower > 0 or self.upper < 0)
+
+    @property
+    def interval_text(self) -> str:
+        if not self.has_interval:
+            return "NA"
+        return _("%(lower)s to %(upper)s") % {
+            "lower": numbers.fixed(self.lower, 2),
+            "upper": numbers.fixed(self.upper, 2),
+        }
+
+    @property
+    def tip(self) -> str:
+        """The bar's read-out on hover."""
+        text = f"{self.name}: {self.cor_text} ({self.category_text})"
+        if not self.has_interval:
+            return text
+        return _("%(text)s, 95%% interval %(interval)s, %(years)s years") % {
+            "text": text,
+            "interval": self.interval_text,
+            "years": self.years,
+        }
 
     @property
     def category_text(self) -> str:
@@ -143,6 +179,16 @@ class SectorResults:
         return [b for b in self.bars if b.cor is None]
 
     @property
+    def skips_missing_years(self) -> bool:
+        """Missing years were left out (#404). False for a comparison made before, or
+        without any index: missing index values counted as -99.9, as in R."""
+        return any(b.years is not None for b in self.bars)
+
+    @property
+    def significant_count(self) -> int:
+        return sum(b.significant for b in self.bars)
+
+    @property
     def missing_names(self) -> str:
         return ", ".join(b.name for b in self.missing)
 
@@ -150,6 +196,14 @@ class SectorResults:
         if order != "strength":
             return self.bars
         return sorted(self.bars, key=lambda b: (b.cor is None, -abs(b.cor or 0)))
+
+
+def _interval_fields(row: list[str]) -> tuple[int | None, float | None, float | None]:
+    """``years``, ``lower`` and ``upper`` of a row; None in R's three-column table."""
+    if len(row) < 6:
+        return None, None, None
+    years = _float(row[3])
+    return (None if years is None else int(years)), _float(row[4]), _float(row[5])
 
 
 def load(job) -> SectorResults | None:
@@ -177,6 +231,7 @@ def load(job) -> SectorResults | None:
                 _float(row[1]),
                 row[2],
                 short_name(index, info),
+                *_interval_fields(row),
             )
         )
     scatters = []
@@ -238,7 +293,8 @@ def _symmetric_ticks(values: list[float]) -> list[float]:
 
 def bar_svg(bars: list[Bar], label: str) -> SafeString:
     """Horizontal bars from zero, one per index in the given order; the value at the end
-    of each bar; NA written at zero."""
+    of each bar; NA written at zero. A bar whose interval includes zero is a dashed
+    outline, as a trend that is not significant is."""
     if not bars:
         return mark_safe("")
     row, top, bottom, left, right, width = 18, 6, 26, 92, 44, 640
@@ -266,8 +322,7 @@ def bar_svg(bars: list[Bar], label: str) -> SafeString:
     for i, bar in enumerate(bars):
         y = top + i * row
         mid = y + row / 2
-        tip = f"{bar.name}: {bar.cor_text} ({bar.category_text})"
-        parts.append(f"<g><title>{escape(tip)}</title>")
+        parts.append(f"<g><title>{escape(bar.tip)}</title>")
         parts.append(
             f'<text x="{left - 8}" y="{mid:.1f}" class="sector-plot__label" text-anchor="end" '
             f'dominant-baseline="middle">{escape(bar.name)}</text>'
@@ -281,9 +336,10 @@ def bar_svg(bars: list[Bar], label: str) -> SafeString:
             end = x(bar.cor)
             x0, w = min(zero, end), abs(end - zero)
             token = TOKENS.get(bar.category, "--chart-7")
+            weak = " sector-plot__bar--weak" if bar.has_interval and not bar.significant else ""
             parts.append(
                 f'<rect x="{x0:.1f}" y="{y + 3}" width="{max(w, 1):.1f}" height="{row - 6}" '
-                f'class="sector-plot__bar swatch-{token.removeprefix("--")}"/>'
+                f'class="sector-plot__bar{weak} swatch-{token.removeprefix("--")}"/>'
             )
             anchor, tx = ("start", end + 4) if bar.cor >= 0 else ("end", end - 4)
             parts.append(

@@ -252,7 +252,7 @@ def test_sydney_wheat_matches_the_command_line_and_r(client, tmp_path, detrend):
     progress = client.get(url(analysis, "/progress"))
     assert progress.status_code == 204 and progress["HX-Redirect"] == url(analysis)
 
-    # The tables: those of the command line, and R's correlations.
+    # The tables: those of the command line, and R's where no year is missing (#404).
     corr = job.output_dir / STATION / "corr"
     cli = cli_outputs(tmp_path, detrend)
     csvs = sorted(f.name for f in corr.glob("*.csv"))
@@ -261,20 +261,28 @@ def test_sydney_wheat_matches_the_command_line_and_r(client, tmp_path, detrend):
         assert (corr / name).read_text() == (cli / name).read_text(), name
     r_folder = R_SECTOR / ("detrended" if detrend else "raw")
     part = "detrended.wheat.yield" if detrend else "wheat.yield"
-    r_table = (r_folder / f"{STATION}_index-sector_correlation_{part}.csv").read_text()
-    assert (corr / f"{STATION}_index-sector_correlation_{part}.csv").read_text() == r_table
+    name = f"{STATION}_index-sector_correlation_{part}.csv"
+    rows = [line.split(",") for line in (corr / name).read_text().splitlines()[1:]]
+    r_rows = [line.split(",") for line in (r_folder / name).read_text().splitlines()[1:]]
+    assert [r[0] for r in rows] == [r[0] for r in r_rows] and len(rows) == 42
+    complete = [i for i, row in enumerate(rows) if row[3] == "64"]
+    assert len(complete) == 10 and all(rows[i][:3] == r_rows[i] for i in complete)
     assert len(list(corr.glob("*.png"))) == 5
     assert job.result["zip"] == f"{STATION}_corr.zip"
 
     # The page: every correlation, the four regressions as the core computes them.
     html = client.get(url(analysis)).content.decode()
-    rows = [line.split(",") for line in r_table.splitlines()[1:]]
-    assert len(rows) == 42
     table = html.split('aria-label="Correlation with each index"')[-1].split("</table>")[0]
-    for index, cor, _category in rows:
+    for index, cor, _category, _years, _lower, _upper in rows:
         assert f'/indices/{index.strip(chr(34))}">' in table
         assert f'<td class="num">{cor.replace("-", "\u2212")}</td>' in table  # #226
-    assert html.count('class="sector-plot__bar ') == 42
+    drawn = [r for r in rows if r[1] != "NA"]
+    significant = [r for r in drawn if float(r[4]) > 0 or float(r[5]) < 0]
+    assert 0 < len(significant) < len(drawn) < 42
+    assert html.count('class="sector-plot__bar ') == len(drawn)
+    assert html.count("sector-plot__bar--weak") == len(drawn) - len(significant)
+    assert f"{len(significant)} of 42 indices have a 95% interval that excludes zero." in html
+    assert '<td class="num">64</td>' in table and "an earlier version" not in html
     assert html.count('class="sector-plot__fit"') == 4
 
     from climpact.io.station import read_station_rows
@@ -315,10 +323,27 @@ def test_bars_in_order_of_strength_and_colours(client):
     run_next()
     html = client.get(url(analysis) + "?order=strength").content.decode()
     table = html.split('aria-label="Correlation with each index"')[-1].split("</table>")[0]
-    values = [abs(float(v)) for v in re.findall(r'<td class="num">(-?[\d.]+)</td>', table)]
+    values = [
+        abs(float(v)) for v in re.findall(r'</th><td class="num">\u2212?([\d.]+)</td>', table)
+    ]
+    assert len(values) > 30
     assert values == sorted(values, reverse=True)
     assert "swatch-chart-tmax" in html and "swatch-chart-prcp" in html
     assert "Temperature" in html and "Precipitation" in html
+
+
+def test_a_comparison_made_before_missing_years_were_left_out_says_so(client):
+    """A finished comparison kept from an earlier version has R's three columns (#404)."""
+    analysis, _job = finished_analysis(client)
+    client.post(url(analysis), {"sample": "1", "detrend": "on"})
+    job = run_next()
+    name = f"{STATION}_index-sector_correlation_detrended.wheat.yield.csv"
+    shutil.copy(R_SECTOR / "detrended" / name, job.output_dir / job.result["correlation"])
+    html = client.get(url(analysis)).content.decode()
+    assert "made by an earlier version, which counted missing index values as -99.9" in html
+    assert '<th scope="col" class="num">95% interval</th>' not in html
+    assert "sector-plot__bar--weak" not in html
+    assert html.count('class="sector-plot__bar ') == 42
 
 
 def test_a_failed_job_shows_r_s_message(client):
@@ -439,8 +464,18 @@ def test_bar_chart_draws_na_and_both_signs():
     ]
     svg = str(sector_plots.bar_svg(bars, "t"))
     assert svg.count('class="sector-plot__bar ') == 2 and ">NA</text>" in svg
+    assert "sector-plot__bar--weak" not in svg  # no interval to judge by
     assert "<title>FD: NA (Temperature)</title>" in svg and ">\u22120.45</text>" in svg
     assert sector_plots._symmetric_ticks([0.3, -0.45])[0] == -0.6
+
+
+def test_a_bar_whose_interval_includes_zero_is_an_outline():
+    weak = sector_plots.Bar("txx", "TXx", 0.1, "temperature", years=40, lower=-0.22, upper=0.4)
+    strong = sector_plots.Bar("cdd", "CDD", -0.5, "precipitation", years=40, lower=-0.7, upper=-0.2)
+    assert not weak.significant and strong.significant
+    svg = str(sector_plots.bar_svg([weak, strong], "t"))
+    assert svg.count("sector-plot__bar--weak") == 1
+    assert "<title>TXx: 0.1 (Temperature), 95% interval \u22120.22 to 0.40, 40 years</title>" in svg
 
 
 def test_scatter_line_is_the_least_squares_fit():

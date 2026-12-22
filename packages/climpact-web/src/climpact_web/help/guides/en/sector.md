@@ -70,19 +70,35 @@ yourself.
   indices told apart.
 - **R²** in the scatter plots is the share of the year-to-year variation in your data that
   the fitted line explains.
+- Each correlation has a **95% interval** and the number of years it uses. When the
+  interval includes zero (a dashed bar), the data do not show a link either way.
 - With few years, quite large correlations arise by chance: with 20 years, a correlation
-  needs to be above about 0.44 to be significant at the 5% level.
-- With dozens of indices, some will correlate well by chance. Look for relationships that
-  make physical sense.
+  needs to be above about 0.44 for its interval to exclude zero.
+- With dozens of indices, some will correlate well by chance: about 1 in 20 intervals
+  exclude zero even when there is no link at all. Look for relationships that make
+  physical sense.
+- The interval takes each year as independent of the others. When a good year tends to
+  follow a good year, the true interval is wider.
 - Correlation shows association, not cause.
 
-Missing index values are correlated as the number -99.9, as in Climpact for R, which can
-distort the correlation of an index with missing years. Treat those with caution.
+## Missing years {#missing-years}
+
+A year without a value for the index, or without one in your data, is left out of that
+index's correlation. An index with fewer than 10 years left, or with the same value every
+year, has no correlation (NA).
+
+Climpact for R does this differently: it correlates a missing index value as the number
+-99.9. One missing year is then enough to create a correlation, or to hide one. For the
+Sydney sample and its wheat yields, R gives FD (frost days) a correlation of -0.25,
+although every year on record there has none. If you need R's numbers, to compare with
+earlier work, use `--r-compatible` on the [command line](guide:command-line#sector-correlation).
+Version 0.2.0 of this app and earlier gave R's numbers too.
 
 ## The files
 
 The results are shown on the same page, and their files are on the station's Files, under
 "Sector comparison". They are those of the `corr` folder: the correlation table
-(`<station>_index-sector_correlation_<name>.csv`), the yearly temperature summaries used
+(`<station>_index-sector_correlation_<name>.csv`, with the years and the interval in its
+last three columns, which R's does not have), the yearly temperature summaries used
 for the scatter plots (`<station>_corr_tmax_<name>.csv` and so on), and the plots.
 `<name>` is taken from your data's column name, with `detrended.` in front when detrended.

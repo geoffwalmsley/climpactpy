@@ -12,7 +12,7 @@ The Python port reproduces **all 125** R reference files for Sydney (`lat0` and
 `sydney`), and every file R wrote for all 13 GHCN stations and the synthetic QC station,
 with none failing and none left to port (see [Reference outputs](#reference-outputs)).
 Sector correlation (the R app's step 4, `climpact sector-correlation`, #84) reproduces R's
-ten files for Sydney with Climpact's sample wheat data, detrended and not (see
+ten files for Sydney with Climpact's sample wheat data, detrended and not, with `--r-compatible` (see
 [Sector correlation](#sector-correlation)).
 Gridded base-period thresholds (`climpact gridded-thresholds`, #29) reproduce every
 variable of R's thresholds netCDF bit for bit on the six gridded reference grids that
@@ -937,7 +937,8 @@ year (Climpact's sample is `www/sample_data/wheat_yield_nsw_1922-1999.csv`, copi
 | Function | Does |
 | --- | --- |
 | `read_sector_file(path)` | reads the file as `read.csv`: the header through `make.names` (`r_make_names`: `Wheat yield (t/ha)` becomes `Wheat.yield..t.ha.`), `-99.9`, `NA` and empty as missing. Returns a `SectorData` (`years`, `values`, `column`) |
-| `sector_correlation(rows, index_tables, sector, station, detrend_sector)` | the calculation, in memory. `rows` are the station's daily rows as R's `read_user_file` reads them (`io.station.read_station_rows`), `index_tables` a run's tables keyed `indices/<name>_ANN` (from `build_all`, or read back by `read_index_tables`). Returns a `SectorCorrelation`: the four scatter tables with their regressions and the correlation table |
+| `sector_correlation(rows, index_tables, sector, station, detrend_sector, r_compatible)` | the calculation, in memory. `rows` are the station's daily rows as R's `read_user_file` reads them (`io.station.read_station_rows`), `index_tables` a run's tables keyed `indices/<name>_ANN` (from `build_all`, or read back by `read_index_tables`). Returns a `SectorCorrelation`: the four scatter tables with their regressions and the correlation table |
+| `correlation_interval(r, n)` | the 95% interval of a correlation over `n` years, by Fisher's z transform as R's `cor.test`; it takes the years as independent. Missing with fewer than 4 years |
 | `regression(x, y)` | `lm(y ~ x)` on the years with both values, rounded to 2 decimals as R annotates the scatter plots (a `Regression`, or `None` with fewer than two such years); public for the web app's `sector` runner (#90) |
 | `write_sector_correlation(result, folder, title, y_label, plots)` | writes the files below to `folder` (R's `corr/`), with `write_r_csv` (R's `write.csv`) |
 | `run_sector_correlation(station_file, sector_file, out_dir, station, ..., index_tables=None, plots, zip, progress)` | the hook called after a run, by `climpact sector-correlation` and the web app: reads the station file and the index CSV files in `<out_dir>/<station>/indices/` (or uses `index_tables`, a run's tables in memory), writes to `<out_dir>/<station>/corr/` and, with `zip`, zips that folder to `<out_dir>/<station>_corr.zip`, as R's `zipFiles(corrdir, destinationFolder = baseFolder)` |
@@ -948,8 +949,17 @@ Files, with `<part>` the sector column name lower-cased and cut at its first `..
 | File | Content |
 | --- | --- |
 | `<station>_corr_{tmin,tmax,t,above30}_<part>.csv` | `"year"`, the temperature summary (`avg_tmin`, `avg_tmax`, `avg_t`, `above30`) and the sector series, per year the station and the sector data have in common |
-| `<station>_index-sector_correlation_<part>.csv` | `"indice","cor","category"`: the correlation of the sector series with each index found, rounded to 2 decimals |
+| `<station>_index-sector_correlation_<part>.csv` | `"indice","cor","category","years","lower","upper"`: the correlation of the sector series with each index found, the years it uses and its 95% interval, rounded to 2 decimals. The first three columns only, R's, with `r_compatible` |
 | the same names with `.png` | with `plots=True` (`--plots`): the four scatter plots with their regression line, equation and R², and the bar chart, drawn in the style of [Plots and zip archive](#plots-and-zip-archive) (R draws them with ggplot2; content the same, look different) |
+
+**Missing years are left out** (#404, decided by the maintainer 2026-12-22). Each index's
+correlation is over the years with a value of both the index and the sector series
+(`_complete_cor`), at least `MIN_COMMON_YEARS` (10) of them. With fewer, or when either
+does not vary, it is `NA`. An index with no year in common with the sector data is `NA`
+with 0 years; when no index has any, the error is R's. This differs from R, which
+correlates a missing index value as the number -99.9 (below); `r_compatible=True`
+(`climpact sector-correlation --r-compatible`) does what R does, writes R's table, and is
+what the parity tests run.
 
 R's behaviour reproduced (each covered by `tests/test_sector.py` where the reference run
 does not show it):
@@ -974,11 +984,11 @@ does not show it):
   are left out; `wsdi` and `csdi` are the plain ones, not `wsdi<d>`. The value column is
   `val`, `duration` or `sl` for the indices with dates (`exact_date_indices`).
 - R reads the indices back from their CSV files, so the values are the 15-digit written
-  ones and **a missing value is correlated as the number -99.9**. On Sydney this
-  dominates many correlations (fd, which is 0 in every year it has, correlates at -0.25
-  through its missing years). `_as_written` reproduces this for tables in memory.
-- `cor` without `use =`: missing values give `NA`, as does an index with no variation.
-  Which correlation is taken, and the `<part>` of the file names, depend on whether the
+  ones (`_as_written`). R then correlates **a missing value as the number -99.9**; Python
+  does only with `r_compatible`.
+- An index with no variation has no correlation (`NA`). With `r_compatible`, neither has
+  any index when the sector series has a missing value, as R's `cor` without `use =`.
+- Which correlation is taken, and the `<part>` of the file names, depend on whether the
   column name contains `Detrended`, as R's `grepl("Detrended", sectorCol)`.
 
 Differences from R are listed under [Sector correlation](#sector-correlation-1) in the
@@ -2786,6 +2796,7 @@ file must be text-identical.
 
 | R behaviour | Python | Effect |
 | --- | --- | --- |
+| `create.correlation.plots` reads the indices back from their CSV files without `na.strings`, so a missing index value is correlated as the number -99.9; `cor` has no `use =`, so one missing sector value makes every correlation `NA` | the years with both values are correlated, and the table gives their number and the 95% interval (#404). `r_compatible` / `--r-compatible` gives R's numbers | Sydney's temperature indices miss one of the 64 years in common, and with the sample wheat data (detrended) that year alone gives fd, tnlt2, tnltm2, tnltm20 and tmlt5, constant in every year they have, R's -0.25; Python gives `NA`. dtr goes from -0.26 to -0.40, tn90p from -0.19 to 0.21. The 10 indices with every year are the same. R's ten files are identical with `r_compatible` |
 | `calculateDeTrendValues` takes the slope from `lm`, whose QR decomposition runs in the image's OpenBLAS (`dnrm2`, `ddot` in SIMD order) | `detrend` uses the exact least-squares slope, rounded once to a double (`fractions`), the same on every platform | R's slope for the sample wheat file is 1 ulp above the exact one (0.016154604888782106 against ...103). One detrended value of 64 (1994) differs in the 15th significant digit; the detrended column is compared at `CLOSE`. Correlations, rounded to 2 decimals, are identical |
 | `cbind` pairs the station's years (sorted) with the sector rows **by position**, so a sector file not in year order, or with a year twice, silently pairs values with the wrong years (or stops on a row-count mismatch) | `SectorData` refuses years that do not increase from row to row (`SectorCorrelationError`) | an error instead of wrong numbers; files in year order, as the sample, are unaffected |
 | With more than two columns, R's detrended column is the file's third column and the file names take its name (`[2:3]`) | `read_sector_file` refuses a file without exactly two columns | an error instead of wrong numbers |
@@ -6528,7 +6539,10 @@ R behaviour not copied in R's steps 3 and 4 (the settings and the results), and 
   `corr/` folder (`<station>_corr.zip`, R's `zipFiles(corrdir)`); the correlation with each
   index as horizontal bars from zero, temperature and precipitation indices in
   `--chart-tmax` and `--chart-prcp` with a legend, each value written at the end of its bar
-  and NA at zero, in R's order or strongest first (`?order=strength`, a plain link); the four
+  and NA at zero, a bar whose 95% interval includes zero a dashed outline
+  (`sector-plot__bar--weak`, #404), and its table with the interval and the years; a
+  comparison made before #404 has R's three columns, and the page says to calculate it
+  again; in R's order or strongest first (`?order=strength`, a plain link); the four
   scatter plots (mean TN, mean TX, mean temperature, days above 30 °C against the sector
   series) with the least-squares line and R's equation and R² (rounded to 2 decimals, the
   numbers the PNG prints, from the job's result). Each chart has "View as table" (a native

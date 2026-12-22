@@ -7,6 +7,8 @@ memory) and the CSV files written must equal R's line for line, apart from the d
 sector column, which is compared at ``CLOSE``: R's detrending slope comes from ``lm``'s QR
 decomposition in OpenBLAS and can differ from the exact slope in the last bit, which
 changes the 15th significant digit of some values (TECHNICAL.md, "Sector correlation").
+``r_compatible`` is on: R correlates missing index values as -99.9, which is not the
+default here (#404).
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ def sector_files(station_outputs, tmp_path_factory):
                 read_sector_file(SECTOR_FILE),
                 run.station,
                 detrend_sector=MODES[mode],
+                r_compatible=True,
             )
             folder = tmp_path_factory.mktemp(f"sector_{mode}")
             write_sector_correlation(result, folder, plots=False)

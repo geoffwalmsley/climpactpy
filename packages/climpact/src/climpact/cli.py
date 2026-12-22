@@ -537,6 +537,13 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="correlate the sector data as given (default: detrended, as the app)",
     )
+    sector.add_argument(
+        "--r-compatible",
+        action="store_true",
+        help="correlate a missing index value as the number -99.9, as Climpact for R does, "
+        "and write R's table (default: leave missing years out, and give the years used and "
+        "the 95%% interval)",
+    )
     sector.add_argument("--title", help="plot title (default: the station name)")
     sector.add_argument(
         "--y-label",
@@ -849,6 +856,7 @@ def sector_correlation_command(args: argparse.Namespace, parser: argparse.Argume
             plots=args.plots,
             zip=args.zip,
             progress=progress,
+            r_compatible=args.r_compatible,
         )
     except SectorCorrelationError as exc:
         print(f"climpact sector-correlation: error: {exc}", file=sys.stderr)

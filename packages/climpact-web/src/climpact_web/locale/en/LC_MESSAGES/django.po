@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-24 06:50+0000\n"
+"POT-Creation-Date: 2026-12-21 21:41+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -283,7 +283,7 @@ msgstr ""
 #: charts/data.py:99 gridded/forms.py:189 gridded/forms.py:276
 #: gridded/runs.py:466 gridded/setup_page.py:34 gridded/setup_page.py:39
 #: gridded/setup_page.py:45 help/indices.py:188 stations/qc_review.py:66
-#: stations/sector_plots.py:38 stations/station_file.py:57
+#: stations/sector_plots.py:40 stations/station_file.py:57
 msgid "Precipitation"
 msgstr ""
 
@@ -506,7 +506,7 @@ msgstr ""
 #: stations/templates/stations/_breaks_detail.html:60
 #: stations/templates/stations/_overlay_chart.html:66
 #: stations/templates/stations/_qc_missing_table.html:15
-#: stations/templates/stations/_sector_results.html:80
+#: stations/templates/stations/_sector_results.html:84
 #: stations/templates/stations/_summary.html:36
 #: stations/templates/stations/_summary.html:78 stations/views_indices.py:743
 msgid "Year"
@@ -724,7 +724,7 @@ msgstr ""
 msgid "%(value)s/decade"
 msgstr ""
 
-#: core/numbers.py:182
+#: core/numbers.py:182 stations/sector_plots.py:113
 #, python-format
 msgid "%(lower)s to %(upper)s"
 msgstr ""
@@ -876,7 +876,7 @@ msgstr ""
 #: stations/templates/stations/_qc_detail.html:32
 #: stations/templates/stations/_qc_detail.html:45
 #: stations/templates/stations/_qc_values.html:60
-#: stations/templates/stations/_sector_results.html:42
+#: stations/templates/stations/_sector_results.html:43
 msgid "chart"
 msgstr ""
 
@@ -895,8 +895,8 @@ msgstr ""
 #: stations/templates/stations/_qc_box_plot.html:8
 #: stations/templates/stations/_qc_distributions.html:37
 #: stations/templates/stations/_qc_distributions.html:59
-#: stations/templates/stations/_sector_results.html:47
-#: stations/templates/stations/_sector_results.html:76
+#: stations/templates/stations/_sector_results.html:48
+#: stations/templates/stations/_sector_results.html:80
 msgid "View as table"
 msgstr ""
 
@@ -1218,7 +1218,7 @@ msgstr ""
 
 #: core/templates/core/home.html:69 core/templates/core/patterns.html:363
 #: core/views.py:706 gridded/templates/gridded/files.html:42
-#: stations/templates/stations/_sector_results.html:51
+#: stations/templates/stations/_sector_results.html:52
 #: stations/templates/stations/downloads.html:135 stations/views_indices.py:398
 msgid "Index"
 msgstr ""
@@ -1231,6 +1231,7 @@ msgstr ""
 #: core/templates/core/home.html:69
 #: stations/templates/stations/_index_detail.html:39
 #: stations/templates/stations/_indices.html:63
+#: stations/templates/stations/_sector_results.html:52
 #: stations/templates/stations/result.html:76
 #, python-format
 msgid "95%% interval"
@@ -1385,7 +1386,7 @@ msgid "Browse the index reference"
 msgstr ""
 
 #: core/templates/core/home.html:151 core/templates/core/patterns.html:360
-#: core/templates/core/patterns.html:361 stations/sector_plots.py:38
+#: core/templates/core/patterns.html:361 stations/sector_plots.py:40
 msgid "Temperature"
 msgstr ""
 
@@ -3286,7 +3287,7 @@ msgid "Minimum temperature (TN)"
 msgstr ""
 
 #: gridded/forms.py:281 gridded/setup_page.py:760
-#: gridded/templates/gridded/setup.html:72 help/sections.py:388
+#: gridded/templates/gridded/setup.html:72 help/sections.py:393
 msgid "What to calculate"
 msgstr ""
 
@@ -4347,7 +4348,7 @@ msgid "Output files"
 msgstr ""
 
 #: gridded/setup_page.py:768 gridded/stages.py:753
-#: gridded/templates/gridded/setup.html:172 help/sections.py:419
+#: gridded/templates/gridded/setup.html:172 help/sections.py:424
 msgid "Computing"
 msgstr ""
 
@@ -7359,7 +7360,7 @@ msgstr ""
 msgid "Sector comparison"
 msgstr ""
 
-#: help/sections.py:359 help/topics.py:78 stations/sector_plots.py:339
+#: help/sections.py:359 help/topics.py:78 stations/sector_plots.py:395
 #: stations/templates/stations/sector.html:74
 msgid "Sector data"
 msgstr ""
@@ -7381,34 +7382,42 @@ msgid "An empty label uses the file name, up to its first _ or full stop."
 msgstr ""
 
 #: help/sections.py:374 stations/templates/stations/_sector_results.html:28
-#: stations/templates/stations/_sector_results.html:42
-#: stations/templates/stations/_sector_results.html:49
+#: stations/templates/stations/_sector_results.html:43
+#: stations/templates/stations/_sector_results.html:50
 msgid "Correlation with each index"
 msgstr ""
 
 #: help/sections.py:378
 msgid ""
-"Missing index values are correlated as the number -99.9, as in Climpact for "
-"R. This can distort the correlation of an index with missing years."
+"Each correlation uses the years that have both a value of the index and one "
+"of your data. Climpact for R counts a missing index value as the number "
+"-99.9 instead, so its correlations can differ."
 msgstr ""
 
-#: help/sections.py:381
-msgid "NA means no correlation: a value is missing or does not vary."
+#: help/sections.py:383
+msgid ""
+"The 95% interval shows how sure the correlation is. When it includes zero, "
+"the years do not show a link either way."
 msgstr ""
 
-#: help/sections.py:384 stations/templates/stations/_sector_results.html:66
+#: help/sections.py:386
+msgid ""
+"NA means no correlation: fewer than 10 years, or a value that does not vary."
+msgstr ""
+
+#: help/sections.py:389 stations/templates/stations/_sector_results.html:70
 msgid "Your data against the station's temperatures"
 msgstr ""
 
-#: help/sections.py:393
+#: help/sections.py:398
 msgid "Output"
 msgstr ""
 
-#: help/sections.py:398
+#: help/sections.py:403
 msgid "Index parameters"
 msgstr ""
 
-#: help/sections.py:411
+#: help/sections.py:416
 msgid ""
 "Excess Heat Factor: Nairn and Fawcett (2013). Climpact for R's screen also "
 "lists Perkins and Alexander (2013), but its calculation accepts only Nairn "
@@ -11123,23 +11132,28 @@ msgstr ""
 msgid "The sector file has problems."
 msgstr ""
 
-#: stations/sector_plots.py:46
+#: stations/sector_plots.py:48
 msgid "Average minimum temperature (°C)"
 msgstr ""
 
-#: stations/sector_plots.py:47
+#: stations/sector_plots.py:49
 msgid "Average maximum temperature (°C)"
 msgstr ""
 
-#: stations/sector_plots.py:48
+#: stations/sector_plots.py:50
 msgid "Average temperature (°C)"
 msgstr ""
 
-#: stations/sector_plots.py:49
+#: stations/sector_plots.py:51
 msgid "Days above 30 °C"
 msgstr ""
 
-#: stations/sector_plots.py:339
+#: stations/sector_plots.py:124
+#, python-format
+msgid "%(text)s, 95%% interval %(interval)s, %(years)s years"
+msgstr ""
+
+#: stations/sector_plots.py:395
 #, python-format
 msgid "%(y)s against %(x)s"
 msgstr ""
@@ -12327,43 +12341,69 @@ msgstr[1] ""
 msgid "Legend"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:43
+#: stations/templates/stations/_sector_results.html:41
+#, python-format
+msgid "Dashed: the 95%% interval includes zero"
+msgstr ""
+
+#: stations/templates/stations/_sector_results.html:44
 #, python-format
 msgid "NA: no correlation for %(counter)s index, %(names)s."
 msgid_plural "NA: no correlation for %(counter)s indices, %(names)s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/templates/stations/_sector_results.html:51
+#: stations/templates/stations/_sector_results.html:52
 msgid "Correlation"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:51
+#: stations/templates/stations/_sector_results.html:52
+msgid "Years"
+msgstr ""
+
+#: stations/templates/stations/_sector_results.html:52
 msgid "Category"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:58
-#: stations/templates/stations/_sector_results.html:87
+#: stations/templates/stations/_sector_results.html:59
+#: stations/templates/stations/_sector_results.html:91
 msgid "Table (CSV)"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:59
-#: stations/templates/stations/_sector_results.html:88
+#: stations/templates/stations/_sector_results.html:60
+#: stations/templates/stations/_sector_results.html:92
 msgid "Image (PNG)"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:62
+#: stations/templates/stations/_sector_results.html:63
+#, python-format
 msgid ""
-"Missing index values count as -99.9, as in Climpact for R. This can distort "
-"the correlation. Correlation is not cause."
+"%(significant)s of %(counter)s index has a 95%% interval that excludes zero."
+msgid_plural ""
+"%(significant)s of %(counter)s indices have a 95%% interval that excludes "
+"zero."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/templates/stations/_sector_results.html:65
+msgid ""
+"About 1 in 20 would by chance alone. Years without a value for the index or "
+"for your data are left out. Correlation is not cause."
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:72
+#: stations/templates/stations/_sector_results.html:66
+msgid ""
+"This comparison was made by an earlier version, which counted missing index "
+"values as -99.9. That can distort the correlation: calculate the "
+"correlations again."
+msgstr ""
+
+#: stations/templates/stations/_sector_results.html:76
 #, python-format
 msgid "R² = %(r2)s"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:72
+#: stations/templates/stations/_sector_results.html:76
 msgid "No regression: fewer than two years with both values."
 msgstr ""
 

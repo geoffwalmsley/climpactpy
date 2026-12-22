@@ -31,6 +31,10 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   file per variable. It shows how it read the file, and asks when it can't know, such as
   day/month or month/day. `climpact.tabular` does the same from Python. `.xlsx` files need
   `pip install 'climpact[excel]'`.
+- `climpact stations search` and `climpact stations get` (#397) find public daily records in
+  GHCN-Daily, NOAA's archive, by name, country, distance, variables and years, show how
+  complete they are, and write them as station files with their source and citation.
+  `climpact.sources` does the same from Python. New dependency: platformdirs.
 - The PDF report's cover says "Climpact for Python" and that the project is independent
   (#376).
 

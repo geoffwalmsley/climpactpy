@@ -34,7 +34,7 @@ GROUP_TITLES = {
     "plots and archive": ("output", "Plots and archive"),
 }
 
-MARKER = re.compile(r"^\[\[cli-(version|commands|command:([\w-]+))\]\]$", re.M)
+MARKER = re.compile(r"^\[\[cli-(version|commands|command:([\w -]+))\]\]$", re.M)
 
 
 @cache
@@ -45,14 +45,29 @@ def parser() -> argparse.ArgumentParser:
 
 
 def commands() -> dict[str, argparse.ArgumentParser]:
-    """The subcommands, in the parser's order."""
-    action = next(a for a in parser()._actions if isinstance(a, argparse._SubParsersAction))
-    return dict(action.choices)
+    """The subcommands, in the parser's order. One with commands of its own is given as
+    these: ``stations search``."""
+    return {name: command for name, (command, _) in _commands(parser()).items()}
 
 
 def command_help() -> dict[str, str]:
-    action = next(a for a in parser()._actions if isinstance(a, argparse._SubParsersAction))
-    return {choice.dest: choice.help for choice in action._choices_actions}
+    return {name: text for name, (_, text) in _commands(parser()).items()}
+
+
+def _commands(parent: argparse.ArgumentParser) -> dict[str, tuple[argparse.ArgumentParser, str]]:
+    action = next((a for a in parent._actions if isinstance(a, argparse._SubParsersAction)), None)
+    if action is None:
+        return {}
+    help_ = {choice.dest: choice.help for choice in action._choices_actions}
+    out = {}
+    for name, command in action.choices.items():
+        inner = {f"{name} {n}": found for n, found in _commands(command).items()}
+        out |= inner or {name: (command, help_.get(name, ""))}
+    return out
+
+
+def anchor(command: str) -> str:
+    return command.replace(" ", "-")
 
 
 def options(command: str) -> list[str]:
@@ -160,7 +175,7 @@ def command_html(command: str) -> str:
     """A command's synopsis and options tables, as Markdown with HTML tables."""
     lines = ["```", synopsis(command), "```", ""]
     for key, title, actions in _groups(command):
-        lines += [f"### {title} {{#{command}-{key}}}", ""]
+        lines += [f"### {title} {{#{anchor(command)}-{key}}}", ""]
         positional = all(not a.option_strings for a in actions)
         head = (
             [gettext("Argument"), gettext("What it is")]
@@ -199,7 +214,7 @@ def commands_html() -> str:
         for h in (gettext("Command"), gettext("What it does"))
     )
     rows = [
-        f'<tr><td><a href="#{name}">{_code("climpact " + name)}</a></td>'
+        f'<tr><td><a href="#{anchor(name)}">{_code("climpact " + name)}</a></td>'
         f"<td>{html.escape(_sentence(text or ''))}</td></tr>"
         for name, text in command_help().items()
     ]
@@ -233,4 +248,4 @@ def expand(text: str) -> str:
 
 
 def markers(text: str) -> set[str]:
-    return set(re.findall(r"\[\[cli-command:([\w-]+)\]\]", text))
+    return set(re.findall(r"\[\[cli-command:([\w -]+)\]\]", text))

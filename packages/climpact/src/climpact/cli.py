@@ -575,6 +575,17 @@ def build_parser() -> argparse.ArgumentParser:
         )
     )
 
+    from climpact.sources.command import add_arguments as add_station_arguments
+
+    add_station_arguments(
+        commands.add_parser(
+            "stations",
+            help="find and download public daily records (GHCN-Daily)",
+            description="Find stations in GHCN-Daily, NOAA's public archive of daily rain and "
+            "temperature, and download them as Climpact station files.",
+        )
+    )
+
     commands.add_parser(
         "modules",
         help="list the QC, homogeneity and index modules available",
@@ -920,6 +931,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         from climpact.tabular.command import convert_command
 
         return convert_command(args, parser)
+    if args.command == "stations":
+        from climpact.sources.command import stations_command
+
+        return stations_command(args, parser)
     if args.command == "gridded-thresholds":
         return gridded_thresholds_command(args, parser)
     if args.command == "gridded-indices":

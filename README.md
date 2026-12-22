@@ -108,6 +108,10 @@ climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --plots --zip -
 # A spreadsheet or CSV export turned into a station file (.xlsx: pip install 'climpact[excel]')
 climpact convert station.xlsx --out station_files/
 
+# No data of your own: find and download public records (GHCN-Daily, NOAA)
+climpact stations search oxford --country "United Kingdom"
+climpact stations get UK000056225 --out station_files/
+
 # Every station of a Climpact R batch metadata file, one per CPU core
 climpact batch metadata.txt station_files/ --out outputs
 

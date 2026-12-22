@@ -11,6 +11,13 @@ spreadsheet or a CSV export into a station file, use
 [Common problems](guide:station-file#common-problems). If the file looks right and is still
 refused, [tell us](guide:about#get-help): it may be a layout Climpact should read.
 
+## I have no data of my own {#no-data}
+
+Search NOAA's public archive of daily records with
+[`climpact stations search`](guide:command-line#stations-search) on your computer, then
+download a station as a file this site reads. Some countries have few public records: ask your
+national weather service for theirs.
+
 ## Some years have no index value {#years-missing}
 
 A year needs at least 350 days of data (no more than 15 missing) and every month at least

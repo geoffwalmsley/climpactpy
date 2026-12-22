@@ -6,7 +6,8 @@
 Source: NOAA NCEI GHCN-Daily, one CSV per station (Menne et al. 2012, doi:10.7289/V5D21VHZ):
 https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/<ID>.csv
 
-Conversion rules (see reference/README.md):
+The conversion is `climpact.sources.ghcn`, the code of `climpact stations get`. Its rules (see
+reference/README.md):
   - one row per calendar day from 1 January of ``start`` to 31 December of ``end``;
   - tab-separated ``year month day prcp tmax tmin``;
   - GHCN values are tenths of mm / degC, so they are divided by 10;
@@ -26,15 +27,16 @@ import argparse
 import csv
 import datetime as dt
 import sys
-import urllib.request
 from pathlib import Path
+
+import pandas as pd
+
+from climpact.sources import ghcn
 
 HERE = Path(__file__).resolve().parent
 STATIONS_CSV = HERE / "stations.csv"
 INPUT_DIR = HERE / "input"
 CACHE_DIR = HERE / ".ghcn-cache"
-URL = "https://www.ncei.noaa.gov/data/global-historical-climatology-network-daily/access/{id}.csv"
-ELEMENTS = ("PRCP", "TMAX", "TMIN")
 MISSING = "-99.9"
 
 
@@ -52,60 +54,16 @@ def download(station_id: str, refresh: bool = False) -> Path:
     CACHE_DIR.mkdir(exist_ok=True)
     path = CACHE_DIR / f"{station_id}.csv"
     if refresh or not path.exists():
-        tmp = path.with_suffix(".part")
-        with urllib.request.urlopen(URL.format(id=station_id), timeout=120) as resp:
-            tmp.write_bytes(resp.read())
-        tmp.rename(path)
+        ghcn.fetch(ghcn.RECORD_URL.format(id=station_id), path)
     return path
-
-
-def _format(raw: str) -> str:
-    """Tenths to units, without trailing zeros (as in Climpact's sample file)."""
-    tenths = int(raw)
-    if tenths == 0:
-        return "0"
-    return f"{tenths / 10:.1f}".removesuffix(".0")
-
-
-def parse_value(value: str, attributes: str) -> str:
-    """Convert one GHCN value; blank or QC-flagged values become missing."""
-    value = value.strip()
-    if not value:
-        return MISSING
-    flags = attributes.split(",")
-    qflag = flags[1].strip() if len(flags) > 1 else ""
-    if qflag:
-        return MISSING
-    return _format(value)
 
 
 def convert(ghcn_csv: Path, start: int, end: int) -> tuple[list[str], dict[str, int]]:
     """Return the Climpact input lines and the number of QC-flagged values per element."""
-    by_date: dict[str, tuple[str, str, str]] = {}
-    flagged = dict.fromkeys(ELEMENTS, 0)
-    with ghcn_csv.open(newline="") as f:
-        for rec in csv.DictReader(f):
-            date = rec["DATE"]
-            if not (str(start) <= date[:4] <= str(end)):
-                continue
-            values = []
-            for elem in ELEMENTS:
-                raw = (rec.get(elem) or "").strip()
-                attrs = rec.get(f"{elem}_ATTRIBUTES") or ""
-                v = parse_value(raw, attrs)
-                if raw and v == MISSING:
-                    flagged[elem] += 1
-                values.append(v)
-            by_date[date] = tuple(values)
-
-    lines = []
-    day = dt.date(start, 1, 1)
-    last = dt.date(end, 12, 31)
-    while day <= last:
-        prcp, tmax, tmin = by_date.get(day.isoformat(), (MISSING, MISSING, MISSING))
-        lines.append(f"{day.year}\t{day.month}\t{day.day}\t{prcp}\t{tmax}\t{tmin}")
-        day += dt.timedelta(days=1)
-    return lines, flagged
+    record = ghcn.read_record(ghcn_csv)
+    first, last = dt.date(start, 1, 1), dt.date(end, 12, 31)
+    flagged = record.flagged.loc[pd.Timestamp(first) : pd.Timestamp(last)].sum()
+    return ghcn.station_lines(record, first, last), {v: int(flagged[v]) for v in ghcn.VARIABLES}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -140,7 +98,7 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{row['run']:12s} {row['id']} -> {out.name}: {len(lines)} days, "
             f"missing prcp/tmax/tmin {missing[0]}/{missing[1]}/{missing[2]}, "
-            f"QC-flagged {flagged['PRCP']}/{flagged['TMAX']}/{flagged['TMIN']}"
+            f"QC-flagged {flagged['prcp']}/{flagged['tmax']}/{flagged['tmin']}"
         )
     return 0
 

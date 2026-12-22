@@ -32,6 +32,8 @@ dependencies = [
     "scipy>=1.13",
     "dask>=2024.1",
     "netCDF4>=1.7",
+    # Where to keep downloads (climpact.sources); xclim already needs it, through pint
+    "platformdirs>=4.2",
 ]
 
 [project.scripts]

@@ -104,6 +104,58 @@ $ climpact convert rain.csv tmax.csv tmin.csv --combine --name sydney --out stat
 A blank cell is always missing, never zero. If a workbook has formulas, save it in the
 spreadsheet program first, so that it holds their results.
 
+## `climpact stations search` {#stations-search}
+
+Finds stations in GHCN-Daily, NOAA's public archive of daily rain and temperature. Use it when
+you have no record of your own, or to compare one with a station nearby. Climpact for R has no
+such command.
+
+**The archive is uneven.** The United States, Mexico and Canada have thousands of records of
+30 years or more. More than half of the countries have fewer than ten. A national weather
+service often holds more than it has shared.
+
+The first search downloads the list of stations (48 MB) and keeps it for a month. Without an
+internet connection, a search uses the list you have and gives its date.
+
+[[cli-command:stations search]]
+
+### Example {#stations-search-example}
+
+```
+$ climpact stations search oxford --country "United Kingdom"
+$ climpact stations search --near 9.03 38.75 --within 300 --years 1961-1990
+$ climpact stations search --country Kenya --variables prcp
+```
+
+The years in the table are the first and the last with a value, and there can be gaps between
+them. Two stations in the list can be the same place, with different ids: compare their years.
+
+## `climpact stations get` {#stations-get}
+
+Downloads stations by their id and shows how complete each one is, for the whole record and
+for the base period. With `--out` it also writes a [station file](guide:format-station-file)
+for each, ready for `climpact run` and for this site, and `NAME_ID.source.json`, which holds
+the source, the date, the coordinates and the citation.
+
+[[cli-command:stations get]]
+
+### Example {#stations-get-example}
+
+```
+$ climpact stations get UK000056225
+$ climpact stations get UK000056225 --start 1961 --end 2020 --out stations
+```
+
+### What to know about the data {#stations-get-data}
+
+- **Values that failed NOAA's own checks are left missing.** The command says how many.
+- NOAA corrects and extends records, so a download next year can differ. Keep the
+  `.source.json` file with your results.
+- A change of instrument or site stays in the data. Look at the station's
+  [quality checks](guide:quality-control) before you use its trends.
+- Cite GHCN-Daily in your work, with the text the command prints. Records that other countries
+  gave to NOAA may be for research, education and other non-commercial use only.
+
 ## `climpact gridded-thresholds` {#gridded-thresholds}
 
 Calculates the base-period percentile thresholds of every cell of a grid of daily TX, TN

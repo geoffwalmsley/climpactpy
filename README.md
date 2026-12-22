@@ -141,6 +141,19 @@ annual PRCP with the Pettitt, SNHT and RHtests (PMF, PMT) tests, and writes them
 `homogeneity/` without changing the data (see
 [Homogeneity break detection](TECHNICAL.md#homogeneity-break-detection)).
 
+## Python
+
+```python
+import climpact
+
+oxford = climpact.calculate("oxford.txt", latitude=51.77, longitude=-1.27)  # or a DataFrame
+oxford.annual["txx"]  # the hottest day of each year
+oxford.trends  # Sen's slope per decade of every annual index, with its 95% interval
+```
+
+[Using Climpact from Python](docs/python.md) has the API, four notebooks, and when to use
+xclim or icclim instead.
+
 ## Getting help and contributing
 
 [SUPPORT.md](SUPPORT.md) says where to ask and what to expect. To report a file that doesn't

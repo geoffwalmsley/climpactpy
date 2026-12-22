@@ -195,6 +195,23 @@ def _unit(name: str, variable: str) -> str | None:
     return _SCALED.get((unit, scale), UNKNOWN)
 
 
+def column_role(name: str) -> str | None:
+    """What a column's name says it holds: a :class:`Mapping` column, or None."""
+    name = plain(name)
+    for role, names in EXACT.items():
+        if _bare(name) in names:
+            return role
+    for role, pattern in _PATTERNS.items():
+        if pattern.search(name) and not _ABOUT.search(name):
+            return role
+    return None
+
+
+def column_unit(name: str, variable: str) -> str | None:
+    """The unit a column's name gives, ``?`` for one that can't be read, None for none."""
+    return _unit(plain(name), variable)
+
+
 # ---- rows --------------------------------------------------------------------------------
 
 

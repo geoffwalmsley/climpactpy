@@ -26,6 +26,7 @@ from climpact.tabular import (
 )
 from climpact.tabular import cells as cell_module
 from climpact.tabular.convert import to_celsius, to_mm
+from climpact.tabular.guess import column_role, column_unit
 from climpact.tabular.mapping import PRCP_UNITS, TEMP_UNITS
 
 NAN = float("nan")
@@ -1151,3 +1152,18 @@ def test_errors_and_warnings_have_a_kind(tmp_path):
         ("implausible", {"station": "", "variable": "prcp", "count": 1, "worst": 5000.0}),
     ]
     assert json.loads(json.dumps(warnings))[0].startswith("notes under the data")
+
+
+@pytest.mark.parametrize(
+    "name, role, variable, unit",
+    [
+        ("Rainfall (mm)", "prcp", "prcp", "mm"),
+        ("Precip (in)", "prcp", "prcp", "in"),
+        ("TMAX (F)", "tmax", "tmax", "F"),
+        ("Minimum temperature", "tmin", "tmin", None),
+        ("Date", "date", "prcp", None),
+        ("Observer", None, "prcp", None),
+    ],
+)
+def test_what_a_columns_name_says(name, role, variable, unit):
+    assert (column_role(name), column_unit(name, variable)) == (role, unit)

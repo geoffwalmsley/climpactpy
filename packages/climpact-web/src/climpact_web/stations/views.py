@@ -42,7 +42,7 @@ from climpact_web.core.limits import human_required
 from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Status
 from climpact_web.jobs.views import OWNER_KEY
-from climpact_web.stations import breaks, calculation, preview, workspace
+from climpact_web.stations import breaks, calculation, imports, preview, workspace
 from climpact_web.stations.calculation import queue_qc
 from climpact_web.stations.forms import (
     QC_DEFAULTS,
@@ -865,7 +865,10 @@ def input_form(analysis: Station, key: str, data=None, files=None):
     """The form of the sheet ``key``: unbound with the saved values, or bound to ``data``."""
     if key == "file":
         # Its own ids, apart from the first visit's file field.
-        return UploadForm(data, files, auto_id="sheet_%s")
+        form = UploadForm(data, files, auto_id="sheet_%s")
+        if analysis.workspace.imports:  # it has read other formats: so does the sheet (#465)
+            form.fields["station_file"].widget.attrs["accept"] = imports.ACCEPT
+        return form
     if key == "thresholds":
         if data is not None:
             return QCParamsForm(data)
@@ -895,6 +898,11 @@ def sheet_context(analysis: Station, key: str, form=None) -> dict:
     }
     if key == "settings":
         context["settings_source"] = calculation.previous_params(analysis)[5]
+    if key == "file" and analysis.workspace.imports:
+        context["intro"] = _(
+            "Load a corrected or longer file of this station. A spreadsheet or CSV export "
+            "with the same columns as before is read the same way."
+        )
     return context
 
 
@@ -941,11 +949,20 @@ def apply_file(request, analysis: Station, form: UploadForm):
     """Replace the file from the File sheet. Returns (inspection, response): a redirect
     when the file was loaded, else the inspection whose problems the page shows."""
     uploaded = form.cleaned_data["station_file"]
-    inspection = inspect_station_bytes(read_upload(uploaded))
+    data, name = read_upload(uploaded), uploaded.name
+    inspection = inspect_station_bytes(data)
+    if imports.is_other(data, inspection.ok) and (
+        again := imports.read_again(analysis.workspace, name, data)
+    ):
+        # A spreadsheet or CSV export with the columns of an earlier one (#465).
+        name, made, entry = again
+        inspection = inspect_station_bytes(made)
+        inspection.warnings = entry["warnings"]
+        analysis.origin = {**(analysis.origin or {}), "converted": entry["converted"]}
     if not inspection.ok:
         return inspection, None
     analysis.source = Source.UPLOAD  # the station details are kept, its name too
-    apply_inspection(analysis, inspection, uploaded.name)
+    apply_inspection(analysis, inspection, name)
     if not workspace.details_valid(analysis):
         # The base period no longer fits the data: the details page asks for a new one.
         messages.warning(

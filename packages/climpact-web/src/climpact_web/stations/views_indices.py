@@ -698,7 +698,7 @@ def result(request, workspace_id, slug, key):
     anomaly_ok = index_page.has_anomalies(plot, base)
     if not anomaly_ok:
         view = "values"
-    needs = results_model._needs(results_model._info_for(card.key))
+    needs = results_model.needs(results_model._info_for(card.key))
     gone = index_page.left_out(plot, index_page.missing_days(analysis, needs))
     charts = []
     for v in ("values", "anomaly") if anomaly_ok else ("values",):

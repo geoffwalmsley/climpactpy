@@ -9,7 +9,8 @@ Reference version: **Climpact R v3.4.3** (commit `5ee0cfe`), with climdex.pcic 1
 ## Status
 
 The Python port reproduces **all 125** R reference files for Sydney (`lat0` and
-`sydney`), and every file R wrote for all 13 GHCN stations and the synthetic QC station,
+`sydney`), and every file R wrote for all 13 GHCN stations, the synthetic QC station and Oxford with only
+its rain or only its temperatures,
 with none failing and none left to port (see [Reference outputs](#reference-outputs)).
 Sector correlation (the R app's step 4, `climpact sector-correlation`, #84) reproduces R's
 ten files for Sydney with Climpact's sample wheat data, detrended and not, with `--r-compatible` (see
@@ -25,7 +26,7 @@ its 95% interval and base-period mean, and the grid mean, of every annual index 
 and of each calendar month of every monthly index (#348). R's gridded code has no
 counterpart; each cell's trend equals the station trend file's
 calculation on that cell's values (see [Gridded trends](#gridded-trends)).
-Every file is also written text-identical to R's on all 16 runs, apart from the `Date_of_calculation` line (on platforms other than glibc
+Every file is also written text-identical to R's on all 18 runs, apart from the `Date_of_calculation` line (on platforms other than glibc
 x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi-and-spei)):
 
 | Area | Ported | Not yet ported |
@@ -216,6 +217,7 @@ reference/
   stations.csv       one row per R reference run: station, coordinates, period, input source
   fetch_ghcn.py      download GHCN-Daily stations and convert them to Climpact input files
   make_qc_stress.py  make the synthetic QC stress station from Potsdam
+  make_partial_stations.py  make the rain-only and temperature-only stations from Oxford
   input/             station input data used by the tests; input/sector/ Climpact's sample
                      sector file
   output/            R reference outputs, output/<run>/<station>/ (CSV only; plots are gitignored,
@@ -927,11 +929,23 @@ the PDF 0.8 MB. Zipping the Sydney folder takes about 0.5 s. Plots are drawn in 
 station's own process: a worker process would cost more than it saves, as importing
 `climpact` imports xclim (about 2 s).
 
+### Stations that do not measure everything
+
+Many stations measure only rain, and some only temperature: their file has -99.9 in the
+whole of the other columns (#400). `io.station.recorded(df)` gives the variables a station
+measures, those with any value (all three when the file has none). It changes no index, QC
+file or other output of R's: the reference runs `oxford_rain` and `oxford_temp` check that R
+writes the same files, with `qc/nastatistics` counting every day of the absent variables as
+missing. What it changes is how Python describes the station,
+where counting them would call a complete rain record two-thirds missing: the PDF report
+(`write_report(recorded=...)`) and the web app (`station_file.recorded` from the stored
+summary and `qc_review.StationRows.recorded` from the rows the checks read).
+
 ### PDF report
 
 Climpact for R has no report: its downloads are the zip and `<station>_all_plots.pdf`.
 `climpact.report.write_report(out_dir, metadata, params, path=None, qc=None, title=None,
-date=None, progress=None)` (#79) writes one, read back from the files a run wrote to
+date=None, progress=None, recorded=...)` (#79) writes one, read back from the files a run wrote to
 `<out>/<station>/`, so it can also be made later for any run whose folder is kept:
 
 1. a cover: station, coordinates, period of the data (from `qc/nastatistics`), base
@@ -940,7 +954,8 @@ date=None, progress=None)` (#79) writes one, read back from the files a run wrot
 2. the contents, two columns per page, each entry a link to its page;
 3. the quality-control summary (`qc_summary`): the rows each `qc/` file lists, with what
    the check looks for, and the years with missing days (up to four columns of them, the
-   rest referred to `qc/nastatistics`);
+   rest referred to `qc/nastatistics`). Variables the station does not measure (`recorded`)
+   are not counted, and the checks that need them are not listed;
 4. a page per index, in R's order: the plotted series of `plots.index_plots` grouped by
    `index_key` (`day_of_txx_MON` -> `txx`, `3month_spi_MON` -> `3month_spi`, as the web
    dashboard's cards). The first series is drawn by the same `plots._Canvas` as the PNGs,
@@ -1665,6 +1680,7 @@ file and R outputs) adds a run to the parity suite. Every run uses the Climpact 
 | `oxford`, `dublin` | Maritime; TX and TN often missing on different days | GHCN-Daily | 123/123 and 125/125 |
 | `yakutsk`, `beijing` | Extreme cold; missing-data rules (months with no data) | GHCN-Daily | 125/125 each |
 | `new_delhi`, `nairobi` | Patchy base periods; R writes fewer files | GHCN-Daily | 91/91 and 68/68 |
+| `oxford_rain`, `oxford_temp` | Oxford's file with only its rain, and only its temperatures (#400): stations that do not measure everything | `reference/make_partial_stations.py` | 36/36 and 94/94 |
 | `qc_stress` | Synthetic: Potsdam with planted QC faults (see below). Only its `qc/` files are compared | `reference/make_qc_stress.py` | 9/9 |
 
 **Gridded runs.** `reference/gridded/runs.csv` lists the gridded reference runs, made by
@@ -1869,6 +1885,8 @@ minneapolis: 125/125 reference files reproduced, 0 failing, 0 not yet ported
 nairobi: 68/68 reference files reproduced, 0 failing, 0 not yet ported
 new_delhi: 91/91 reference files reproduced, 0 failing, 0 not yet ported
 oxford: 123/123 reference files reproduced, 0 failing, 0 not yet ported
+oxford_rain: 36/36 reference files reproduced, 0 failing, 0 not yet ported
+oxford_temp: 94/94 reference files reproduced, 0 failing, 0 not yet ported
 perth: 125/125 reference files reproduced, 0 failing, 0 not yet ported
 phoenix: 125/125 reference files reproduced, 0 failing, 0 not yet ported
 potsdam: 125/125 reference files reproduced, 0 failing, 0 not yet ported
@@ -1885,6 +1903,8 @@ minneapolis: 125/125 written CSV files text-identical to R, 0 differing
 nairobi: 68/68 written CSV files text-identical to R, 0 differing
 new_delhi: 91/91 written CSV files text-identical to R, 0 differing
 oxford: 123/123 written CSV files text-identical to R, 0 differing
+oxford_rain: 36/36 written CSV files text-identical to R, 0 differing
+oxford_temp: 94/94 written CSV files text-identical to R, 0 differing
 perth: 125/125 written CSV files text-identical to R, 0 differing
 phoenix: 125/125 written CSV files text-identical to R, 0 differing
 potsdam: 125/125 written CSV files text-identical to R, 0 differing
@@ -2942,7 +2962,7 @@ The per-value QC checks are in `climpact.qc`, one function per R check
 (`services/check/*.R`), and every QC file is declared once in `QC_REPORTS`
 (`climpact.products.qc`): its name, its check, its description (from `QCParams`), whether R
 writes a "NO ... FOUND" line and whether it quotes the column names. All of R's
-behaviour is reproduced, and every QC file is text-identical to R's on all 16 runs.
+behaviour is reproduced, and every QC file is text-identical to R's on all 18 runs.
 
 | R behaviour (`services/check/`) | Python |
 | --- | --- |
@@ -3605,6 +3625,7 @@ packages/climpact-web/tests/
                      #234), the workspace's Files (test_workspace_files.py, #239), the landing page,
                      Get started and Workspaces (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
+                     stations with only rain or only temperature (test_rain_only.py, #400), the
                      gridded pages (test_gridded_web.py), the help (test_help.py),
                      the size budget (test_page_budget.py), the charts (test_charts.py),
                      the index settings and the Indices (test_indices_results.py), the sector comparison (test_sector_web.py),
@@ -6008,7 +6029,9 @@ without errors; the user corrects the file outside the app and loads it again.
     sheet (#199). Continuing is always possible once the checks have run (R also allows it
     whatever they found; R has no verdict).
   - *The coverage strip* (`components/coverage_strip.html`, `stations/_qc_coverage.html`,
-    `Review.coverage`): the missing days per year of PR, TX and TN from `qc/nastatistics`,
+    `Review.coverage`): the missing days per year of PR, TX and TN from `qc/nastatistics`
+    (only of those the station measures, `StationRows.recorded`, as for every count of
+    missing values and the years too incomplete here, #400; the note names the others),
     a cell a year in the coverage steps (none, 1–3 days, 4 or more), each variable's total,
     the years under them; its note says whether every year passes the annual completeness
     rule, or which years are too incomplete. Its table view is the disclosure "Missing
@@ -6424,8 +6447,11 @@ its three largest changes against the index's own variability (`Card.change`); t
 the sentences (`themes.finding`, `themes.summary`) and that ranking are gone: the page
 filters the data rather than narrate it. The page also lists, above the
 rail and table, the index tables the core did not write (every value missing, the job's `skipped`) with the
-likely reason: a variable the file has none of, a base period with too little data for
-the percentiles, or else the missing-data rules. A run that wrote no index table at all
+likely reason: a base period with too little data for
+the percentiles, or else the missing-data rules. The indices of variables the station does
+not measure (`results.needs`, `RunResults.not_measured`; heatwaves and SPEI among them, which
+the core does not list as skipped) are not in that list but in one closed line, "41 indices
+are left out: the file has no TX or TN" (#400). A run that wrote no index table at all
 (a station whose TX, TN and PR are all missing, #268) has no rail, table or pane: above
 that list the page shows the `empty_state` "No index to show", whose "Replace the file"
 opens the File sheet, and `dashboard_context` selects no row. Its Indices tab, its row of
@@ -6636,7 +6662,9 @@ R behaviour not copied in R's steps 3 and 4 (the settings and the results), and 
   again; in R's order or strongest first (`?order=strength`, a plain link); the four
   scatter plots (mean TN, mean TX, mean temperature, days above 30 °C against the sector
   series) with the least-squares line and R's equation and R² (rounded to 2 decimals, the
-  numbers the PNG prints, from the job's result). Each chart has "View as table" (a native
+  numbers the PNG prints, from the job's result), without the plots of temperatures the
+  station does not measure (`sector_plots.measured`, #400: R draws them, with 0 days above
+  30 °C every year). Each chart has "View as table" (a native
   `<details>`; the index names link to their result pages), its CSV and the core's PNG.
   The settings fold into "Change the file or the settings" once there are results, as R
   collapses its "Settings" panel.
@@ -7078,8 +7106,8 @@ Flow boards).
   of the Indices table (slope per decade, `pp` for a percentage, 95% interval,
   significant), all from the core's trend fit (`results.trend_summary`), cached per
   language. The facts are constants in `core/landing.py`, from the parity summary: 80
-  indices; 16 reference datasets (14 stations and the `lat0` and `qc_stress` test cases);
-  all 1,791 CSV files written for them text-identical to Climpact for R 3.4.3. A test checks
+  indices; 18 reference datasets (14 stations, and four test cases: `lat0`, `qc_stress`,
+  `oxford_rain` and `oxford_temp`); all 1,921 CSV files written for them text-identical to Climpact for R 3.4.3. A test checks
   the run counts and the R version against `reference/stations.csv` and the reference
   output when the repository is there. "How it works" has three miniatures of the real
   screens (hidden from screen readers), whose values are the reference runs' own (three
@@ -7343,7 +7371,9 @@ Stations table and alone on Compare an index, `/w/<id>/compare/`
   the trend scale when the interval excludes zero, the strong step when the slope is at
   least half the column's largest significant slope (`_scale`), the weak one below;
   `not-significant` (a dashed edge), `invalid` ("–", too few values for a trend), `none`
-  (hatched: no results, failed, or no indices). Each is a link to the station's index page with the slope, interval and
+  (hatched: no results, failed, or no indices). An index the station does not measure the
+  variables of is "–" and says so (`trend_grid.why_not`, "TXx: no TX in the file", #400),
+  also under the interval plot and the overlay. Each is a link to the station's index page with the slope, interval and
   significance in words for screen readers.
 - **The interval plot** (`trend_grid.interval_plot`): every column's is in the page, the
   selected one (`?index=`, else the first column) shown; `js/trends.js` switches them in

@@ -13,9 +13,7 @@ gets an annual value. Context: review.
         <caption id="missing-caption" class="sr-only">{% translate "Missing days per year, and months with more than 3 missing days" %}</caption>
         <thead><tr>
           <th scope="col">{% translate "Year" %}</th>
-          <th scope="col" class="num">{% translate "PR" %}</th>
-          <th scope="col" class="num">{% translate "TX" %}</th>
-          <th scope="col" class="num">{% translate "TN" %}</th>
+          {% for name in review.variables %}<th scope="col" class="num">{{ name }}</th>{% endfor %}
         </tr></thead>
         <tbody>
           {% for year in missing %}

@@ -23,14 +23,15 @@ from django.utils.translation import get_language
 from climpact_web.core import numbers
 
 # The reference runs of the parity suite (reference/stations.csv): 14 stations, from
-# Yakutsk to Darwin, and two test cases, the Sydney file at latitude 0 (``lat0``) and a
-# synthetic file made to fail the quality checks (``qc_stress``).
+# Yakutsk to Darwin, and four test cases: the Sydney file at latitude 0 (``lat0``), a
+# synthetic file made to fail the quality checks (``qc_stress``), and Oxford's file with
+# only its rain (``oxford_rain``) and only its temperatures (``oxford_temp``).
 REFERENCE_STATIONS = 14
-REFERENCE_TEST_CASES = 2
+REFERENCE_TEST_CASES = 4
 REFERENCE_RUNS = REFERENCE_STATIONS + REFERENCE_TEST_CASES
 # Every CSV file written for those runs (indices, trends, thresholds, quality checks) is
-# text-identical to Climpact for R's: 1,791 of 1,791 in the parity summary of #242.
-REFERENCE_FILES = 1791
+# text-identical to Climpact for R's: 1,921 of 1,921 in the parity summary of #400.
+REFERENCE_FILES = 1921
 R_VERSION = "3.4.3"
 # Indices calculated for a station with the default settings, each with a trend: the
 # Indices' "of 80".

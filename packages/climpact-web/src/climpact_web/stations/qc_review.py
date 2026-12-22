@@ -24,6 +24,7 @@ from __future__ import annotations
 import csv
 import datetime as dt
 from dataclasses import dataclass, field
+from functools import cached_property
 from pathlib import Path
 
 from django.utils.translation import gettext as _
@@ -158,6 +159,13 @@ class StationRows:
     first_date: str = ""
     last_date: str = ""
     lines: dict[str, list[int]] = field(default_factory=dict)  # date -> its lines in the file
+
+    @cached_property
+    def recorded(self) -> tuple[str, ...]:
+        """The variables the station measures, those with a value (#400): only they are
+        judged. All three for a file without any value."""
+        has = tuple(k for k, v in self.values.items() if any(x is not None for x in v))
+        return has or tuple(self.values)
 
     @classmethod
     def read(cls, station_file: Path) -> StationRows:
@@ -493,6 +501,8 @@ def _toolarge_rows(qcfile: QCFile, params) -> list[Row]:
 
 
 def _duplicate_rows(qcfile: QCFile, station: StationRows) -> list[Row]:
+    shorts = short_labels()
+    chart = "tmax" if "tmax" in station.recorded else station.recorded[0]
     rows = []
     for date in dict.fromkeys(iso_date(values[0]) for _s, values in qcfile.rows):
         listed = []
@@ -500,10 +510,8 @@ def _duplicate_rows(qcfile: QCFile, station: StationRows) -> list[Row]:
             row = station.row(i)
             listed.append(
                 ", ".join(
-                    f"{label} {fmt(row[k]) if row[k] is not None else _('missing')}"
-                    for k, label in zip(
-                        ("prcp", "tmax", "tmin"), (_("PR"), _("TX"), _("TN")), strict=True
-                    )
+                    f"{shorts[k]} {fmt(row[k]) if row[k] is not None else _('missing')}"
+                    for k in station.recorded
                 )
             )
         times = len(listed)
@@ -513,7 +521,7 @@ def _duplicate_rows(qcfile: QCFile, station: StationRows) -> list[Row]:
         ]
         lines = text_cell(", ".join(str(n) for n in station.lines.get(date, [])))
         rows.append(
-            Row(date, cells, "tmax", values=[Cell(str(times)), lines], size=times, plot=times)
+            Row(date, cells, chart, values=[Cell(str(times)), lines], size=times, plot=times)
         )
     return rows
 
@@ -727,7 +735,8 @@ def build_check(
 @dataclass
 class YearMissing:
     year: int
-    days: dict[str, int]  # prcp, tmax, tmin: days missing (qc/nastatistics)
+    # Days missing (qc/nastatistics) of each variable the station measures (#400).
+    days: dict[str, int]
     months: dict[str, int]  # months with more than 3 days missing
     no_annual: dict[str, bool]  # the year gets no annual index value from that variable
 
@@ -740,7 +749,7 @@ class YearMissing:
                 "months": self.months.get(k, 0),
                 "no_annual": self.no_annual.get(k, False),
             }
-            for k in ("prcp", "tmax", "tmin")
+            for k in self.days
         ]
 
     @property
@@ -760,7 +769,7 @@ def missing_by_year(nastatistics: QCFile | None, station: StationRows) -> list[Y
         return []
     import calendar
 
-    present: dict[str, dict[tuple[int, int], int]] = {k: {} for k in ("prcp", "tmax", "tmin")}
+    present: dict[str, dict[tuple[int, int], int]] = {k: {} for k in station.recorded}
     for date, i in station.last.items():
         ym = (int(date[:4]), int(date[5:7]))
         for k in present:
@@ -771,7 +780,7 @@ def missing_by_year(nastatistics: QCFile | None, station: StationRows) -> list[Y
     for _section, values in nastatistics.rows:
         row = dict(zip(nastatistics.columns, values, strict=False))
         year = int(float(row["Year"]))
-        days = {keys[c]: int(float(row[c])) for c in keys if c in row}
+        days = {keys[c]: int(float(row[c])) for c in keys if c in row and keys[c] in present}
         months = {}
         for k in days:
             months[k] = sum(
@@ -831,7 +840,7 @@ class Verdict:
     short_years: int  # years too incomplete for annual values
     too_many_wrong: bool
     too_many_short: bool
-    missing: int = 0  # values missing: PR, TX and TN absent on each date
+    missing: int = 0  # values missing, of the variables the station measures
 
     @property
     def alert_kind(self) -> str:
@@ -854,12 +863,10 @@ def values_checked(station: StationRows) -> int:
 
 
 def values_missing(station: StationRows) -> int:
-    """PR, TX and TN missing on each date from the first to the last (#235)."""
+    """The values missing on each date from the first to the last (#235), of the variables
+    the station measures."""
     return sum(
-        1
-        for i in station.last.values()
-        for k in ("prcp", "tmax", "tmin")
-        if station.values[k][i] is None
+        1 for i in station.last.values() for k in station.recorded if station.values[k][i] is None
     )
 
 
@@ -957,6 +964,7 @@ WINDOW_DAYS = 3  # days either side of the selected value: its 7-day chart and t
 # values' ticks and under which the dates'.
 CHART_W, CHART_H = 420, 150
 PLOT_LEFT, PLOT_RIGHT, PLOT_TOP, PLOT_BOTTOM = 36, 412, 10, 128
+VARIABLES = ("prcp", "tmax", "tmin")
 UNITS = {"prcp": "mm", "tmax": "°C", "tmin": "°C", "dtr": "°C"}
 
 
@@ -968,7 +976,8 @@ class Finding:
 
     row: Row
     text: str  # the selected value's title
-    days: list[dict]  # the days around it: date, cells (PR, TX, TN texts), this, flagged
+    days: list[dict]  # the days around it: date, cells (its columns' texts), this, flagged
+    columns: tuple[str, ...]  # the variables of the table, those the station measures
     chart: dict = field(default_factory=dict)  # :func:`_chart` or :func:`_bar_chart`
     variables: tuple[str, ...] = ()  # the variables its chart draws
     lines: list[int] = field(default_factory=list)  # its lines in the station file
@@ -981,6 +990,12 @@ class Finding:
     @property
     def day(self) -> dt.date:
         return dt.date.fromisoformat(self.row.date)
+
+    @property
+    def headings(self) -> list[str]:
+        """The columns of its table: "PR mm", "TX °C"."""
+        shorts = short_labels()
+        return [numbers.with_unit(shorts[v], UNITS[v]) for v in self.columns]
 
     @property
     def legend(self) -> list[dict]:
@@ -1242,13 +1257,14 @@ def _day_cell(value: float | None) -> Cell:
     return Cell(numbers.fixed(value, 1))
 
 
-def days_readout(days: list[dict], xs: list[float], date: str) -> str:
-    """The 7-day chart's read-out (#283): each day's PR, TX and TN, codes first."""
+def days_readout(days: list[dict], xs: list[float], date: str, columns=VARIABLES) -> str:
+    """The 7-day chart's read-out (#283): each day's PR, TX and TN (``columns``), codes
+    first."""
     shorts = short_labels()
     points = []
     for day, x in zip(days, xs, strict=True):
         parts = []
-        for key, cell in zip(("prcp", "tmax", "tmin"), day["cells"], strict=True):
+        for key, cell in zip(columns, day["cells"], strict=True):
             text = cell.text if cell.missing else numbers.with_unit(cell.text, UNITS[key])
             parts.append(f"{shorts[key]} {text}")
         points.append([x, None, day["date"], " · ".join(parts)])
@@ -1267,21 +1283,21 @@ def build_finding(
         variables: tuple[str, ...] = ("prcp",)
         chart = _bar_chart(window, row.date, row.limit)
     else:
-        variables = ("tmax", "tmin")
+        variables = tuple(v for v in ("tmax", "tmin") if v in station.recorded)
         ring = {"tmaxmin": "tmin", "duplicates": None}.get(check.key, row.chart)
         chart = _chart(window, variables, ring if ring in variables else None, row.date)
     flagged = flagged or set()
     days = [
         {
             "date": d,
-            "cells": [_day_cell(v[k]) for k in ("prcp", "tmax", "tmin")],
+            "cells": [_day_cell(v[k]) for k in station.recorded],
             "this": d == row.date,
             "flagged": d in flagged,
         }
         for d, v in window
     ]
     if chart:
-        chart["readout"] = days_readout(days, chart["xs"], row.date)
+        chart["readout"] = days_readout(days, chart["xs"], row.date, station.recorded)
     lines = station.lines.get(row.date, [])
     listed = []
     if check.key == "duplicates":
@@ -1294,6 +1310,7 @@ def build_finding(
         row,
         _value_text(check, row, params),
         days,
+        station.recorded,
         chart=chart,
         variables=variables,
         lines=lines,
@@ -1738,6 +1755,16 @@ class Item:
 # ---- Everything --------------------------------------------------------------------------
 
 
+# The checks that need a variable.
+_NEEDS = {
+    "tmaxmin": {"tmax", "tmin"},
+    "tx_jumps": {"tmax"},
+    "tx_flatline": {"tmax"},
+    "tn_jumps": {"tmin"},
+    "tn_flatline": {"tmin"},
+}
+
+
 @dataclass
 class Review:
     station: str
@@ -1756,8 +1783,16 @@ class Review:
 
     @property
     def quiet(self) -> list[Check]:
-        """The checks that found nothing."""
-        return [c for c in self.checks if not c.count]
+        """The checks that found nothing, of those with something to check: not the jumps
+        in temperature of a station that measures only rain (#400)."""
+        return [c for c in self.checks if not c.count and _NEEDS.get(c.key, set()) <= self.has]
+
+    @property
+    def has(self) -> set[str]:
+        """The variables with charts of their own: those the station measures, and DTR when it
+        has both TX and TN."""
+        has = set(self.rows.recorded)
+        return has | {"dtr"} if {"tmax", "tmin"} <= has else has
 
     @property
     def tables(self) -> list[Check]:
@@ -1820,11 +1855,11 @@ class Review:
 
     @property
     def coverage(self) -> list[dict]:
-        """The coverage strip (#235): for PR, TX and TN, each year's missing days as a
+        """The coverage strip (#235): for each variable, each year's missing days as a
         step (1: none, 2: 1–3 days, 3: 4 or more; ``--chart-coverage-*``) and the total."""
         shorts = short_labels()
         out = []
-        for key in ("prcp", "tmax", "tmin"):
+        for key in self.rows.recorded:
             cells = []
             for i, year in enumerate(self.years):
                 days = year.days.get(key, 0)
@@ -1840,6 +1875,19 @@ class Review:
                 }
             )
         return out
+
+    @property
+    def variables(self) -> list[str]:
+        """The variables judged, the missing days table's columns: PR, TX, TN."""
+        shorts = short_labels()
+        return [shorts[k] for k in self.rows.recorded]
+
+    @property
+    def absent(self) -> str:
+        """What the station does not measure, "TX or TN"; "" with all three."""
+        from climpact_web.stations.station_file import codes_or
+
+        return codes_or([k for k in self.rows.values if k not in self.rows.recorded])
 
     @property
     def coverage_years(self) -> list[int]:

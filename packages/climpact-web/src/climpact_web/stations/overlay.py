@@ -139,7 +139,7 @@ def overlay(
             continue
         plot = s.plots.get(card.main) if card is not None else None
         if plot is None:
-            left_out.append(_("%(name)s: not calculated") % {"name": entry.name})
+            left_out.append(f"{entry.name}: {trend_grid.why_not(s, choice)}")
             continue
         values = {_key(x): _value(v) for x, v in zip(plot.x, plot.values, strict=False)}
         if not any(v is not None for v in values.values()):

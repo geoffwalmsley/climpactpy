@@ -76,7 +76,7 @@ selected_date.
     <div class="table-wrap qc-daytable" role="region" aria-labelledby="qc-value-{{ tid }}-days" tabindex="0">
       <table class="table table--data">
         <caption id="qc-value-{{ tid }}-days" class="sr-only">{% blocktranslate with title=group.title date=value.date %}{{ title }}: days around {{ date }}{% endblocktranslate %}</caption>
-        <thead><tr><th scope="col">{% translate "Date" %}</th><th scope="col" class="num">{% translate "PR mm" %}</th><th scope="col" class="num">{% translate "TX °C" %}</th><th scope="col" class="num">{% translate "TN °C" %}</th></tr></thead>
+        <thead><tr><th scope="col">{% translate "Date" %}</th>{% for name in value.headings %}<th scope="col" class="num">{{ name }}</th>{% endfor %}</tr></thead>
         <tbody>{% for day in value.days %}<tr{% if day.this %} class="qc-days__this"{% elif day.flagged %} class="qc-days__flagged"{% endif %}><th scope="row" class="code">{{ day.date }}</th>{% for cell in day.cells %}<td class="num">{% if cell.missing %}<span class="text-text-muted">{{ cell.text }}</span>{% else %}{{ cell.text }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
       </table>
     </div>

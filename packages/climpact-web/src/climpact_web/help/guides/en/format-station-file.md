@@ -33,8 +33,9 @@ R. Never leave a value blank: it moves the other values into the wrong columns. 
 codes, such as `na`, `N/A` or `-`, are refused.
 
 A day missing from the file altogether counts as missing for all three variables. A whole
-column can be -99.9 if the station does not measure that variable; the indices that need
-it are then not calculated.
+column can be -99.9 if the station does not measure that variable: the indices that need it
+are left out, and the column does not count as missing data
+([Stations that measure only rain](guide:station-file#rain-only)).
 
 How much missing data each index accepts is on its page in the
 [Index reference](url:help:index_reference).

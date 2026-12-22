@@ -76,19 +76,10 @@ def tidy_name(file_name: str) -> str:
 # ---- reading the files, once --------------------------------------------------------------
 
 
-def _missing_percent(summary: dict) -> float:
-    """The share of all values missing, over the three variables."""
-    variables = summary.get("variables") or []
-    days = summary.get("days") or 0
-    if not variables or not days:
-        return 0.0
-    missing = sum(v["missing"] for v in variables)
-    return round(100 * missing / (days * len(variables)), 1)
-
-
 def read_file(raw: bytes) -> dict:
     """What reading one station file found, as the report keeps it."""
-    from climpact_web.stations.station_file import inspect_station_bytes
+    from climpact_web.stations.station_file import absent, inspect_station_bytes, missing_percent
+    from climpact_web.stations.station_file import recorded as recorded_in
 
     inspection = inspect_station_bytes(raw)
     out = {
@@ -104,7 +95,9 @@ def read_file(raw: bytes) -> dict:
     }
     if inspection.summary:
         summary = check.short_summary(inspection.summary)
-        summary["missing_percent"] = _missing_percent(inspection.summary)
+        summary["missing_percent"] = missing_percent(inspection.summary) or 0.0
+        if absent(inspection.summary):  # a rain-only station, say (#400)
+            summary["recorded"] = list(recorded_in(inspection.summary))
         out["summary"] = summary
     return out
 
@@ -268,6 +261,8 @@ def _settings_label(params: dict, shared: dict) -> str:
 def _read_status(found: dict, base_short: bool, warnings: int) -> str:
     """The Read column of a file that was read: what to know first (repeated dates, a
     base period the data barely reach, other warnings), else its missing data."""
+    from climpact_web.stations.station_file import codes
+
     summary = found["summary"] or {}
     repeats = found.get("repeats") or 0
     if repeats:
@@ -280,8 +275,16 @@ def _read_status(found: dict, base_short: bool, warnings: int) -> str:
         return _("Read · under a year in the base period")
     percent = summary.get("missing_percent", 0.0)
     shown = numbers.fixed(percent, 1) if percent >= 0.1 or not percent else "<0.1"
-    text = _("Read · %(percent)s%% missing") % {"percent": shown}
-    if warnings:
+    if only := summary.get("recorded"):
+        # Its own warning says which indices that leaves out: not one more thing to check.
+        text = _("Read · %(variables)s only · %(percent)s%% missing") % {
+            "variables": codes(only),
+            "percent": shown,
+        }
+        warnings -= 1
+    else:
+        text = _("Read · %(percent)s%% missing") % {"percent": shown}
+    if warnings > 0:
         text += " · " + ngettext(
             "%(count)d thing to check", "%(count)d things to check", warnings
         ) % {"count": warnings}

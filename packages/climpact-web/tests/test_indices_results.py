@@ -790,7 +790,7 @@ def test_a_run_that_calculated_no_index_says_why(client):
 def test_the_reason_names_a_variable_with_no_data():
     summary = {"variables": [{"key": "prcp", "present": 0}, {"key": "tmax", "present": 9}]}
     [entry] = results_model.skipped_tables(["indices/r30mm_ANN"], summary, None)
-    assert entry["name"] == "R30mm" and "no precipitation values" in entry["reason"]
+    assert entry["name"] == "R30mm" and "no PR values" in entry["reason"]
     [entry] = results_model.skipped_tables(["indices/txx_MON"], summary, None)
     assert "missing-data rules" in entry["reason"]
 

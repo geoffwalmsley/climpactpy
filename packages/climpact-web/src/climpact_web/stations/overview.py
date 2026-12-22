@@ -34,6 +34,7 @@ from climpact_web.core import numbers
 from climpact_web.jobs.views import format_duration
 from climpact_web.stations import breaks, workspace
 from climpact_web.stations.models import Station, Workspace
+from climpact_web.stations.station_file import missing_percent
 
 # The Quality column: a verdict pill in its tint, else the state in words (#222).
 VERDICT_STATES = workspace.VERDICTS
@@ -277,13 +278,9 @@ def _significant(station: Station, indices: Indices) -> tuple[str, str]:
 
 
 def _missing(summary: dict) -> str:
-    """The share of all values missing over the three variables: "6.9%"."""
-    variables = summary.get("variables") or []
-    days = summary.get("days") or 0
-    if not variables or not days:
-        return "–"
-    missing = sum(v.get("missing", 0) for v in variables)
-    return f"{numbers.fixed(100 * missing / (days * len(variables)), 1)}%"
+    """The share of the values missing, over the variables the station measures: "6.9%"."""
+    percent = missing_percent(summary)
+    return "–" if percent is None else f"{numbers.fixed(percent, 1)}%"
 
 
 def rows(space: Workspace, owner: str) -> list[Row]:

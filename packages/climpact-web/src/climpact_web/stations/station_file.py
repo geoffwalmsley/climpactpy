@@ -60,6 +60,49 @@ def variable_label(variable: str) -> str:
     }[variable]
 
 
+def _present(summary: dict | None) -> dict[str, int]:
+    return {v["key"]: v["present"] for v in (summary or {}).get("variables", []) if "present" in v}
+
+
+def recorded(summary: dict | None) -> tuple[str, ...]:
+    """The variables a station measures: those with a value (#400). Many stations measure
+    only rain, and what they don't measure is not missing data. All of them for a file
+    without any value, where nothing says which the station has."""
+    present = _present(summary)
+    return tuple(k for k, n in present.items() if n) or tuple(present)
+
+
+def absent(summary: dict | None) -> tuple[str, ...]:
+    """The variables the station does not measure (see :func:`recorded`)."""
+    has = recorded(summary)
+    return tuple(k for k in _present(summary) if k not in has)
+
+
+def codes(variables) -> str:
+    """The variables as the screens name them: "PR", "TX TN"."""
+    names = {"prcp": _("PR"), "tmax": _("TX"), "tmin": _("TN")}
+    return " ".join(str(names[v]) for v in variables)
+
+
+def codes_or(variables) -> str:
+    """For what a file does not have: "TX or TN"."""
+    names = [codes([v]) for v in variables]
+    if len(names) < 2:
+        return "".join(names)
+    return _("%(first)s or %(last)s") % {"first": ", ".join(names[:-1]), "last": names[-1]}
+
+
+def missing_percent(summary: dict | None) -> float | None:
+    """The share of the values missing, over the variables the station measures; None for a
+    file without days."""
+    days = (summary or {}).get("days") or 0
+    has = recorded(summary)
+    if not days or not has:
+        return None
+    present = _present(summary)
+    return round(100 * sum(days - present[v] for v in has) / (days * len(has)), 1)
+
+
 @dataclass
 class Problem:
     """Something that stops the file being used, at a line of the file (or the whole
@@ -337,12 +380,13 @@ def _warn_about_rows(rows: list[tuple[int, list[float]]], result: Inspection) ->
 
 
 def _warn_about_variables(result: Inspection) -> None:
-    for variable in result.summary["variables"]:
-        if variable["present"] == 0:
-            result.warnings.append(
-                _("The file has no %(variable)s values: every value is missing.")
-                % {"variable": column_label(variable["key"])}
-            )
+    if missing := absent(result.summary):
+        result.warnings.append(
+            _("The file has no %(variables)s values. The indices that need them are left out.")
+            % {"variables": codes_or(missing)}
+        )
+    elif not any(_present(result.summary).values()):
+        result.warnings.append(_("The file has no values: every one is missing."))
 
 
 def summarise(df) -> dict:

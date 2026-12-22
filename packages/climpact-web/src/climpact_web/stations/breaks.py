@@ -1008,7 +1008,9 @@ def _series_of(output: Path, reports: dict) -> list[SeriesBreaks]:
         )
     for item in by_series.values():
         item.groups = group_breaks(item.breaks, item.freq)
-    return list(by_series.values())
+    # A variable the station does not measure is not a test that could not run (#400).
+    has = {s.variable for s in by_series.values() if s.values}
+    return [s for s in by_series.values() if s.variable in has or not has]
 
 
 def review(space, shown, current=None, changes: bool = False) -> BreaksReview:

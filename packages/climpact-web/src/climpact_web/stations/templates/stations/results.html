@@ -65,6 +65,17 @@
   </div>
   {% endif %}
 
+  {% if run.not_measured %}
+  {% comment %}What the station does not measure is not a fault (#400): one closed line.{% endcomment %}
+  <details class="disclosure" id="not-measured">
+    <summary>{% icon "info" %}<span>{% blocktranslate count counter=run.not_measured|length with absent=run.absent trimmed %}{{ counter }} index is left out: the file has no {{ absent }}{% plural %}{{ counter }} indices are left out: the file has no {{ absent }}{% endblocktranslate %}</span>{% icon "chevron-down" %}</summary>
+    <div class="disclosure__body stack stack--sm">
+      {% if run.spi_only %}<p>{% translate "SPI is here because it needs only rain. SPEI also needs temperature, to estimate how much water evaporates." %}</p>{% endif %}
+      <p class="font-mono text-sm">{{ run.not_measured|join:" · " }}</p>
+    </div>
+  </details>
+  {% endif %}
+
   </div>
 
   {% if rows %}

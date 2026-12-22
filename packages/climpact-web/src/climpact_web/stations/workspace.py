@@ -51,6 +51,7 @@ from django.utils.translation import gettext_lazy, ngettext
 from climpact_web.core import numbers
 from climpact_web.jobs.models import Job, Status
 from climpact_web.stations.models import Station, Step
+from climpact_web.stations.station_file import recorded
 
 # The ``params`` key of a job that names the finished job of the same kind whose results
 # stay on the page, out of date, until this one has finished.
@@ -1030,11 +1031,13 @@ def inputs_panel(analysis: Station, path: str = "") -> dict:
 
     summary = analysis.summary or {}
     days = summary.get("days") or 0
-    count = len(summary.get("variables") or [])
+    count = len(recorded(summary))
     changed = changed_inputs(analysis)
     custom = {"thresholds": thresholds_changed(analysis), "settings": settings_changed(analysis)}
     values = {
-        "file": _("%(days)s days · %(count)s variables")
+        "file": ngettext(
+            "%(days)s days · %(count)s variable", "%(days)s days · %(count)s variables", count
+        )
         % {"days": number_format(days, force_grouping=True), "count": count},
         "station": numbers.coordinates(analysis.latitude, analysis.longitude),
         "base-period": base_period_text(analysis.workspace),

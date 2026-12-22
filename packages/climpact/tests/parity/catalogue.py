@@ -23,7 +23,9 @@ class Run:
     station: str  # input file stem and R output folder, e.g. "phoenix_1961-2020"
     latitude: float
     longitude: float
-    source: str  # "ghcn", "climpact" (Climpact's sample file) or "synthetic"
+    # "ghcn", "climpact" (Climpact's sample file), "derived" (a GHCN file without some of its
+    # variables) or "synthetic"
+    source: str
 
     @property
     def qc_only(self) -> bool:

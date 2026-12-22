@@ -79,6 +79,15 @@ def read_station_file(path: str | Path) -> pd.DataFrame:
     return df[["date", "prcp", "tmax", "tmin"]].reset_index(drop=True)
 
 
+VARIABLES = ("prcp", "tmax", "tmin")
+
+
+def recorded(df: pd.DataFrame) -> tuple[str, ...]:
+    """The variables a station measures: those with a value in its file. Many stations
+    measure only rain. All three when the file has no value at all."""
+    return tuple(v for v in VARIABLES if df[v].notna().any()) or VARIABLES
+
+
 def merged_rows(df: pd.DataFrame) -> pd.DataFrame:
     """The rows R's ``qualityControlCheck`` makes from the file (``merge(dffull,
     user_data, by = "dates", all.x = TRUE)``).

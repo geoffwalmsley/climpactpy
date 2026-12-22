@@ -38,6 +38,7 @@ from climpact_web.stations.sector_file import (
     SECTOR_FILE,
     SectorForm,
 )
+from climpact_web.stations.station_file import absent, codes_or, recorded
 from climpact_web.stations.views import get_analysis
 from climpact_web.stations.views_indices import current_source
 
@@ -178,6 +179,8 @@ def sector(request, workspace_id, slug):
             context.update(
                 {
                     "results": results,
+                    "scatters": sector_plots.measured(results.scatters, recorded(analysis.summary)),
+                    "absent": codes_or(absent(analysis.summary)),
                     "order": order,
                     "bars": bars,
                     "bars_svg": sector_plots.bar_svg(bars, results.title),

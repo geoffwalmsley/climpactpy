@@ -69,7 +69,7 @@ Context from stations/views_find.page_context.
     </div>
 
     {% if not page %}
-    <section class="find-box find-world" id="map" aria-labelledby="find-world-title">
+    <section class="find-box" id="map" aria-labelledby="find-world-title">
       <h2 class="find-box__title" id="find-world-title">{% translate "Where the long records are" %} <span class="find-note">{{ "·" }} {% blocktranslate count counter=world.count with n=world.count|count what=filter_text trimmed %}{{ n }} station has {{ what }}{% plural %}{{ n }} stations have {{ what }}{% endblocktranslate %}</span></h2>
       {% localize off %}<svg class="find-map" viewBox="0 0 1000 400" role="img" aria-label="{% if query.is_default_filter %}{% translate 'World map of these stations. Most are in North America, Europe, Russia, China and Australia; few are in Africa, South America and southern Asia.' %}{% else %}{% translate 'World map of these stations.' %}{% endif %}" data-find-map data-west="-180" data-north="84" data-per-x="0.36" data-per-y="0.36"><path class="find-map__square" d="{{ world.squares }}"/><path class="find-map__coast" d="{{ world.coast }}"/></svg>{% endlocalize %}
       <p class="find-box__foot"><span data-find-click hidden>{% translate "Click the map to search near that point, or use the form." %}</span> {% translate "A grey square has at least one of these stations." %}</p>

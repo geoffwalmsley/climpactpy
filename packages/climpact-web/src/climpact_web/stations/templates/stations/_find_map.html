@@ -14,7 +14,7 @@ everything the map does. The names are over it, in the page's own text size. Con
     </svg>
     <svg class="find-map__labels" aria-hidden="true">{% for l in map.labels %}<text x="{{ l.left }}%" y="{{ l.top }}%" dx="{{ l.dx }}" dy="{{ l.dy }}" text-anchor="{{ l.anchor }}"{% if l.strong %} class="is-strong"{% endif %}>{{ l.text }}</text>{% endfor %}</svg>{% endlocalize %}
     <div class="find-side__zoom">
-      <button type="submit" name="set" value="zoom={{ map.zoom_in|unlocalize }}" class="button button--secondary button--sm" aria-label="{% translate 'Zoom in' %}"{% if map.zoom_in is None %} disabled{% endif %}>+</button>
+      <button type="submit" name="set" value="zoom={{ map.zoom_in|unlocalize }}" class="button button--secondary button--sm" aria-label="{% translate 'Zoom in' %}"{% if map.zoom_in is None %} disabled{% endif %}>{{ "+" }}</button>
       <button type="submit" name="set" value="zoom={{ map.zoom_out|unlocalize }}" class="button button--secondary button--sm" aria-label="{% translate 'Zoom out' %}"{% if map.zoom_out is None %} disabled{% endif %}>{{ "−" }}</button>
     </div>
   </div>

@@ -271,9 +271,9 @@
     stroke-width: 3;
   }
 
-  .find-span__prcp { stroke: var(--color-rain); }
-  .find-span__tmax { stroke: var(--color-heat); }
-  .find-span__tmin { stroke: var(--color-cold); }
+  .find-span-prcp { stroke: var(--color-rain); }
+  .find-span-tmax { stroke: var(--color-heat); }
+  .find-span-tmin { stroke: var(--color-cold); }
 
   .find-key {
     display: inline-flex;

@@ -8932,6 +8932,10 @@ the rail's third section, the series chart, its key and the two tables
 #367 (break detection's settings) took `climpact.css` to 30.0 of 30.25 KB (29.75 KB
 before; raw 192,197 of 194,000 bytes, 190,000 before): the framed settings list, the
 framed form with its groups and the station history file (`components/settings.css`).
+#399 (Find a station) took `climpact.css` to 33.1 of 33.25 KB (31.75 KB before; raw limit
+214,000 bytes, 204,000 before): the search box, the list with its bars, the map and a record's
+years (`components/find-station.css`). Its first page, with the world map, is 79.9 KB of HTML
+(29.7 KB gzipped); a search is 16.8 KB (4.7 KB). `find-station.js` is 1.5 of 1.75 KB.
 #78 added `results.css` (2 KB) and `results.js` (1 KB; 1.5 KB since #113 made the groups collapse; 2.25 KB since #200 added the column sorting, 2.0 KB used); #90 `sector.css` (1.5 KB) and
 `sector.js` (0.75 KB) and the sector comparison's results page (R's sample wheat file against the Sydney
 run: 42 bars, four scatter plots and their tables as inline SVG, no chart code). #79 added the station

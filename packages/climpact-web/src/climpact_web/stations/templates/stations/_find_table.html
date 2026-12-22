@@ -25,7 +25,7 @@ one gets its record from NOAA. Context: page, place.
           <td class="code">{{ r.id }}</td>
           {% if page.has_distance %}<td class="num code">{{ r.km }}</td>{% endif %}
           <td class="code">{{ r.years }}</td>
-          <td>{% localize off %}<svg class="find-span" width="{{ page.spans.width }}" height="22" viewBox="0 0 {{ page.spans.width }} 22" role="img" aria-label="{{ r.alt }}"><rect class="find-base" x="{{ page.spans.base_x }}" y="0" width="{{ page.spans.base_width }}" height="22"/>{% for v, d in r.bars.items %}<path class="find-span__{{ v }}" d="{{ d }}"/>{% endfor %}</svg>{% endlocalize %}</td>
+          <td>{% localize off %}<svg class="find-span" width="{{ page.spans.width }}" height="22" viewBox="0 0 {{ page.spans.width }} 22" role="img" aria-label="{{ r.alt }}"><rect class="find-base" x="{{ page.spans.base_x }}" y="0" width="{{ page.spans.base_width }}" height="22"/>{% for v, d in r.bars.items %}<path class="find-span-{{ v }}" d="{{ d }}"/>{% endfor %}</svg>{% endlocalize %}</td>
         </tr>
         {% endfor %}
       </tbody>

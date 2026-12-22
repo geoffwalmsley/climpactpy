@@ -99,7 +99,7 @@ pasted from a spreadsheet fills the cells under the one pasted into
         </details>
         {% endif %}
 
-        {% if fetched_line %}<p class="find-source add-stations__source">{{ fetched_line }} <a href="{{ file_guide }}#stations-from-noaa">{% translate "How to cite it, and its terms" %}</a></p>{% endif %}
+        {% if fetched_line %}<p class="find-source">{{ fetched_line }} <a href="{{ file_guide }}#stations-from-noaa">{% translate "How to cite it, and its terms" %}</a></p>{% endif %}
         <div class="add-stations__foot">
           <p class="add-stations__summary" aria-live="polite" data-add-summary>{% if add_error %}<strong>{{ add_error }}</strong> {% endif %}{{ summary }}</p>
           <div class="add-stations__buttons">

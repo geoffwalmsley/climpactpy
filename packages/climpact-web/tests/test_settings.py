@@ -143,3 +143,10 @@ def test_abuse_limit_settings(load_settings):
         0,
         15,
     )
+
+
+def test_the_folder_for_station_records_has_a_least_size(load_settings):
+    """#398: the list and a record must fit."""
+    assert (load_settings().STATIONS_CACHE_MB, load_settings().STATIONS_PROXY) == (1000, "")
+    with pytest.raises(ImproperlyConfigured, match="at least 250"):
+        load_settings(CLIMPACT_WEB_STATIONS_CACHE_MB="100")

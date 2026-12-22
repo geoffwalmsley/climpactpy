@@ -1,6 +1,7 @@
 """Public station archives: climpact.sources.ghcn and `climpact stations`. No test uses the
 network: NOAA's files are made here, except one year of Oxford (data/ghcn_oxford.csv, real)."""
 
+import dataclasses
 import datetime as dt
 import http.server
 import json
@@ -61,15 +62,21 @@ class Noaa:
         self.asked: list[str] = []
         self.offline = False
 
-    def fetch(self, url: str, path: Path) -> None:
+    def fetch(self, url, path, how=None, max_bytes=None, check=lambda path: None) -> None:
         name = url.rpartition("/")[2]
         self.asked.append(name)
         if self.offline:
-            raise ghcn.SourceError("NOAA's server can't be reached (no route)")
+            raise ghcn.Unavailable("NOAA's server can't be reached (no route)")
         if name not in self.files:
-            raise ghcn._NotFound(f"{url} does not exist")
+            raise ghcn.NotFound(f"{url} does not exist")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(self.files[name])
+        new = path.with_name(f"{path.name}.part")
+        new.write_text(self.files[name])
+        try:
+            check(new)
+            new.replace(path)
+        finally:
+            new.unlink(missing_ok=True)
 
 
 @pytest.fixture
@@ -306,35 +313,150 @@ def test_get_command_with_years(noaa, capsys, tmp_path):
 
 @pytest.fixture
 def server():
+    """A server on this computer that answers well, badly and slowly. ``asked`` has each
+    request's path and headers."""
+    asked = []
+
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            if self.path == "/missing":
+            name = self.path.rpartition("/")[2]
+            asked.append((name, dict(self.headers)))
+            if name == "missing":
                 return self.send_error(404)
-            if self.path == "/broken":
+            if name == "broken":
                 return self.send_error(503)
+            if name in ("away", "file"):
+                self.send_response(302)
+                to = {"away": "https://example.org/x", "file": "http://www.ncei.noaa.gov/x"}
+                self.send_header("Location", to[name])
+                return self.end_headers()
             self.send_response(200)
-            self.send_header("Content-Length", "100" if self.path == "/cut" else "4")
+            if name == "gzip":
+                self.send_header("Content-Encoding", "gzip")
+            if name not in ("long", "slow"):  # these two don't say how much there is
+                lengths = {"cut": 100, "huge": 10**12}
+                self.send_header("Content-Length", str(lengths.get(name, 4)))
             self.end_headers()
-            self.wfile.write(b"data")
+            try:
+                for _ in range({"long": 1000, "slow": 100}.get(name, 1)):
+                    self.wfile.write(b"data")
+                    if name == "slow":
+                        time.sleep(0.02)
+            except OSError:
+                pass  # the client has gone
 
         def log_message(self, *args):
             pass
 
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as running:
         threading.Thread(target=running.serve_forever, daemon=True).start()
-        yield f"http://127.0.0.1:{running.server_port}"
+        running.address = f"http://127.0.0.1:{running.server_port}"
+        running.asked = asked
+        yield running
         running.shutdown()
 
 
 def test_fetch(server, tmp_path):
     path = tmp_path / "new" / "x.csv"
-    ghcn.fetch(f"{server}/ok", path)
-    assert path.read_text() == "data"
-    for name, message in (("cut", "stopped before the end|failed"), ("missing", "does not exist"),
-                          ("broken", "answered 503")):  # fmt: skip
-        with pytest.raises(ghcn.SourceError, match=message):
-            ghcn.fetch(f"{server}/{name}", path)
-        assert path.read_text() == "data"  # the kept copy stays
-    assert [p.name for p in path.parent.iterdir()] == ["x.csv"]
-    with pytest.raises(ghcn.SourceError, match="can't be reached"):
+    steps = []
+    how = ghcn.Download(progress=lambda *step: steps.append(step))
+    ghcn.fetch(f"{server.address}/ok", path, how)
+    assert path.read_text() == "data" and steps == [(4, 4)]
+    # Nothing names who asks, only Python.
+    [(_, headers)] = server.asked
+    assert headers["User-Agent"].startswith("Python-urllib/")
+    assert set(headers) == {"User-Agent", "Host", "Accept-Encoding", "Connection"}
+
+
+@pytest.mark.parametrize(
+    "name, error, message",
+    [
+        ("cut", ghcn.Unavailable, "stopped before the end"),
+        ("missing", ghcn.NotFound, "does not exist"),
+        ("broken", ghcn.Unavailable, "answered 503"),
+        ("away", ghcn.Unavailable, "sent the download on to example.org"),
+        ("file", ghcn.Unavailable, "sent the download on to www.ncei.noaa.gov"),  # not https
+        ("gzip", ghcn.SourceError, "came compressed"),
+        ("huge", ghcn.SourceError, "larger than 0 MB"),  # refused by what it says
+        ("long", ghcn.SourceError, "larger than 0 MB"),  # and by what arrives
+        ("slow", ghcn.Unavailable, "took over 0 s"),
+    ],
+)
+def test_a_download_that_fails_leaves_the_kept_copy(server, tmp_path, name, error, message):
+    path = tmp_path / "x.csv"
+    path.write_text("kept")
+    how = ghcn.Download(seconds=0.3)
+    with pytest.raises(error, match=message):
+        ghcn.fetch(f"{server.address}/{name}", path, how, max_bytes=2000)
+    assert path.read_text() == "kept"
+    assert [p.name for p in tmp_path.iterdir()] == ["x.csv"]
+
+
+def test_fetch_when_nothing_answers(tmp_path, monkeypatch):
+    path = tmp_path / "x.csv"
+    with pytest.raises(ghcn.Unavailable, match="can't be reached"):
         ghcn.fetch("http://127.0.0.1:9/x", path)
+    with pytest.raises(ghcn.Unavailable, match="can't be reached"):
+        ghcn.fetch("http://127.0.0.1:9/x", path, ghcn.Download(offline=True))
+    # An https address goes through the proxy, when there is one.
+    how = ghcn.Download(proxy="http://127.0.0.1:9")
+    monkeypatch.setenv("no_proxy", "")
+    with pytest.raises(ghcn.Unavailable, match="can't be reached"):
+        ghcn.fetch(ghcn.RECORD_URL.format(id="UK000056225"), path, how)
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_download_can_be_stopped(server, tmp_path):
+    class Stop(BaseException):
+        pass
+
+    def progress(done, total):
+        raise Stop
+
+    with pytest.raises(Stop):
+        ghcn.fetch(f"{server.address}/ok", tmp_path / "x", ghcn.Download(progress=progress))
+    assert not list(tmp_path.iterdir())
+
+
+def test_a_new_copy_that_is_wrong_is_not_kept(noaa, tmp_path):
+    kept = tmp_path / "cache" / "ghcn" / "records" / "UK000056225.csv"
+    good = noaa.files["UK000056225.csv"]
+    header, first, *_ = good.splitlines(keepends=True)
+    ghcn.get_record("UK000056225")
+    wrong = {
+        "<html>Down for repairs</html>\n<p>\n": "not one of NOAA's files",
+        header + first + first: "same day twice",
+        header + first.replace("UK000056225", "USC00186785"): "has the station USC00186785",
+        header + first.replace("1981-01-01", "soon"): "can't be read",
+    }
+    for text, problem in wrong.items():
+        noaa.files["UK000056225.csv"] = text
+        record = ghcn.get_record("UK000056225", refresh=True)
+        assert problem in record.problem and not record.unavailable
+        assert kept.read_text() == good and len(record.values) == 365
+
+
+def test_a_list_that_lost_most_stations_is_not_kept(noaa):
+    ghcn.get_station_list()
+    lines = noaa.files["ghcnd-stations.txt"].splitlines(keepends=True)
+    noaa.files["ghcnd-stations.txt"] = "".join(lines[:2])
+    stations = ghcn.get_station_list(refresh=True)
+    assert "has 2 stations, and had 6" in stations.problem and len(stations.table) == 6
+
+
+def test_the_kept_list_needs_no_server(noaa):
+    assert ghcn.kept_station_list() is None
+    ghcn.get_station_list()
+    asked = list(noaa.asked)
+    stations = ghcn.kept_station_list()
+    assert len(stations.table) == 6 and noaa.asked == asked
+
+
+def test_missing_days_by_year(noaa):
+    record = ghcn.get_record("UK000056225")
+    missing = ghcn.missing_days(record)
+    assert list(missing.index) == [1981] and list(missing.columns) == ["prcp", "tmax", "tmin"]
+    shares = ghcn.completeness(record, dt.date(1981, 1, 1), dt.date(1981, 12, 31))
+    assert missing.loc[1981, "tmax"] == round((1 - shares["tmax"]) * 365)
+    empty = dataclasses.replace(record, values=record.values.iloc[:0])
+    assert len(ghcn.missing_days(empty)) == 0

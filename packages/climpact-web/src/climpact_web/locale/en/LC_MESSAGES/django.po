@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 18:25+0000\n"
+"POT-Creation-Date: 2026-12-22 18:45+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,6 +17,58 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: archive/messages.py:16
+msgid ""
+"NOAA's server is not answering just now, so nothing could be downloaded. "
+"Your own data and calculations are not affected. Try again later."
+msgstr ""
+
+#: archive/messages.py:22
+msgid ""
+"NOAA's list of stations could not be read. The list in use has not changed."
+msgstr ""
+
+#: archive/messages.py:26
+msgid ""
+"There is not enough free disk space to download station data. Try again "
+"later."
+msgstr ""
+
+#: archive/messages.py:32
+#, python-format
+msgid "NOAA's archive has no station %(station)s."
+msgstr ""
+
+#: archive/messages.py:34
+#, python-format
+msgid "Station %(station)s has no rain or temperature values."
+msgstr ""
+
+#: archive/messages.py:36
+#, python-format
+msgid "NOAA's file for station %(station)s can't be read."
+msgstr ""
+
+#: archive/service.py:102
+msgid "NOAA's list of stations"
+msgstr ""
+
+#: archive/service.py:130
+msgid "Choose at least one station."
+msgstr ""
+
+#: archive/service.py:134
+#, python-format
+msgid "Choose at most %(count)d station at a time."
+msgid_plural "Choose at most %(count)d stations at a time."
+msgstr[0] ""
+msgstr[1] ""
+
+#: archive/service.py:171
+#, python-format
+msgid "Station data from NOAA: %(stations)s"
+msgstr ""
 
 #: batch/check.py:65
 msgid "station file"
@@ -627,31 +679,35 @@ msgstr ""
 msgid "The end must be after the start."
 msgstr ""
 
-#: core/limits.py:142
+#: core/limits.py:147
 msgid ""
 "We could not confirm that you are a person: the check above the button did "
 "not finish. It needs JavaScript. Go back, wait for the check to show a tick, "
 "and try again."
 msgstr ""
 
-#: core/limits.py:154
+#: core/limits.py:159
 msgid ""
 "We could not check that you are a person just now. Try again in a minute."
 msgstr ""
 
-#: core/limits.py:163
+#: core/limits.py:168
 msgid ""
 "We could not confirm that you are a person, or the check expired. Go back, "
 "reload the page and try again."
 msgstr ""
 
-#: core/limits.py:174
+#: core/limits.py:179
 msgid ""
 "Climpact is busy just now and cannot take new calculations. Your data were "
 "not changed. Try again in a few minutes."
 msgstr ""
 
-#: core/limits.py:240
+#: core/limits.py:247
+msgid "Wait for the station data you asked for to arrive, then try again."
+msgstr ""
+
+#: core/limits.py:250
 #, python-format
 msgid ""
 "You already have %(count)d calculation waiting or running. Wait for it to "
@@ -662,7 +718,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/limits.py:257
+#: core/limits.py:267
 #, python-format
 msgid ""
 "You have started %(count)d calculation in the last 24 hours, the most this "
@@ -2771,7 +2827,7 @@ msgid "Late Start"
 msgstr ""
 
 #: core/views.py:162 gridded/runs.py:200 gridded/stages.py:228
-#: jobs/models.py:21 jobs/stages.py:23 stations/overview.py:238
+#: jobs/models.py:21 jobs/stages.py:24 stations/overview.py:238
 msgid "Failed"
 msgstr ""
 
@@ -4153,7 +4209,7 @@ msgid "calculating"
 msgstr ""
 
 #: gridded/runs.py:435 gridded/setup_page.py:623 gridded/setup_page.py:864
-#: gridded/stages.py:746 stations/workspace_files.py:656
+#: gridded/stages.py:746 stations/workspace_files.py:663
 #, python-format
 msgid "%(count)s file"
 msgid_plural "%(count)s files"
@@ -8959,6 +9015,10 @@ msgstr ""
 msgid "Calculating the correlations"
 msgstr ""
 
+#: jobs/stages.py:23
+msgid "Downloading from NOAA"
+msgstr ""
+
 #: jobs/templates/jobs/_progress.html:19
 #, python-format
 msgid "Step %(step)s of %(total)s (%(percent)s%%)"
@@ -9077,7 +9137,7 @@ msgstr ""
 msgid "%(m)d min %(s)d s"
 msgstr ""
 
-#: settings.py:181
+#: settings.py:182
 msgid "English"
 msgstr ""
 
@@ -9860,35 +9920,35 @@ msgstr ""
 msgid "%(name)s: quality checks"
 msgstr ""
 
-#: stations/copy_station.py:55 stations/views_workspace.py:86
+#: stations/copy_station.py:56 stations/views_workspace.py:86
 #, python-format
 msgid "%(count)s station"
 msgid_plural "%(count)s stations"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/copy_station.py:56
+#: stations/copy_station.py:57
 #, python-format
 msgid "base %(period)s"
 msgstr ""
 
-#: stations/copy_station.py:58
+#: stations/copy_station.py:59
 msgid "has a station of this name"
 msgstr ""
 
-#: stations/copy_station.py:66
+#: stations/copy_station.py:67
 msgid "Copy to"
 msgstr ""
 
-#: stations/copy_station.py:68
+#: stations/copy_station.py:69
 msgid "Choose a workspace."
 msgstr ""
 
-#: stations/copy_station.py:77
+#: stations/copy_station.py:78
 msgid "A new workspace, with this workspace's settings"
 msgstr ""
 
-#: stations/copy_station.py:91
+#: stations/copy_station.py:92
 #, python-format
 msgid ""
 "%(workspace)s already has a station called %(name)s. Choose another "
@@ -12021,7 +12081,7 @@ msgstr[1] ""
 msgid "%(name)s failed:"
 msgstr ""
 
-#: stations/overview.py:503 stations/workspace_files.py:484
+#: stations/overview.py:503 stations/workspace_files.py:491
 msgid "The station could not be calculated."
 msgstr ""
 
@@ -16259,107 +16319,107 @@ msgstr ""
 msgid "%(input)s changed"
 msgstr ""
 
-#: stations/workspace_file.py:251
+#: stations/workspace_file.py:263
 #, python-format
 msgid ""
 "This workspace file is damaged or was changed after it was saved: %(detail)s"
 msgstr ""
 
-#: stations/workspace_file.py:260
+#: stations/workspace_file.py:272
 #, python-format
 msgid "%(name)s has a name no workspace file uses."
 msgstr ""
 
-#: stations/workspace_file.py:262
+#: stations/workspace_file.py:274
 #, python-format
 msgid "%(name)s is an absolute path."
 msgstr ""
 
-#: stations/workspace_file.py:264
+#: stations/workspace_file.py:276
 #, python-format
 msgid "%(name)s points outside the workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:267
+#: stations/workspace_file.py:279
 #, python-format
 msgid "%(name)s is a symbolic link."
 msgstr ""
 
-#: stations/workspace_file.py:269
+#: stations/workspace_file.py:281
 #, python-format
 msgid "%(name)s is encrypted."
 msgstr ""
 
-#: stations/workspace_file.py:271
+#: stations/workspace_file.py:283
 #, python-format
 msgid "%(name)s is compressed in a way workspace files are not."
 msgstr ""
 
-#: stations/workspace_file.py:276 stations/workspace_file.py:602
+#: stations/workspace_file.py:288 stations/workspace_file.py:629
 #, python-format
 msgid "%(name)s is not part of a workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:286
+#: stations/workspace_file.py:298
 #, python-format
 msgid ""
 "This file unpacks to more data than a workspace can hold (%(mb)d MB at "
 "most). It may be a zip bomb, or not a workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:302 stations/workspace_file.py:771
+#: stations/workspace_file.py:314 stations/workspace_file.py:805
 msgid ""
 "This is not a zip file. A workspace file is the climpact_workspace.zip that "
 "Save file downloads."
 msgstr ""
 
-#: stations/workspace_file.py:308
+#: stations/workspace_file.py:320
 #, python-format
 msgid ""
 "This zip holds %(count)d files; a workspace file holds at most %(max)d "
 "stations."
 msgstr ""
 
-#: stations/workspace_file.py:314
+#: stations/workspace_file.py:326
 msgid ""
 "This zip has no workspace.json, so it is not a workspace file. To add "
 "station files, use Add stations instead."
 msgstr ""
 
-#: stations/workspace_file.py:324 stations/workspace_file.py:601
+#: stations/workspace_file.py:336 stations/workspace_file.py:628
 #, python-format
 msgid "This is not a workspace file that can be opened: %(problem)s"
 msgstr ""
 
-#: stations/workspace_file.py:328
+#: stations/workspace_file.py:340
 #, python-format
 msgid "%(name)s is in it twice."
 msgstr ""
 
-#: stations/workspace_file.py:354
+#: stations/workspace_file.py:366
 #, python-format
 msgid "%(name)s cannot be read."
 msgstr ""
 
-#: stations/workspace_file.py:368
+#: stations/workspace_file.py:380
 msgid "workspace.json is not valid JSON."
 msgstr ""
 
-#: stations/workspace_file.py:370
+#: stations/workspace_file.py:382
 msgid "workspace.json does not describe a workspace."
 msgstr ""
 
-#: stations/workspace_file.py:381
+#: stations/workspace_file.py:393
 msgid ""
 "workspace.json is not a Climpact workspace file's: it names no workspace "
 "format."
 msgstr ""
 
-#: stations/workspace_file.py:385
+#: stations/workspace_file.py:397
 msgid "workspace.json has no format version."
 msgstr ""
 
-#: stations/workspace_file.py:389
+#: stations/workspace_file.py:401
 #, python-format
 msgid ""
 "This workspace file was saved by a newer version of Climpact (format "
@@ -16367,128 +16427,128 @@ msgid ""
 "it where it was saved."
 msgstr ""
 
-#: stations/workspace_file.py:406
+#: stations/workspace_file.py:418
 msgid "its settings are missing."
 msgstr ""
 
-#: stations/workspace_file.py:414
+#: stations/workspace_file.py:426
 msgid "its base period is not two years in order."
 msgstr ""
 
-#: stations/workspace_file.py:417
+#: stations/workspace_file.py:429
 msgid "its quality thresholds are missing."
 msgstr ""
 
-#: stations/workspace_file.py:420
+#: stations/workspace_file.py:432
 msgid "its quality thresholds are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:425
+#: stations/workspace_file.py:437
 msgid "its index settings are missing."
 msgstr ""
 
-#: stations/workspace_file.py:428
+#: stations/workspace_file.py:440
 msgid "its custom index is not one."
 msgstr ""
 
-#: stations/workspace_file.py:433
+#: stations/workspace_file.py:445
 msgid "its output options are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:450
+#: stations/workspace_file.py:462
 msgid "its index settings are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:454
+#: stations/workspace_file.py:466
 msgid "its index settings are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:477 stations/workspace_file.py:529
+#: stations/workspace_file.py:489 stations/workspace_file.py:541
 #, python-format
 msgid "%(name)s is in it, but its settings don't use it."
 msgstr ""
 
-#: stations/workspace_file.py:481 stations/workspace_file.py:486
-#: stations/workspace_file.py:490
+#: stations/workspace_file.py:493 stations/workspace_file.py:498
+#: stations/workspace_file.py:502
 msgid "its break detection settings are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:496
+#: stations/workspace_file.py:508
 msgid "its break detection settings are out of range."
 msgstr ""
 
-#: stations/workspace_file.py:518
+#: stations/workspace_file.py:530
 msgid "its station history file is missing."
 msgstr ""
 
-#: stations/workspace_file.py:522
+#: stations/workspace_file.py:534
 msgid "the station history file is not the one saved (its SHA-256 differs)."
 msgstr ""
 
-#: stations/workspace_file.py:526
+#: stations/workspace_file.py:538
 msgid "its station history file cannot be read."
 msgstr ""
 
-#: stations/workspace_file.py:547
+#: stations/workspace_file.py:573
 msgid "it lists no stations."
 msgstr ""
 
-#: stations/workspace_file.py:550
+#: stations/workspace_file.py:576
 #, python-format
 msgid ""
 "This workspace file has %(count)d stations; at most %(max)d can be opened."
 msgstr ""
 
-#: stations/workspace_file.py:556
+#: stations/workspace_file.py:582
 #, python-format
 msgid "station %(n)d is not described."
 msgstr ""
 
-#: stations/workspace_file.py:560
+#: stations/workspace_file.py:586
 #, python-format
 msgid "station %(n)d has no name."
 msgstr ""
 
-#: stations/workspace_file.py:562
+#: stations/workspace_file.py:588
 #, python-format
 msgid "the file of %(name)s is missing."
 msgstr ""
 
-#: stations/workspace_file.py:566
+#: stations/workspace_file.py:592
 #, python-format
 msgid "%(name)s has no %(what)s."
 msgstr ""
 
-#: stations/workspace_file.py:571
+#: stations/workspace_file.py:597
 #, python-format
 msgid "the index values of %(name)s are not valid."
 msgstr ""
 
-#: stations/workspace_file.py:575
+#: stations/workspace_file.py:601
 #, python-format
 msgid "%(name)s has no SHA-256."
 msgstr ""
 
-#: stations/workspace_file.py:582
+#: stations/workspace_file.py:608
 #, python-format
 msgid "the file of %(name)s is not the one saved (its SHA-256 differs)."
 msgstr ""
 
-#: stations/workspace_file.py:615
+#: stations/workspace_file.py:642
 msgid "its name is not valid."
 msgstr ""
 
-#: stations/workspace_file.py:719
+#: stations/workspace_file.py:753
 #, python-format
 msgid "%(name)s cannot be opened: %(problem)s"
 msgstr ""
 
-#: stations/workspace_file.py:777
+#: stations/workspace_file.py:811
 #, python-format
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""
 
-#: stations/workspace_files.py:111 stations/workspace_files.py:638
+#: stations/workspace_files.py:111 stations/workspace_files.py:645
 msgid "checking"
 msgstr ""
 
@@ -16500,16 +16560,16 @@ msgstr ""
 msgid "waiting"
 msgstr ""
 
-#: stations/workspace_files.py:350
+#: stations/workspace_files.py:357
 #, python-format
 msgid "%(settings)s (otherwise the ET-SCI defaults)"
 msgstr ""
 
-#: stations/workspace_files.py:354
+#: stations/workspace_files.py:361
 msgid "the ET-SCI default settings"
 msgstr ""
 
-#: stations/workspace_files.py:356
+#: stations/workspace_files.py:363
 #, python-format
 msgid ""
 "Climate indices for %(count)s station were calculated with %(software)s "
@@ -16522,7 +16582,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/workspace_files.py:374
+#: stations/workspace_files.py:381
 #, python-format
 msgid ""
 "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "

@@ -16,6 +16,8 @@ install and the tests behave as before. In hosted mode:
   recalculation of all its stations, count as one job in each of these, whatever the
   number of stations: the change is checked once, with its first job, and its other jobs
   are let through.
+  Downloads of station records (#398) wait in a queue of their own and count apart in the
+  first and the last of these, and with the calculations in the daily one.
 - **Disk** (:func:`check_disk`): no upload and no job while ``MEDIA_ROOT``'s disk has less
   than ``MIN_FREE_DISK_GB`` free.
 - **Speculative runs** (#178, :func:`check_speculative_quotas`): the station calculation
@@ -47,9 +49,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
+
+from climpact_web.jobs.registry import DOWNLOADS
 
 logger = logging.getLogger("climpact_web.limits")
 
@@ -205,10 +210,20 @@ def change_admitted(change: str) -> bool:
     )
 
 
-def check_job_quotas(request, change: str = "") -> None:
+def _lane_q(downloads: bool) -> Q:
+    """The jobs of the worker's download lane, or all the others."""
+    lane = Q(kind__in=DOWNLOADS)
+    return lane if downloads else ~lane
+
+
+def check_job_quotas(request, change: str = "", kind: str = "") -> None:
     """Refuse a new job (or a retry) when the queue, the disk or this client's quotas are
     full (hosted mode). A job of a change already admitted is let through: the change
-    counts once (#254)."""
+    counts once (#254).
+
+    Downloads (``kind`` in the registry's ``DOWNLOADS``, #398) have a queue of their own, so
+    only they are refused when it is full, and only they count in it; the same goes for a
+    client's active jobs. The daily quota is one for both."""
     if not settings.IS_HOSTED:
         return
     from climpact_web.jobs.models import Job, JobStart, Status, change_groups, ordinary_q
@@ -216,27 +231,22 @@ def check_job_quotas(request, change: str = "") -> None:
     check_disk()
     if change_admitted(change):
         return
+    downloads = kind in DOWNLOADS
+    lane = Job.objects.filter(ordinary_q(), _lane_q(downloads), cancel_requested=False)
     if settings.MAX_QUEUED_JOBS > 0:
-        queued = change_groups(
-            Job.objects.filter(ordinary_q(), status=Status.QUEUED, cancel_requested=False)
-        )
+        queued = change_groups(lane.filter(status=Status.QUEUED))
         if queued >= settings.MAX_QUEUED_JOBS:
             raise Refused(f"queue-full:{queued}", str(BUSY_MESSAGE), status=503, retry_after=300)
     key = client_key(request)
     if settings.MAX_ACTIVE_JOBS_PER_IP > 0:
-        active = change_groups(
-            Job.objects.filter(
-                ordinary_q(),
-                client=key,
-                status__in=(Status.QUEUED, Status.RUNNING),
-                cancel_requested=False,
-            )
-        )
+        active = change_groups(lane.filter(client=key, status__in=(Status.QUEUED, Status.RUNNING)))
         limit = settings.MAX_ACTIVE_JOBS_PER_IP
         if active >= limit:
             raise Refused(
                 f"active-quota:{active}",
-                ngettext(
+                _("Wait for the station data you asked for to arrive, then try again.")
+                if downloads
+                else ngettext(
                     "You already have %(count)d calculation waiting or running. Wait for it "
                     "to finish (or cancel it on the Jobs page), then try again.",
                     "You already have %(count)d calculations waiting or running. Wait for "
@@ -280,16 +290,13 @@ def check_speculative_quotas(request, change: str = "") -> None:
     check_disk()
     if settings.SPECULATIVE_MAX_QUEUED <= 0:
         raise Refused("speculative-off", str(BUSY_MESSAGE), status=503)
-    queued = change_groups(Job.objects.filter(status=Status.QUEUED, cancel_requested=False))
+    waiting = Job.objects.filter(_lane_q(downloads=False), cancel_requested=False)
+    queued = change_groups(waiting.filter(status=Status.QUEUED))
     if queued >= settings.SPECULATIVE_MAX_QUEUED:
         raise Refused(f"speculative-queue:{queued}", str(BUSY_MESSAGE), status=503)
     if settings.MAX_ACTIVE_JOBS_PER_IP > 0:
         active = change_groups(
-            Job.objects.filter(
-                client=client_key(request),
-                status__in=(Status.QUEUED, Status.RUNNING),
-                cancel_requested=False,
-            ),
+            waiting.filter(client=client_key(request), status__in=(Status.QUEUED, Status.RUNNING)),
             besides=change,
         )
         if active >= settings.MAX_ACTIVE_JOBS_PER_IP:

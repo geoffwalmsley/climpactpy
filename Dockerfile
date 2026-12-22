@@ -75,6 +75,7 @@ COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder /opt/climpact /opt/climpact
 COPY --chmod=0755 docker/entrypoint.sh /usr/local/bin/climpact-entrypoint
 COPY --chmod=0755 docker/healthcheck.py /usr/local/bin/climpact-healthcheck
+COPY --chmod=0755 docker/station-proxy.py /usr/local/bin/climpact-station-proxy
 
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONDONTWRITEBYTECODE=1 \

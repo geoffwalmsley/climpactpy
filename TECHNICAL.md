@@ -90,7 +90,8 @@ scripts/             build-css.sh, fetch-tailwind.sh, image.sh; set_version.py,
                      check_dists.py, smoke_dists.sh, fetch_published.py, zenodo.py (the releases);
                      conda_recipes.py (conda-forge)
 Dockerfile           the production image of the web app (#120; see [Deployment](#deployment))
-docker/              its entrypoint (`entrypoint.sh`, the roles) and `healthcheck.py`
+docker/              its entrypoint (`entrypoint.sh`, the roles), `healthcheck.py` and
+                     `station-proxy.py`, the hosted worker's way out to NOAA (#398)
 .dockerignore        keeps everything but the two packages' sources, the pyproject files
                      and uv.lock out of the image's build context
 deploy/              the hosted stack on one Droplet (#121): `compose.yaml` and
@@ -126,7 +127,8 @@ src/climpact/
                      and CSV exports): table.py, rows.py, mapping.py, guess.py, cells.py,
                      convert.py, command.py
   sources/           public archives (#397, not in R; see Public station records):
-                     ghcn.py (the list, search, records), command.py
+                     ghcn.py (downloads, the list, search, records), files.py (the station
+                     file and its source), command.py
   modules.py         QCModule, HomogeneityModule, IndexModule; plugin discovery (entry
                      points); module options (Option); run_pipeline(): QC ->
                      homogeneity -> indices
@@ -517,8 +519,20 @@ GHCN-Daily, NOAA's archive.
   divides by 10 and reads a value with a QFLAG as missing. `station_lines()` writes a row for
   every day, tab-separated, -99.9 for missing.
 - **Where files are kept.** The user's cache folder (platformdirs), or `$CLIMPACT_CACHE`. When
-  a newer copy can't be downloaded, the kept one is used and `problem` says why. A download
-  replaces the kept copy only when it is complete.
+  a newer copy can't be downloaded, the kept one is used and `problem` says why.
+- **Downloads** (`fetch()`, #398). A new file replaces the kept one only when it is complete
+  and can be read: a record must be the station asked for, with no day twice, and a list must
+  have at least half the stations of the kept one. A redirect is followed only to https on
+  `HOSTS` (`www.ncei.noaa.gov`). No compression is asked for and a compressed answer is
+  refused, so the size limits (50 MB for a record, 100 MB for the list's three files) hold
+  for what is read too. `Download` holds what the web app sets and the command line leaves at
+  its defaults: the folder, a proxy, the time limits, and callbacks for progress and for
+  making room. `NotFound` and `Unavailable` (the server's fault, so it may work later) are
+  the kinds of `SourceError`. The requests carry Python's own `User-Agent` and nothing about
+  the user or Climpact.
+- **`write_station_files()`** (`sources/files.py`) writes a record as `NAME_ID.txt` and
+  `NAME_ID.source.json`, for the command and the web app. `missing_days()` counts the days
+  without a value in each year.
 
 `reference/fetch_ghcn.py` makes the parity inputs with the same functions. On 22 December 2026
 it downloaded the 13 GHCN stations again and gave the committed files byte for byte.
@@ -3422,7 +3436,7 @@ packages/climpact-web/src/climpact_web/
                      gridded-indices (thin wrappers of the core functions); qc also runs
                      the homogeneity module detect when given its options (#365)
     worker.py        claiming, progress writes, heartbeats, dead-worker detection, the
-                     worker loop (JobWorker)
+                     worker loop (JobWorker) and its two lanes (run_lanes, #398)
     retention.py     purge_expired: old jobs and their folders
     storage.py       LocalJobStorage: the per-job folders (the S3 hook for #12)
     stages.py        readable names of the core's progress stages, in words only (#226)
@@ -3432,6 +3446,12 @@ packages/climpact-web/src/climpact_web/
     context_processors.py  `job_retention_days` for every template
     management/commands/  runworker, purgejobs
     templates/jobs/  job_list.html, job_detail.html, _progress.html, _status.html
+  archive/           station records from NOAA (label `archive`, no models or pages yet; see
+                     [Station records from NOAA](#station-records-from-noaa), #398)
+    service.py       what pages call: the list, starting a download, what a fetch brought
+    runners.py       the jobs station-list and station-fetch
+    cache.py         the folder of kept files and its size limit
+    messages.py      why a download failed, in plain words
   stations/          the single-station workspace (label `stations`, see
                      [A station's pages](#a-stations-pages))
     models.py        Workspace (stations and their shared settings, #231, #254), Station
@@ -3723,6 +3743,8 @@ packages/climpact-web/tests/
                      (test_catalogue.py, #205), static files, the command, jobs
                      (test_jobs.py), the worker as a real process (test_worker_process.py),
                      several workers on Postgres (test_queue_postgres.py, #119),
+                     station records from NOAA (test_archive.py) and the proxy they come
+                     through (test_station_proxy.py, #398),
                      a station's setup page (test_stations.py, #201), Add stations
                      (test_add_stations.py, #233), files in other formats
                      (test_import_files.py, with the files import_samples.py makes, #396), Quality (test_qc_review.py; out of date,
@@ -3742,7 +3764,7 @@ packages/climpact-web/tests/
 ```
 
 Apps, one per area, each added by the ticket that needs it: `jobs` (the job model,
-worker and progress pages, #73), `stations` (a station's pages, #76-#78, the downloads
+worker and progress pages, #73), `archive` (station records from NOAA, #398), `stations` (a station's pages, #76-#78, the downloads
 page, #79, and the sector comparison, #90), `batch` (#80), `gridded` (#85), `help` (#81) and `charts` (#75). `core` keeps what every page shares.
 
 Templates and static files live inside the package, so the wheel carries them (hatchling
@@ -3813,6 +3835,8 @@ the variable.
 | `CLIMPACT_WEB_SPECULATIVE_MAX_QUEUED` | `3` | hosted mode: no speculative station run (#178) while this many jobs wait; `0` turns speculative runs off |
 | `CLIMPACT_WEB_MIN_FREE_DISK_GB` | `2` | hosted mode: no upload and no new job while `MEDIA_ROOT`'s disk has less free space; `0` turns it off |
 | `CLIMPACT_WEB_JOB_TIME_LIMIT_MINUTES` | `60` | hosted mode: wall-clock limit on one job; `0` is none (see [Background jobs](#background-jobs)) |
+| `CLIMPACT_WEB_STATIONS_CACHE_MB` | `1000` | the most disk for the station list and records downloaded from NOAA, at least 250 (see [Station records from NOAA](#station-records-from-noaa)) |
+| `CLIMPACT_WEB_STATIONS_PROXY` | none | the HTTP proxy the worker downloads them through; `compose.yaml` sets it to `http://station-proxy:3128` |
 | `CLIMPACT_WEB_TRUSTED_PROXY` | none (`*` in the image) | the `climpact-web` server (waitress) trusts `X-Forwarded-Proto` and `X-Forwarded-For` from this address (`*`: any peer) and takes the request's scheme and client address from them; read by `cli.proxy_options`, not by the settings |
 
 Both modes also send a strict Content Security Policy (see
@@ -4103,6 +4127,7 @@ docker compose up -d --wait                           # without the tunnel, e.g.
 | `migrate` | the image's `migrate` role once, after `db` is healthy; exits 0 | 512 MB |
 | `web` | the `web` role; the image's `/healthz` health check | 768 MB |
 | `worker` | the `worker` role (one `runworker`); 120 s to stop, so the running job is queued again (see [Deploy on release](#deploy-on-release)) | 1 GB |
+| `station-proxy` | `docker/station-proxy.py` from the app image: the worker's way out, to `www.ncei.noaa.gov` only (#398) | 64 MB |
 | `purge` | a shell loop: the `purge` role (`purgejobs`) at start and then every 24 h | 512 MB |
 | `deploy-hook` | `deploy/deploy-hook.py` (bind-mounted, read-only) on the app Dockerfile's `python:3.12-slim` base image, as uid 10001; drops deploy requests into `./hook` (#126, [Deploy on release](#deploy-on-release)) | 64 MB |
 | `cloudflared` | `cloudflare/cloudflared` `tunnel --no-autoupdate run`, only with the `tunnel` profile; starts once `web` is healthy | 128 MB |
@@ -4126,10 +4151,22 @@ and [Image in CI and on ghcr.io](#image-in-ci-and-on-ghcrio)). The package
 is public, so the Droplet pulls it without credentials. Compose never builds it.
 
 **Networks and ports.** No service publishes a port on the host. The app containers and
-`db` share `backend`, an `internal` network with no route out. Two services are also on
-`egress`: `cloudflared`, to dial out to Cloudflare, and `web`, to check Turnstile tokens
-with `challenges.cloudflare.com` (#125). The worker, `migrate`, `purge`, `deploy-hook`
-and `db` have no route out. The tunnel's public hostname (`climpact.app`) is
+`db` share `backend`, an `internal` network with no route out. Three services are also on
+`egress`: `cloudflared`, to dial out to Cloudflare, `web`, to check Turnstile tokens
+with `challenges.cloudflare.com` (#125), and `station-proxy`. The worker, `migrate`, `purge`,
+`deploy-hook` and `db` have no route out.
+
+The worker downloads station records (#398), so it shares a second internal network,
+`stations`, with `station-proxy` alone. That is an HTTP proxy of about 150 lines of standard
+library Python: it answers `CONNECT www.ncei.noaa.gov:443` and refuses every other host, port
+and method. So the network decides what the worker can reach, whatever its code asks for, and
+a new host needs a change to the service's `command`. The connection is encrypted from the
+worker to NOAA; the proxy passes on bytes it can't read, 20 connections at most, and closes
+one that is idle for 60 s. It gets no settings, secrets or volumes. Its script is in the app
+image, not in `deploy/`: the `update.sh` already on the Droplet fetches only the files it
+knows, so a new bind-mounted file would be missing on the first deploy and roll it back.
+Rejected: putting the worker on `egress`, as `web` is, which opens the whole internet to it;
+and Squid, one more image and configuration language for one rule. The tunnel's public hostname (`climpact.app`) is
 routed to `http://web:8000` in the tunnel's configuration at Cloudflare (#123), and its
 path `_deploy` to `http://deploy-hook:9000` (#126), so the Droplet needs no inbound
 traffic at all.
@@ -4599,9 +4636,13 @@ the retry view calls it before re-queuing. In order:
 | Check | Refused when | Answer |
 | --- | --- | --- |
 | disk (`check_disk`, also every `human_required` and `disk_required` POST) | `MEDIA_ROOT`'s disk (or its nearest existing parent) has under `MIN_FREE_DISK_GB` free | 503, "busy, try again in a few minutes", `Retry-After: 600` |
-| queue | `MAX_QUEUED_JOBS` or more jobs wait (not cancelled) | 503, the same message, `Retry-After: 300` |
-| active jobs | the client has `MAX_ACTIVE_JOBS_PER_IP` or more jobs waiting or running (not cancelled) | 429, how many, and to wait or cancel one |
+| queue | `MAX_QUEUED_JOBS` or more jobs of the same lane wait (not cancelled) | 503, the same message, `Retry-After: 300` |
+| active jobs | the client has `MAX_ACTIVE_JOBS_PER_IP` or more jobs of the same lane waiting or running (not cancelled) | 429, how many, and to wait or cancel one |
 | daily jobs | the client has started `MAX_DAILY_JOBS_PER_IP` or more jobs in 24 hours (`JobStart` rows) | 429, try tomorrow or install Climpact locally |
+
+The lanes are the calculations and the downloads from NOAA (#398): each has its own queue and
+active count, so downloads that pile up behind a slow server refuse no calculation. The daily
+count is one for both: a fetch, of one station or ten, is a start like any other.
 
 The jobs of one change (`params["change"]`, #254: a workspace's recalculation of all its
 stations, a station's checks and run after a change to its details, a new station's checks
@@ -4616,7 +4657,7 @@ checks and its run), room for a day of, say, 10 new stations and 40 changes to s
 The queue and active-jobs counts leave out speculative runs (#178, `jobs.models.ordinary_q`),
 and a speculative run records no `JobStart`: see "Speculative calculation" in [A station's pages](#a-stations-pages).
 A speculative run has its own check, `check_speculative_quotas`: the disk as above, fewer
-than `SPECULATIVE_MAX_QUEUED` (default 3) jobs of any kind waiting, and fewer than
+than `SPECULATIVE_MAX_QUEUED` (default 3) calculations, speculative ones too, waiting, and fewer than
 `MAX_ACTIVE_JOBS_PER_IP` jobs of the client's (speculative or not) waiting or running,
 each change counted once and the run's own change, already the client's through the checks
 queued with it, left out (#254). Its
@@ -4651,7 +4692,7 @@ missing, forged, too long and valid tokens, Cloudflare unreachable, each quota a
 (and that local mode has none), a refused station on Add stations (#351), retries, the
 purge of `JobStart`, the soft time limit, and the heartbeat's hard stop.
 `test_deploy_files.py` checks that `.env.example` and `compose.yaml` carry every setting,
-and that `web` is the only app service on `egress`.
+and that `web` is the only app service on `egress` besides `station-proxy`.
 
 ### Image in CI and on ghcr.io
 
@@ -4669,7 +4710,7 @@ locally, in CI and in a release:
 | Step | Does |
 | --- | --- |
 | `build <image>` | `docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load`, with a local layer cache (`BUILDX_CACHE_FROM`/`_TO`) and the version and revision as OCI labels |
-| `smoke <image>` | runs the image as deployed (`--read-only`, tmpfs `/tmp`, a media volume, the hosted variables) against an empty Postgres on `SMOKE_NETWORK`: `migrate`; `manage check --deploy` (fails on errors only: the HSTS warning is expected); the `web` role, whose `/healthz` must report the database ok, whose landing page must answer 200 behind `X-Forwarded-Proto: https` and 301 without it, running as uid 10001 on a read-only root, until Docker's `HEALTHCHECK` reports healthy; the built-in Sydney sample as a station job (with the zip) through `worker --once`; and a clean exit 0 on `docker stop` |
+| `smoke <image>` | runs the image as deployed (`--read-only`, tmpfs `/tmp`, a media volume, the hosted variables) against an empty Postgres on `SMOKE_NETWORK`: `migrate`; `manage check --deploy` (fails on errors only: the HSTS warning is expected); the `web` role, whose `/healthz` must report the database ok, whose landing page must answer 200 behind `X-Forwarded-Proto: https` and 301 without it, running as uid 10001 on a read-only root, until Docker's `HEALTHCHECK` reports healthy; the built-in Sydney sample as a station job (with the zip) through `worker --once`; `station-proxy` as in `compose.yaml`, which must refuse `example.org` (#398); and a clean exit 0 on `docker stop` |
 | `scan <image>` | Grype (`anchore/grype` v0.121.0, its official image pinned by digest) over `docker save`'s archive: the table in the log, the counts by severity and the critical findings in the job summary, and a warning annotation when there are criticals; never fails the build (yet) |
 | `tags <git tag> <prerelease>` | the registry tags: `X.Y.Z` for `vX.Y.Z`, plus `latest` only when the release is not marked pre-release and has no `a`/`b`/`rc` suffix; any other tag shape fails. `tags-selftest` checks it on fixed cases |
 | `publish <image> <repo> <tags>` | `docker tag` and `docker push` each tag |
@@ -5316,7 +5357,10 @@ runs hosted mode against a Postgres 16 service container: `check --deploy`, `mig
 `test_worker_process.py` runs the worker as a real process on a SQLite file: killed with
 SIGKILL in the middle of a station run, the job is failed by `purgejobs` once the heartbeat
 is stale, and after a retry a new worker runs it to the end; stopped with SIGTERM, the job
-is queued again. `test_cli.py` checks that `climpact-web` starts a worker and stops it. `test_cli.py::test_proxy_options` and
+is queued again. With a proxy that takes the connection and says nothing in NOAA's place, a
+station run finishes while the download waits (#398). `test_archive.py` runs the download jobs
+against a server on this computer, and `test_station_proxy.py` the proxy; neither uses the
+network. `test_cli.py` checks that `climpact-web` starts a worker and stops it. `test_cli.py::test_proxy_options` and
 `test_proxy_headers_reach_django` check the waitress options for a trusted proxy and that
 `X-Forwarded-Proto` then becomes the request's scheme. The image itself is built and
 smoke-tested in CI's `image` job against Postgres too (see
@@ -5430,7 +5474,14 @@ the gridded ones and a station's sector comparison (#90) the sector ones. The `s
 `run_station`). The core is imported inside each runner, so the web server never imports
 xclim.
 
-**The worker** (`jobs/worker.py`, `JobWorker`) runs one job at a time:
+**The worker** (`jobs/worker.py`). A `JobWorker` runs one job at a time. `runworker` runs two in
+one process (`run_lanes`, #398): one for the calculations and, in a thread, one for the
+downloads, the kinds registered with `downloads=True`
+([Station records from NOAA](#station-records-from-noaa)). A download mostly waits, so a slow
+or silent server delays no calculation, and opening a station doesn't wait for someone's
+batch. A process of its own would cost about 230 MB more. Both have the worker's name, and
+stop and crash together. `runworker --once` runs every kind in one lane.
+
 
 - *Claiming* is atomic. Where the database has `SELECT ... FOR UPDATE SKIP LOCKED`
   (Postgres), the oldest unlocked queued row is locked and marked running in one
@@ -5566,6 +5617,64 @@ the later screens' URLs (a stub URLconf), and the snapshot command.
 (`test_charts.py` those of the chart assets);
 `test_static.py` checks logical properties in every stylesheet and that `ui.js` has no
 imports or network requests.
+
+### Station records from NOAA
+
+`climpact_web.archive` (#398) gets the station list and single records of GHCN-Daily for the
+pages of #399, with the core's `climpact.sources`
+([Public station records](#public-station-records)). It has no pages, models or addresses of
+its own yet.
+
+**The worker downloads, as jobs.** A web request never waits for NOAA: it reads what is kept,
+or queues a job. The alternative, fetching in `web`, would hold one of its four threads for
+as long as NOAA takes (a record is up to 18 MB), and `web` can reach the whole internet.
+
+**For a page** (`archive/service.py`):
+
+| Function | Gives |
+| --- | --- |
+| `stations()` | a `Stations`: `table` (search it with `climpact.sources.ghcn.search`; `None` before the first download), `downloaded`, `outdated` (a week old, or none), `job` (downloading it now), `problem` (why the last try failed). It never asks NOAA |
+| `start_list_download(request)` | the job that downloads the list (48 MB), for a local install when the user asks; the one already running, or `None` when the list is up to date |
+| `start_fetch(request, ids, change="")` | the job that fetches 1 to `STATIONS_PER_FETCH` (10) stations by id: to open a station or to add the chosen ones. The same stations again within a day give the same job, so opening one twice counts once. `StationChoiceError` (its message is for the user) for none, too many, or an id that isn't one or isn't in the kept list |
+| `fetched(job)` | when that job has succeeded, a `Fetched` per station (id, name, place, first and last day, `missing` days per variable and year, `downloaded`, `older_copy`, the paths `file` and `source`) and a `Failure` (id, reason, message) per station that didn't come |
+
+`ghcn.citation(station.downloaded)` and `ghcn.TERMS` go with the data. The jobs belong to the
+session: follow them with `jobs:progress`, `job.error` and `jobs:cancel`. The weekly job of
+the hosted site belongs to nobody, so a page shows it from `stations().job` itself. A view
+whose POST calls a `start_` function needs `human_required` or `disk_required` and its
+address in `rate-limit.txt`, which `test_deploy_files.py` checks. Copy the files into the
+station when it is added: they go with the job, after `JOB_RETENTION_DAYS`.
+
+**The list.** The hosted site downloads it when it is 7 days old (`STATIONS_LIST_DAYS`), and at
+first start: the download lane calls `refresh_list_if_due` every hour (the registry's
+`HOURLY`; not in a purge or `runworker --once`), which queues a job that waits for the lane to
+be free, as a speculative run does. After a failure it is tried again 6
+hours later, and the kept list goes on answering. A local install never downloads it by
+itself. `web` keeps the table in memory (132,790 stations, about 50 MB) until the file
+changes; a search takes 10 ms. Making a new list takes about 200 MB in the worker for a few
+seconds.
+
+**When NOAA doesn't answer.** 15 s without an answer, 3 minutes for a record or 10 for a job is
+a failure. After the first, the job asks for no other station, and for a minute no job does:
+they use the kept copies, whatever their age (`older_copy`), and say so. A job fails only
+when no station came. Nothing else waits for NOAA: the downloads have
+[a lane](#background-jobs) and [a queue](#security-of-the-hosted-site) of their own, and
+`station-proxy`'s health is not NOAA's.
+
+**What is kept** is in `<MEDIA_ROOT>/ghcn`, today's copy of a record being used again for every
+visitor. The folder never exceeds `CLIMPACT_WEB_STATIONS_CACHE_MB`: before a download, room is
+made for the largest it can be by deleting the records downloaded longest ago. On the hosted
+site nothing is downloaded when that would leave less than `MIN_FREE_DISK_GB` free, and a
+disk that fills during a download fails the job with a message. Two jobs for one station run
+one after the other, so the second finds the copy; with more workers both would download it,
+and each replaces the file whole. The purge deletes what a killed worker left.
+
+**Measured** on the compose stack (22 December 2026, arm64 image, real downloads): the list in
+14 s; two records of 18 and 8 MB in 10 s; the worker's peak memory over the list, the records
+and a Sydney run 490 MiB of its 1 GB; the proxy 19 MiB. From the worker, NOAA by name and by
+address, and `example.org`, `github.com` and `web` through the proxy, were all refused. With
+the proxy stopped, a Sydney run took its usual 3 s, `/healthz` was well and today's kept
+record was still served.
 
 ### A station's pages
 

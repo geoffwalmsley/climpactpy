@@ -74,7 +74,7 @@ def create_job(
         check_speculative_quotas(request, change)
         params = {**params, SPECULATIVE: True}
     else:
-        check_job_quotas(request, change)
+        check_job_quotas(request, change, kind)
     if change:
         params = {**params, CHANGE: change}
     storage = get_storage()
@@ -225,7 +225,7 @@ def job_retry(request, job_id):
     as a new job for the hosted limits; no human check, since it starts no new upload."""
     job = get_job(request, job_id)
     if job.can_retry:
-        check_job_quotas(request)
+        check_job_quotas(request, kind=job.kind)
         if job.retry():
             record_job_start(request, job.kind)
     return _back(request, job_id)

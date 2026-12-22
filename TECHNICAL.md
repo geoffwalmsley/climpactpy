@@ -4392,8 +4392,13 @@ but keeps the database as the new release's migrations left it (reversing them w
 each migration's target, and data migrations may not reverse). So a release's migrations
 must keep working with the previous release's code (add columns and tables; drop or rename
 them a release later), or its release notes must say that a rollback needs a database
-restore. Django runs each migration in a transaction on Postgres, so a migration that
-fails leaves nothing half-applied.
+restore. A new column that must have a value needs a default in the database (`db_default`):
+Django's `default` is only in the new code, and the old code's inserts would fail, as they
+did for `Workspace.break_detection` until #452. `check_previous_release_adds_rows`
+(`tests/migration_workspaces.py`, on SQLite and Postgres) adds a workspace with the previous
+release's models; set its `PREVIOUS_RELEASE` to that release's migrations after each release.
+Django runs each migration in a transaction on Postgres, so a migration that fails leaves
+nothing half-applied.
 
 **The worker on SIGTERM.** `runworker` sets the worker's stop flag; the running job
 raises `JobInterrupted` at its next progress step and is queued again, and the new worker

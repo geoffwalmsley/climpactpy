@@ -101,8 +101,9 @@ class Workspace(models.Model):
     # core's homogeneity module ``detect``, and its options (stations.breaks.settings_of),
     # empty for the defaults (on, every test, variable and series, 95%, 5 years); with a
     # station history file, its name and SHA-256 under "history" (the file is kept in the
-    # workspace's folder, breaks.history_path).
-    break_detection = models.JSONField(default=dict, blank=True)
+    # workspace's folder, breaks.history_path). With a default in the database too: 0.2.0,
+    # which a failed deploy of 0.3.0 rolls back to, adds workspaces without it (#452).
+    break_detection = models.JSONField(default=dict, db_default={}, blank=True)
     # The last change to the settings, while it can be undone (#254, workspace.undo): its
     # id (the ``change`` of the jobs it queued), the settings before it, and each station's
     # jobs and own index values before it. Empty when there is nothing to undo.

@@ -12,6 +12,9 @@ leaves the database fully migrated.
 :func:`check` also runs #254's migration from #253's models: a station's base period,
 thresholds and the settings of its latest run move onto its workspace; and #255's: a
 batch's base period moves onto its workspace, and back when reversed.
+
+:func:`check` ends with a rollback (#452): the code of the previous release adds a workspace
+to the fully migrated database.
 """
 
 from __future__ import annotations
@@ -56,6 +59,7 @@ def check(media_root) -> None:
 
     check_settings_move()
     check_batch_base_period()
+    check_previous_release_adds_rows()
 
 
 def check_settings_move() -> None:
@@ -141,3 +145,21 @@ def check_batch_base_period() -> None:
     )
     assert back.objects.get(pk=batch.pk).base_start == 1991
     call_command("migrate", verbosity=0)
+
+
+# The migrations of the latest release, 0.2.0: what a failed deploy goes back to.
+PREVIOUS_RELEASE = [("stations", "0007_workspace_settings")]
+
+
+def check_previous_release_adds_rows() -> None:
+    """#452: ``deploy/update.sh`` rolls back to the previous release without undoing the
+    migrations, so its code, which knows no ``break_detection``, must be able to add a
+    workspace: a column added since needs a default in the database."""
+    from django.db import connection
+    from django.db.migrations.executor import MigrationExecutor
+
+    from climpact_web.stations.models import Workspace
+
+    old = MigrationExecutor(connection).loader.project_state(PREVIOUS_RELEASE).apps
+    space = old.get_model("stations", "Workspace").objects.create(owner="t")
+    assert Workspace.objects.get(pk=space.pk).break_detection == {}

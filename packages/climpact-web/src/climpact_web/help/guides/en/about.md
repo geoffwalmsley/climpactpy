@@ -34,7 +34,7 @@ layout and values. Results from the two can be compared directly.
 | Trends, base-period means and grid means for gridded data | [Gridded data](guide:gridded#output-files), `trends.nc` |
 | A PDF report for each station | The station's Files |
 | Public records found and downloaded from NOAA's archive | [`climpact stations`](guide:command-line#stations-search) |
-| Spreadsheets and CSV exports turned into station files | [`climpact convert`](guide:command-line#convert) |
+| Spreadsheets and CSV exports read as they are | [Add stations](guide:station-file#other-files), and [`climpact convert`](guide:command-line#convert) |
 | Checks and indices added by other packages | [Plugins](guide:command-line#plugins) |
 
 Name this software and its version when you report results from any of these. A reader

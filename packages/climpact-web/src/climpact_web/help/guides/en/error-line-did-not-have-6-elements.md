@@ -40,6 +40,6 @@ too large in the quality checks, and replace them with -99.9.
 corrections. It lists every problem with its line, not only the first, and warns about -999,
 -9999 and similar values. `climpact run` gives the same warning.
 
-If your data are in a spreadsheet or a CSV export, [`climpact convert`](guide:command-line#convert)
-can make the station file for you. It reads dates in one column, semicolons, decimal commas
-and other missing-value codes.
+It also reads spreadsheets and CSV exports as they are: dates in one column, semicolons,
+decimal commas and other missing-value codes. See
+[Spreadsheets and other files](guide:station-file#other-files).

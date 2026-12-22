@@ -10,6 +10,16 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 - **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
   latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
   methods text" and "How to cite it" give it instead of the repository's address.
+- **Add stations reads spreadsheets and other files** (#396): Excel workbooks, CSV exports and
+  text files with the columns in any order, dates in one column, a row a month, several stations
+  in a file or a file for each variable. It shows the file beside how Climpact reads it, says why, and
+  asks what the file can't settle, such as whether 01/02/1961 is in January or February. Later
+  files with the same columns are read the same way. Files in Climpact's own format go
+  straight to the table, as before. `climpact_run.json` and the workspace file record how each
+  file was made (`converted_from`).
+- **The review table's "12 of 30 base years"** counts only years with at most 15 days
+  missing, for the variable with the fewest (#396). It counted every year between the first and
+  the last.
 
 ## 0.3.0 - 2026-12-22
 

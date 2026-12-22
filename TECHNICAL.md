@@ -8976,7 +8976,7 @@ uv run pytest -m browser    # the browser accessibility checks, before a PR touc
   `uv run climpact batch <metadata file> <data dir> --out <dir> [--workers N]`.
 - Python 3.12+, xclim 1.0.x, netCDF4 and dask (gridded data); matplotlib 3.8+ for the
   plots (the optional `plots` extra, also in the `dev` groups). The web package uses
-  Django 6.0.x (`django>=6.0,<6.1`; #117 moved it from 5.2 LTS). Python 3.14 is in the CI
+  Django 6.0.x (`django>=6.0.11,<6.1`, for its security fixes, #430; #117 moved it from 5.2 LTS). Python 3.14 is in the CI
   matrix because every compiled dependency has wheels for it: numpy, scipy, pandas,
   matplotlib, brotli and psycopg-binary ship cp314 wheels, and netCDF4 and cftime ship
   `cp311-abi3` wheels, which cover it (xarray, xclim and Django are pure Python).

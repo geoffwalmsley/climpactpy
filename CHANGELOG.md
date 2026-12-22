@@ -16,6 +16,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   breaks only and leaves the data unchanged. Climpact R has no homogeneity check; the
   tests match R's `trend` package and RHtestsV4 on the 14 reference stations.
 
+### climpact-web
+
+- **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
+  them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
+
 ## 0.2.0 - 2026-11-23
 
 The web app is redesigned around **workspaces** for people who already know Climpact: a

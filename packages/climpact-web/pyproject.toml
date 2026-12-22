@@ -31,7 +31,7 @@ dependencies = [
     # The core package with matplotlib for the plots and the PDF report (#79), pinned to
     # this package's own version: the two are released together with one version number
     # (RELEASING.md), and a test checks the pin equals both __version__ values.
-    "climpact[plots]==0.2.0",
+    "climpact[plots]==0.3.0",
     # 6.0 needs Python 3.12 (#117). The releases without December 2026's security fixes are
     # left out (#430). 6.1 too, since conda-forge has no newer 6.0 (#383).
     "django>=6.0.11,<6.2,!=6.1,!=6.1.1,!=6.1.2,!=6.1.3",

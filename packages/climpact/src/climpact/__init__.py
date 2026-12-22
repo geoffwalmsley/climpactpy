@@ -5,7 +5,7 @@ The public API, on one page: https://github.com/geoffwalmsley/climpactpy/blob/ma
 
 from importlib import import_module as _import_module
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 # Register the climdex missing-data method with xclim.
 from climpact import missing as _missing  # noqa: E402, F401

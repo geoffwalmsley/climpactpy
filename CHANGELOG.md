@@ -7,11 +7,27 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-22
+
+Climpact for Python goes beyond Climpact for R: it looks for breaks in a station's series,
+finds and downloads public station records, reads spreadsheets, and can be used from Python.
+Rain-only stations are judged on what they measure, and the help has a guide for people coming
+from RClimDex or Climpact for R. This release also has a **security** fix for anyone hosting
+the web app.
+
 **Sector correlations change** (#404). An index's correlation now leaves out the years
 without a value. Until 0.2.0 a missing index value was correlated as the number -99.9, as
 Climpact R does, which could create a correlation from the missing years alone or hide a
 real one: for Sydney and its sample wheat yields, frost days (0 in every year) correlated
 at -0.25. **Calculate again any sector correlation of a station with missing years.**
+
+### Upgrading the hosted site
+
+- **Paste `deploy/cloudflare/rate-limit.txt` into the rate-limiting rule again** (runbook
+  E6): it has one more line, for the break detection settings (#367). The new rule also works
+  with 0.2.0, so it can be pasted first.
+- Nothing else is needed. No setting changes, workspaces and results are kept, and 0.2.0 works
+  with the upgraded database if a deploy rolls back (#452).
 
 ### climpact
 
@@ -19,7 +35,6 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   number of years used and the 95% interval (`years`, `lower`, `upper`) after R's columns.
   An index with fewer than 10 years, or that does not vary, has no correlation.
   `--r-compatible` gives R's numbers and R's table.
-
 - Homogeneity break detection (#34): the built-in homogeneity module `detect`
   (`--homogeneity detect`) tests the annual and monthly mean TX and TN and the annual PRCP
   of a station with Pettitt's test, the SNHT and RHtestsV4's PMFred and PMTred, and writes
@@ -58,6 +73,15 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 
 ### climpact-web
 
+- **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
+  them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
+- Possible breaks (#365, #367): each station's checks also look for breaks in its series, and
+  its Quality page shows them on a chart with the tests that found them. The Stations table
+  has a Possible breaks column, and Workspace settings has the tests, variables, level and
+  shortest segment, a station history file, and a switch to turn it off. The data and the
+  indices do not change.
+- A workspace saved to a file by this version holds its break detection settings, and 0.2.0
+  cannot open it. Files saved by 0.2.0 open as before (#367).
 - About Climpact for Python (#376): a help page on who makes it, how it relates to Climpact
   for R and what Climpact for R does not have. Every page's footer says that the project is
   independent, not affiliated with or endorsed by WMO, ET-SCI or the authors of Climpact
@@ -87,13 +111,8 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
   first" with 66.7% missing, and the indices that need the other variables are one closed line
   instead of a warning.
-
-### climpact-web
-
 - Works with Django 6.1 too, and with dj-database-url 2.1, so that both packages can be
   published on conda-forge (#383).
-- **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
-  them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
 
 ## 0.2.0 - 2026-11-23
 

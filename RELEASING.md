@@ -148,7 +148,10 @@ The same steps for every version; the first two are below.
    ```
 
    In `CHANGELOG.md`, rename `## Unreleased` to `## 0.1.0rc1 - YYYY-MM-DD` (today) and
-   start a new empty `## Unreleased` above it. Commit (signed), push, open a pull request,
+   start a new empty `## Unreleased` above it. For a final version, set `PREVIOUS_RELEASE`
+   and `PREVIOUS_MIGRATIONS` in `packages/climpact-web/tests/migration_workspaces.py` to it: the
+   test that a failed deploy can roll back then starts from this release. A failing test says
+   what to write, and this pull request must add no migration. Commit (signed), push, open a pull request,
    wait for CI (its `dist` job builds and smoke-tests the packages at the new version) and
    merge it with a merge commit.
 

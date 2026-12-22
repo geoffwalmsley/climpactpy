@@ -15,6 +15,7 @@ from django.utils import timezone
 from test_indices_results import STATION, _station_upload, defaults, finish, ready_analysis
 from test_qc_review import run_next
 
+import climpact_web
 from climpact_web.jobs.models import Job, Status
 from climpact_web.jobs.retention import purge_expired
 from climpact_web.stations import workspace
@@ -682,3 +683,20 @@ def test_migration_drops_analyses_and_batches_and_keeps_their_jobs(settings):
     from migration_workspaces import check
 
     check(settings.MEDIA_ROOT)
+
+
+def test_the_rollback_is_checked_from_the_latest_release():
+    """#457: a pull request for a release names it in migration_workspaces.py. The version
+    of a pre-release stays out of it, as pre-releases are not deployed."""
+    from migration_workspaces import PREVIOUS_MIGRATIONS, PREVIOUS_RELEASE, latest_migrations
+    from packaging.version import Version
+
+    version = Version(climpact_web.__version__)
+    if version.is_prerelease:
+        assert Version(PREVIOUS_RELEASE) < version
+        return
+    assert str(version) == PREVIOUS_RELEASE, (
+        "In migration_workspaces.py, set PREVIOUS_RELEASE to this version and "
+        f"PREVIOUS_MIGRATIONS to {latest_migrations()}"
+    )
+    assert PREVIOUS_MIGRATIONS.keys() == latest_migrations().keys()

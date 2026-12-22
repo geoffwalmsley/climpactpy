@@ -18,6 +18,8 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ### climpact-web
 
+- Works with Django 6.1 too, and with dj-database-url 2.1, so that both packages can be
+  published on conda-forge (#383).
 - **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
   them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
 

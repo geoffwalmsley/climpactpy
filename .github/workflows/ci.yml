@@ -96,6 +96,11 @@ jobs:
           scripts/fetch-tailwind.sh
           scripts/build-css.sh
           git diff --exit-code -- packages/climpact-web/src/climpact_web/core/static/climpact_web/css/
+      - name: The newest Django we allow, on one Python
+        # uv.lock has Django 6.0, which the image runs. conda-forge has 6.1, and
+        # dj-database-url 2.1 (#383).
+        if: matrix.python-version == '3.13'
+        run: uv pip install "django>=6.1.4,<6.2" "dj-database-url==2.1.0"
       - name: Test
         env:
           CLIMPACT_REQUIRE_TAILWIND: "1"

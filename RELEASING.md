@@ -180,6 +180,35 @@ The same steps for every version; the first two are below.
   unticked. TestPyPI gets `0.1.0`, then after your approval it creates both projects on
   **PyPI**, and the image is pushed as `0.1.0` and `latest`.
 
+## conda-forge
+
+[conda-forge](https://conda-forge.org/) is where many climate scientists install from. The
+first time, submit both packages, **after a release that has #383 is on PyPI** (0.2.0 needs
+versions that conda-forge does not have). Your GitHub account becomes the recipes'
+maintainer: conda-forge writes to you about updates and problems.
+
+1. On the release's commit, write the recipes. The script takes the dependencies from the
+   `pyproject.toml` files and the files' SHA-256 from PyPI:
+
+   ```sh
+   uv run python scripts/conda_recipes.py /tmp/recipes
+   ```
+
+2. Fork [conda-forge/staged-recipes](https://github.com/conda-forge/staged-recipes), copy
+   `climpact` and `climpact-web` from `/tmp/recipes` into its `recipes/` folder on a new
+   branch, and open a pull request there. Its template has a checklist. Both can be in
+   one: climpact-web is built after the climpact it needs.
+3. When its checks pass, comment `@conda-forge/help-python, ready for review!`.
+4. After the merge conda-forge makes a repository for each package, such as
+   `conda-forge/climpact-feedstock`, and invites you to it. The packages are there within
+   some hours.
+5. Check them (`conda create -n climpact -c conda-forge climpact-web`), then add the command
+   to `README.md` ("Installing"), the package READMEs and the help's command-line guide.
+
+After that, a bot opens a pull request in both feedstocks within a day of each final release.
+Compare the `run` requirements with what `scripts/conda_recipes.py` writes for the release,
+correct them if they differ, and merge climpact's before climpact-web's.
+
 ## When something fails
 
 - **Before any upload** (`version`, `test` or `build` failed): delete the release and its tag

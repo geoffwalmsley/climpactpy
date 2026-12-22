@@ -56,6 +56,9 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 - Citing (#378): "Copy citation" and "Copy methods text" name Climpact for Python, its
   version and its address, and the help says how to cite it. `CITATION.cff` gives the
   reference on GitHub.
+- Add stations (#438) says how much of the base period a file covers ("12 of 30 base years")
+  beside its missing data. Until now it said "under a year in the base period" of every file
+  that did not cover all of it.
 - Rain-only stations (#400): a station that measures only rain, or only temperature, is judged
   on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
   first" with 66.7% missing, and the indices that need the other variables are one closed line

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 23:36+0000\n"
+"POT-Creation-Date: 2026-12-21 23:59+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -244,7 +244,7 @@ msgstr ""
 msgid "You cannot use more than %(count)d on this computer."
 msgstr ""
 
-#: batch/forms.py:111 gridded/forms.py:477 stations/forms.py:237
+#: batch/forms.py:111 gridded/forms.py:477 stations/forms.py:239
 msgid "The last year must not be before the first year."
 msgstr ""
 
@@ -8750,92 +8750,99 @@ msgid_plural "Custom (%(count)d values)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:270
+#: stations/add_stations.py:271
 #, python-format
 msgid "Read · %(count)d repeated date; checks will list it"
 msgid_plural "Read · %(count)d repeated dates; checks will list them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:275
+#: stations/add_stations.py:276
 msgid "Read · under a year in the base period"
 msgstr ""
 
-#: stations/add_stations.py:280
+#: stations/add_stations.py:281
 #, python-format
 msgid "Read · %(variables)s only · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:286
+#: stations/add_stations.py:287
 #, python-format
 msgid "Read · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:289
+#: stations/add_stations.py:291
+#, python-format
+msgid "%(covered)d of %(total)d base year"
+msgid_plural "%(covered)d of %(total)d base years"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/add_stations.py:296
 #, python-format
 msgid "%(count)d thing to check"
 msgid_plural "%(count)d things to check"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:329
+#: stations/add_stations.py:336
 #, python-format
 msgid "Not read: %(problem)s"
 msgstr ""
 
-#: stations/add_stations.py:334
+#: stations/add_stations.py:341
 #, python-format
 msgid "(and %(count)d more)"
 msgid_plural "(and %(count)d more)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:392
+#: stations/add_stations.py:397
 #, python-format
 msgid "Not added: the metadata names this file, but %(similar)s came"
 msgstr ""
 
-#: stations/add_stations.py:396
+#: stations/add_stations.py:401
 msgid "Not added: the metadata names this file, and it did not come"
 msgstr ""
 
-#: stations/add_stations.py:417
+#: stations/add_stations.py:422
 msgid "Station name needed"
 msgstr ""
 
-#: stations/add_stations.py:419
+#: stations/add_stations.py:424
 msgid "Latitude and longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:421
+#: stations/add_stations.py:426
 msgid "Latitude needed"
 msgstr ""
 
-#: stations/add_stations.py:423
+#: stations/add_stations.py:428
 msgid "Longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:445
+#: stations/add_stations.py:450
 msgid "Another file has this station name."
 msgstr ""
 
-#: stations/add_stations.py:446
+#: stations/add_stations.py:451
 msgid "Two files have this station name"
 msgstr ""
 
-#: stations/add_stations.py:459
+#: stations/add_stations.py:464
 #, python-format
 msgid "%(count)d station is ready to add."
 msgid_plural "%(count)d stations are ready to add."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:468 stations/qc_review.py:1529
+#: stations/add_stations.py:473 stations/qc_review.py:1529
 #, python-format
 msgid "%(first)s and %(last)s"
 msgstr ""
 
-#: stations/add_stations.py:472
+#: stations/add_stations.py:477
 #, python-format
 msgid ""
 "%(count)d problem to fix before these stations can be added: %(list)s. The "
@@ -8846,7 +8853,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:479
+#: stations/add_stations.py:484
 #, python-format
 msgid "%(count)d problem to fix before these stations can be added: %(list)s."
 msgid_plural ""
@@ -8854,84 +8861,84 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:487
+#: stations/add_stations.py:492
 #, python-format
 msgid "an unreadable file"
 msgid_plural "%(count)d unreadable files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:488
+#: stations/add_stations.py:493
 #, python-format
 msgid "a missing file"
 msgid_plural "%(count)d missing files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:489
+#: stations/add_stations.py:494
 #, python-format
 msgid "a missing latitude"
 msgid_plural "%(count)d missing latitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:490
+#: stations/add_stations.py:495
 #, python-format
 msgid "a missing longitude"
 msgid_plural "%(count)d missing longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:492
+#: stations/add_stations.py:497
 #, python-format
 msgid "a missing latitude and longitude"
 msgid_plural "%(count)d missing latitudes and longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:494
+#: stations/add_stations.py:499
 #, python-format
 msgid "a coordinate out of range"
 msgid_plural "%(count)d coordinates out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:495
+#: stations/add_stations.py:500
 #, python-format
 msgid "a missing station name"
 msgid_plural "%(count)d missing station names"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:497
+#: stations/add_stations.py:502
 #, python-format
 msgid "a station name given twice"
 msgid_plural "%(count)d station names given twice"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:500
+#: stations/add_stations.py:505
 #, python-format
 msgid "a metadata value out of range"
 msgid_plural "%(count)d metadata values out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:503
+#: stations/add_stations.py:508
 #, python-format
 msgid "a file outside the base period"
 msgid_plural "%(count)d files outside the base period"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:506
+#: stations/add_stations.py:511
 #, python-format
 msgid "a problem"
 msgid_plural "%(count)d problems"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:511
+#: stations/add_stations.py:516
 #, python-format
 msgid "Add %(count)d station and check it"
 msgid_plural "Add %(count)d stations and check them"
@@ -9619,27 +9626,27 @@ msgstr ""
 msgid "Longitude must be between -180 and 180."
 msgstr ""
 
-#: stations/forms.py:228
+#: stations/forms.py:230
 msgid ""
 "Latitude 0 is treated as the Southern Hemisphere (as in Climpact for R), "
 "which decides the season used for the growing season length and heatwaves."
 msgstr ""
 
-#: stations/forms.py:246
+#: stations/forms.py:248
 #, python-format
 msgid ""
 "The base period %(start)s-%(end)s has no data: the file covers %(first)s to "
 "%(last)s. Choose years within that range."
 msgstr ""
 
-#: stations/forms.py:257
+#: stations/forms.py:260
 msgid ""
 "Less than a year of the base period is covered by the data, so the "
 "percentile thresholds and the indices that use them (TX90p, WSDI, R95p and "
 "others) cannot be calculated."
 msgstr ""
 
-#: stations/forms.py:267
+#: stations/forms.py:270
 #, python-format
 msgid ""
 "The file covers only %(covered)d year of the base period (%(first)s to "

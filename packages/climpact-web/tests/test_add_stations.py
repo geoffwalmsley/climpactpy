@@ -136,7 +136,7 @@ def test_every_problem_in_a_set_of_files_is_found_in_one_pass(client):
     assert "6 files read" in html and "metadata from stations.txt" in html  # gone.txt: no file
     moruya = row_of(html, "moruya_heads_069018.txt")
     assert 'value="Moruya Heads 069018"' in moruya and 'value="-35.91"' in moruya
-    assert "Read · under a year in the base period" in moruya and "Defaults" in moruya
+    assert "Read · 0.0% missing · 1 of 30 base years" in moruya and "Defaults" in moruya
     assert "1990" not in moruya and "2000–2002" in moruya and ">800<" in moruya
     port = row_of(html, "port_macquarie.txt")
     assert "Custom (wsdin 4)" in port
@@ -160,6 +160,25 @@ def test_every_problem_in_a_set_of_files_is_found_in_one_pass(client):
     # Every problem with its line, in one disclosure.
     assert "Every problem and warning, with its line in the file" in html
     assert "<code>2000 1 2 0</code>" in html
+
+
+def test_a_file_covering_part_of_the_base_period_says_how_many_years(client):  # #438
+    texts = {
+        "twelve__txt": station("1988-01-01", days=4383),  # 1988-1999
+        "gaps__txt": station("1988-01-01", days=4383).replace(" 20 10\n", " -99.9 10\n"),
+        "whole__txt": station("1971-01-01", days=10958),
+        "short__txt": station("1999-06-01", days=100),
+    }
+    names = ("twelve.txt", "gaps.txt", "whole.txt", "short.txt")
+    metadata = HEADER + "".join(meta_line(name, "-35.91", "150.15") for name in names)
+    run = stage(client, stations__txt=metadata, **texts)
+    html = client.get(review_url(run)).content.decode()
+    assert "Read · 0.0% missing · 12 of 30 base years" in row_of(html, "twelve.txt")
+    assert "thing to check" not in row_of(html, "twelve.txt")  # its only warning is said
+    gaps = row_of(html, "gaps.txt")
+    assert "% missing · 12 of 30 base years" in gaps and "Read · 0.0%" not in gaps
+    assert "base year" not in row_of(html, "whole.txt")
+    assert "Read · under a year in the base period" in row_of(html, "short.txt")
 
 
 def test_the_table_is_checked_as_it_is_typed_and_keeps_what_was_typed(client):

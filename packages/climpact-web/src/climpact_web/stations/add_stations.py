@@ -258,9 +258,10 @@ def _settings_label(params: dict, shared: dict) -> str:
     }
 
 
-def _read_status(found: dict, base_short: bool, warnings: int) -> str:
-    """The Read column of a file that was read: what to know first (repeated dates, a
-    base period the data barely reach, other warnings), else its missing data."""
+def _read_status(found: dict, form, warnings: int) -> str:
+    """The Read column of a file that was read, whose details are ``form``'s: what to know
+    first (repeated dates, a base period the data barely reach), else its missing data and
+    how much of the base period it covers."""
     from climpact_web.stations.station_file import codes
 
     summary = found["summary"] or {}
@@ -271,7 +272,7 @@ def _read_status(found: dict, base_short: bool, warnings: int) -> str:
             "Read · %(count)d repeated dates; checks will list them",
             repeats,
         ) % {"count": repeats}
-    if base_short:
+    if form.base_short:
         return _("Read · under a year in the base period")
     percent = summary.get("missing_percent", 0.0)
     shown = numbers.fixed(percent, 1) if percent >= 0.1 or not percent else "<0.1"
@@ -284,6 +285,12 @@ def _read_status(found: dict, base_short: bool, warnings: int) -> str:
         warnings -= 1
     else:
         text = _("Read · %(percent)s%% missing") % {"percent": shown}
+    if form.base_years is not None:  # said here, so not one more thing to check either
+        total = form.cleaned_data["base_end"] - form.cleaned_data["base_start"] + 1
+        text += " · " + ngettext(
+            "%(covered)d of %(total)d base year", "%(covered)d of %(total)d base years", total
+        ) % {"covered": form.base_years, "total": total}
+        warnings -= 1
     if warnings > 0:
         text += " · " + ngettext(
             "%(count)d thing to check", "%(count)d things to check", warnings
@@ -362,9 +369,7 @@ def review(report: dict, space) -> Review:
             row.problems.append({"message": message, "line": None, "text": ""})
         for messages in form.warnings.values():
             row.warnings.extend(messages)
-        row.ready_status = _read_status(
-            found, bool(form.warnings.get("base_period")), len(row.warnings)
-        )
+        row.ready_status = _read_status(found, form, len(row.warnings))
         if valid:
             keys = ("station_name", "latitude", "longitude")
             row.values = {k: form.cleaned_data[k] for k in keys}

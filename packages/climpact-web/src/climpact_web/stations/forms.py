@@ -212,6 +212,8 @@ class MetadataForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.summary = summary or {}
         self.warnings: dict[str, list[str]] = {}
+        self.base_short = False  # under a year of data in the base period
+        self.base_years: int | None = None  # its years with data, when not all of them (#438)
 
     def warn(self, unit: str, message: str) -> None:
         self.warnings.setdefault(unit, []).append(message)
@@ -251,6 +253,7 @@ class MetadataForm(forms.Form):
             return data
         days = base_period_days(self.summary, start, end)
         if days <= MIN_BASE_DAYS:
+            self.base_short = True
             self.warn(
                 "base_period",
                 _(
@@ -260,7 +263,7 @@ class MetadataForm(forms.Form):
                 ),
             )
         elif start < first or end > last:
-            covered = min(end, last) - max(start, first) + 1
+            covered = self.base_years = min(end, last) - max(start, first) + 1
             self.warn(
                 "base_period",
                 ngettext(

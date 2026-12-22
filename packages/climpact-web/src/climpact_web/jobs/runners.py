@@ -482,6 +482,7 @@ def run_sector_job(ctx: JobContext) -> dict:
         "station": station,
         "files": _relative(written.values(), ctx.output_dir),
         "zip": _relative([archive], ctx.output_dir)[0] if archive else None,
+        "complete_years": True,  # not in a result of before #428, which had every year
         **_sector_outputs(written, ctx.output_dir),
     }
 

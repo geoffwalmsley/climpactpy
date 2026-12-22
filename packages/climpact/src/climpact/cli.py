@@ -571,9 +571,10 @@ def build_parser() -> argparse.ArgumentParser:
     sector.add_argument(
         "--r-compatible",
         action="store_true",
-        help="correlate a missing index value as the number -99.9, as Climpact for R does, "
-        "and write R's table (default: leave missing years out, and give the years used and "
-        "the 95%% interval)",
+        help="do as Climpact for R does: correlate a missing index value as the number -99.9, "
+        "average the temperatures of years with many days missing, detrend by row, and write "
+        "R's table (default: leave such years out, detrend by year, and give the years used "
+        "and the 95%% interval)",
     )
     sector.add_argument("--title", help="plot title (default: the station name)")
     sector.add_argument(

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 19:47+0000\n"
+"POT-Creation-Date: 2026-12-22 20:20+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -559,7 +559,7 @@ msgstr ""
 #: stations/templates/stations/_breaks_detail.html:60
 #: stations/templates/stations/_overlay_chart.html:66
 #: stations/templates/stations/_qc_missing_table.html:15
-#: stations/templates/stations/_sector_results.html:87
+#: stations/templates/stations/_sector_results.html:89
 #: stations/templates/stations/_summary.html:36
 #: stations/templates/stations/_summary.html:76 stations/views_indices.py:743
 msgid "Year"
@@ -993,7 +993,7 @@ msgstr ""
 #: stations/templates/stations/_qc_distributions.html:37
 #: stations/templates/stations/_qc_distributions.html:59
 #: stations/templates/stations/_sector_results.html:49
-#: stations/templates/stations/_sector_results.html:83
+#: stations/templates/stations/_sector_results.html:85
 msgid "View as table"
 msgstr ""
 
@@ -7761,7 +7761,7 @@ msgstr ""
 msgid "Sector comparison"
 msgstr ""
 
-#: help/sections.py:359 help/topics.py:78 stations/sector_plots.py:406
+#: help/sections.py:359 help/topics.py:78 stations/sector_plots.py:415
 #: stations/templates/stations/sector.html:74
 msgid "Sector data"
 msgstr ""
@@ -13281,7 +13281,7 @@ msgstr ""
 msgid "%(text)s, 95%% interval %(interval)s, %(years)s years"
 msgstr ""
 
-#: stations/sector_plots.py:406
+#: stations/sector_plots.py:415
 #, python-format
 msgid "%(y)s against %(x)s"
 msgstr ""
@@ -14714,12 +14714,12 @@ msgid "Category"
 msgstr ""
 
 #: stations/templates/stations/_sector_results.html:60
-#: stations/templates/stations/_sector_results.html:94
+#: stations/templates/stations/_sector_results.html:96
 msgid "Table (CSV)"
 msgstr ""
 
 #: stations/templates/stations/_sector_results.html:61
-#: stations/templates/stations/_sector_results.html:95
+#: stations/templates/stations/_sector_results.html:97
 msgid "Image (PNG)"
 msgstr ""
 
@@ -14758,14 +14758,27 @@ msgstr ""
 msgid "The file has no %(absent)s: the plots that need it are left out."
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:79
+#: stations/templates/stations/_sector_results.html:74
+msgid ""
+"This comparison was made by an earlier version, which used the temperatures "
+"of years with many days missing. Calculate the correlations again."
+msgstr ""
+
+#: stations/templates/stations/_sector_results.html:80
 #, python-format
 msgid "R² = %(r2)s"
 msgstr ""
 
-#: stations/templates/stations/_sector_results.html:79
+#: stations/templates/stations/_sector_results.html:80
 msgid "No regression: fewer than two years with both values."
 msgstr ""
+
+#: stations/templates/stations/_sector_results.html:81
+#, python-format
+msgid "%(counter)s year left out: more than 15 days missing."
+msgid_plural "%(counter)s years left out: more than 15 days missing."
+msgstr[0] ""
+msgstr[1] ""
 
 #: stations/templates/stations/_series_preview.html:8
 msgid "Monthly overview"

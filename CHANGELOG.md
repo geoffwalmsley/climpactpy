@@ -26,6 +26,12 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   time into the review table. Their source and citation are on Quality, in the methods text,
   in `climpact_run.json` and in the workspace file. A local install downloads the list of
   stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
+- **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
+  15 days missing no longer has a mean temperature or a number of days above 30 °C in the
+  scatter plots: Climpact for R averages the days there are, so a year with only its summer
+  looks very hot. A sector file that skips a year is detrended by year instead of by row.
+  **Calculate again any comparison of a station or a sector file with such years.** The Sydney
+  sample's results are the same. `--r-compatible` gives R's numbers.
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 

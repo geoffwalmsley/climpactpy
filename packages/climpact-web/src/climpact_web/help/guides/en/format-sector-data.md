@@ -19,7 +19,7 @@ Wales, 1922–1999).
 | 2 | Your data | The first row names it: the name is used on the plots |
 
 - Values separated by commas.
-- One row per year: write a missing year as -99.9; do not leave years out.
+- One row per year, in order. Write a missing year as -99.9, or leave its row out.
 - At least 10 years in common with the station.
 
 ## Using it {#using-it}

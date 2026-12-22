@@ -167,6 +167,11 @@ class Scatter:
         return number(self.r_squared)
 
     @property
+    def left_out(self) -> int:
+        """The years without the temperature: more than 15 days missing (#428)."""
+        return sum(x is None for _year, x, _y in self.rows)
+
+    @property
     def table(self) -> list[tuple[int, str, str]]:
         return [(year, number(x), number(y)) for year, x, y in self.rows]
 
@@ -184,6 +189,9 @@ class SectorResults:
     correlation_png: str | None
     zip: str | None
     years: tuple[int, int] | None  # first and last year in common
+    # Years with more than 15 days missing have no temperatures, and a detrended series is
+    # detrended by year. False for a comparison made before #428, which did both as R does.
+    complete_years: bool = True
 
     @property
     def missing(self) -> list[Bar]:
@@ -285,6 +293,7 @@ def load(job) -> SectorResults | None:
         correlation_png=corr_png.relative_to(out).as_posix() if corr_png.is_file() else None,
         zip=result.get("zip"),
         years=(min(years), max(years)) if years else None,
+        complete_years=bool(result.get("complete_years")),
     )
 
 

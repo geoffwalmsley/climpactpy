@@ -42,7 +42,7 @@ def page_meta(request, description: str, *, index: bool = True, canonical: str |
 def help_urls() -> list[str]:
     """Every indexable help page, in the order of the help's contents."""
     from climpact_web.help.contents import REFERENCE
-    from climpact_web.help.guides import GUIDE_ORDER, guide_url
+    from climpact_web.help.guides import ERROR_PREFIX, ERRORS, GUIDE_ORDER, guide_url
     from climpact_web.help.indices import catalogue
     from climpact_web.help.reference import index_url
 
@@ -53,6 +53,8 @@ def help_urls() -> list[str]:
         if item.key == "index-reference":
             urls += [index_url(info) for info in catalogue()]
         urls += [child.url for child in item.children]
+    urls.append(reverse("help:errors"))
+    urls += [guide_url(ERROR_PREFIX + slug) for slug in ERRORS]
     urls.append(reverse("help:topics"))
     return [u for u in urls if u]
 

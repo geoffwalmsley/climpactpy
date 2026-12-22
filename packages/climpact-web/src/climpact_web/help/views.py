@@ -12,6 +12,8 @@ from climpact_web.core.navigation import url_or_none
 from climpact_web.help import reference
 from climpact_web.help.contents import MORE_GUIDES, REFERENCE, common_questions, reference_cards
 from climpact_web.help.guides import (
+    ERROR_PREFIX,
+    ERRORS,
     FORMAT_PREFIX,
     GUIDE_ORDER,
     all_guides,
@@ -301,12 +303,13 @@ def formats(request):
         "netCDF inputs and the sector data file, each with an example and its rules."
     )
     context = {
+        "title": _("File formats"),
         "lead": lead,
         "cards": _format_cards(),
         "crumbs": _crumbs((_("Reference"), None)),
         "page_meta": page_meta(request, lead),
     }
-    return render(request, "help/formats.html", context)
+    return render(request, "help/cards.html", context)
 
 
 @require_safe
@@ -326,6 +329,50 @@ def format_page(request, slug):
         "crumbs": _crumbs((_("File formats"), reverse("help:formats"))),
         "other_formats": _format_cards(slug),
         "help_action": check_a_file() if slug in ("station-file", "batch-metadata") else None,
+        "page_meta": page_meta(request, page.summary),
+    }
+    return render(request, "help/guide.html", context)
+
+
+@require_safe
+def errors(request):
+    """The common error messages of Climpact for R (#382): a card for each page."""
+    lead = _(
+        "What the common error messages of Climpact for R mean, and how to fix the file or the "
+        "setting behind them. We reproduced every cause with version 3.4.3. This app reads the "
+        "same files, and each page says what it does with them."
+    )
+    pages = [get_guide(ERROR_PREFIX + slug) for slug in ERRORS]
+    context = {
+        "title": _("Error messages"),
+        "lead": lead,
+        "cards": [
+            {"label": page.title, "url": page.url, "hint": page.hint, "summary": page.summary}
+            for page in pages
+        ],
+        "more": {
+            "text": _("Your message is not here?"),
+            "label": _("Ask for help"),
+            "url": f"{get_guide('about').url}#get-help",
+        },
+        "crumbs": _crumbs((_("Error messages"), None)),
+        "page_title": _("Error messages of Climpact for R, and how to fix them"),
+        "page_meta": page_meta(request, lead),
+    }
+    return render(request, "help/cards.html", context)
+
+
+@require_safe
+def error_page(request, slug):
+    """An error message (#382), from guides/<language>/error-<slug>.md."""
+    page = get_guide(ERROR_PREFIX + slug)
+    if page is None:
+        raise Http404
+    context = {
+        "guide": page,
+        "toc": page.toc,
+        "crumbs": _crumbs((_("Error messages"), reverse("help:errors"))),
+        "page_title": _("Climpact error: %(message)s") % {"message": page.title},
         "page_meta": page_meta(request, page.summary),
     }
     return render(request, "help/guide.html", context)

@@ -151,5 +151,8 @@ There are reasons to stay with the R programs:
 - Results in this version that Climpact for R does not have, such as breaks, cannot be
   repeated in R by a reader or reviewer.
 
+If Climpact for R stops on a file and you want to stay with it, [Error messages](url:help:errors)
+explains the common ones.
+
 Try one station you know before you move. If a result differs and this page does not
 say why, please [report it](guide:about#get-help).

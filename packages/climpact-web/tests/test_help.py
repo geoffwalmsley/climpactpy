@@ -19,7 +19,8 @@ from django.utils.html import escape
 import climpact_web
 from climpact_web.help import contents, guides, sections, topics
 from climpact_web.help.contents import MORE_GUIDES
-from climpact_web.help.guides import GUIDE_ORDER, get_guide
+from climpact_web.help.guides import ERRORS, GUIDE_ORDER, get_guide, search
+from climpact_web.help.seo import help_urls
 from climpact_web.help.topics import UnknownTopic, get_topic
 from climpact_web.stations import forms as station_forms
 
@@ -170,6 +171,7 @@ def test_every_help_page_has_the_help_contents(client, url):
         *guides,
         *reference,
         "/help/faq/",
+        "/help/errors/",
         "/help/topics/",
         "/help/coming-from-r/",
         "/help/about/",
@@ -185,7 +187,7 @@ def test_every_help_page_has_the_help_contents(client, url):
     ("url", "current"),
     [("/help/", "/help/"), ("/help/trends/", "/help/trends/"),
      ("/help/topics/", "/help/topics/"), ("/help/accessibility/", "/help/accessibility/"),
-     ("/help/search/?q=base", None)],
+     ("/help/errors/nc-create/", "/help/errors/"), ("/help/search/?q=base", None)],
 )  # fmt: skip
 def test_the_current_help_page_is_marked_in_the_contents(client, url, current):
     nav = _contents(client.get(url).content.decode())
@@ -582,6 +584,42 @@ def test_coming_from_r_is_linked_and_names_every_rclimdex_index(client):
     assert len(core) == 27
     for code in core:
         assert f"/help/indices/{code}/" in table, code
+
+
+def test_error_pages_explain_the_messages_of_climpact_for_r(client):
+    """#382: a page for each common error message, listed on one page, found by the
+    message's own words, and in the sitemap."""
+    hub = client.get("/help/errors/").content.decode()
+    assert 'href="/help/about/#get-help">Ask for help</a>' in hub
+    assert len(ERRORS) >= 8
+    for slug in ERRORS:
+        page = get_guide(f"error-{slug}")
+        assert page.url == f"/help/errors/{slug}/" and page.url in help_urls()
+        assert f'href="{page.url}"' in hub and escape(page.hint) in hub
+        assert {"meaning", "fix", "here"} <= page.anchors, slug
+        html = client.get(page.url).content.decode()
+        assert f"Climpact error: {escape(page.title)}" in html
+        assert '<a href="/help/errors/">Error messages</a>' in html
+    assert client.get("/help/errors/no-such-error/").status_code == 404
+    for url in ("/help/faq/", "/help/coming-from-r/"):
+        assert 'href="/help/errors/"' in get_guide(url.split("/")[2]).html
+
+
+@pytest.mark.parametrize(
+    ("message", "slug"),
+    [
+        ("line 1 did not have 13 elements", "line-1-did-not-have-13-elements"),
+        ("Disconnected from the server", "line-1-did-not-have-13-elements"),
+        ("scan() expected 'a real', got", "line-did-not-have-6-elements"),
+        ("invalid 'col.names' specification", "less-than-a-year-of-tmax-data"),
+        ("subscript out of bounds", "no-such-index-at-level-1"),
+        ("no package called", "there-is-no-package-called"),
+        ("Permission denied (creation mode was 4096)", "nc-create"),
+        ("missing value where TRUE/FALSE needed", "missing-value-where-true-false-needed"),
+    ],
+)
+def test_searching_for_an_error_message_finds_its_page(message, slug):
+    assert search(message)[0].url.startswith(f"/help/errors/{slug}/")
 
 
 def test_help_says_where_to_report_a_problem(client):

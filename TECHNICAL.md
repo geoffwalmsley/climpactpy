@@ -3624,6 +3624,7 @@ packages/climpact-web/src/climpact_web/
     views.py, urls.py  /help/: index, search, topics (A to Z), /help/sections/<id>/,
                      /help/indices/ and /help/indices/<code>/, /help/command-line/,
                      /help/formats/ and /help/formats/<slug>/ (#319),
+                     /help/errors/ and /help/errors/<slug>/ (#382),
                      /help/<guide>/
     templatetags/help.py  `{% help_contents as contents %}`, `{% section_help "id" %}`,
                      `{% help_topic "id" %}`
@@ -7482,7 +7483,7 @@ contents (`help/contents.py`, `{% help_contents %}`, `help/_contents.html`) are 
 help" field (a GET form to `help:search`), "Help home", then three groups under
 `group-label`s, which are not headings: Guides (`GUIDE_ORDER` without `MORE_GUIDES`),
 Reference (Index reference, Command line, File formats with the four
-format pages under it) and More (questions and troubleshooting, help topics A to Z,
+format pages under it) and More (questions and troubleshooting, error messages, help topics A to Z,
 coming from RClimDex or Climpact for R, about, the accessibility statement). They are plain links; the current page's has
 `aria-current="page"` and the filter rail's selected style (the `selected` tint, an ink
 edge at the inline start). Each Reference link is found by its URL name
@@ -7703,6 +7704,24 @@ HelpFlow boards). Each renders in full without JavaScript and with no session.
 The Markdown Reference pages are rendered by the guide renderer (`REFERENCE_GUIDES`:
 slug, URL name and arguments) but are not in `GUIDE_ORDER`: no Previous and Next, and no
 address under `/help/<slug>/`. A breadcrumb leads back (`help/_crumbs.html`).
+
+**Error messages** (#382; `/help/errors/`, `help:errors`, and `/help/errors/<slug>/`,
+`help:error`). A page for each of the common errors of Climpact for R, from
+`guides/en/error-<slug>.md` in the order of `guides.ERRORS`. They are rendered as the Reference
+pages are, and the list and the formats share a template (`help/cards.html`). The page's
+`title:` is the message as R prints it, so that a search for the message finds the page, and
+its `hint:` line holds other messages with the same cause. Both are in the help's search. Each page
+has the sections `meaning`, `fix` and `here` (what this app does with the same file).
+
+The errors were chosen by reading and grouping the public issues of Climpact for R. The
+causes were reproduced with 3.4.3 in the reference container (`reference/r/`): 25 variants of a
+station file, 13 batches and about 30 gridded runs, each with one mistake. A page says so when people
+report a message that 3.4.3 did not give. When a message or our own behaviour changes, run the
+case again before changing a page.
+
+If you answer someone on another project's tracker with one of these pages: only where the
+page solves that person's problem, with the answer in the reply itself and not only a link,
+and always saying that you work on this project.
 
 **Search engines** (#319, `help/seo.py`, the HelpFlow board). Every help page has a unique
 `<title>` ending " · Climpact" ("TX90p Warm days: definition", "Index reference: the 55

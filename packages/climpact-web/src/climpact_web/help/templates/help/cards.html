@@ -1,0 +1,27 @@
+{% extends "help/frame.html" %}
+{% load i18n %}{% comment %}
+A list of help pages as cards: the file formats (#319) and the error messages (#382). Each
+card has the page's name, its lead and a mono line: what the format looks like, or the
+other messages the page explains. Context: title, lead, cards, page_title (the <title> when
+it says more than the h1), more (a last line with a link: text, label, url).
+{% endcomment %}
+{% block title %}{% firstof page_title title %}{% endblock %}
+{% block breadcrumb %}{% include "help/_crumbs.html" %}{% endblock %}
+{% block page_header %}
+<header class="stack stack--sm">
+  <h1>{{ title }}</h1>
+  <p class="lead">{{ lead }}</p>
+</header>
+{% endblock %}
+{% block page_body %}
+<ul class="help-cards">
+  {% for card in cards %}
+  <li class="card card--link help-card">
+    <h2 class="card__title help-card__title"><a href="{{ card.url }}">{{ card.label }}</a></h2>
+    <p class="card__body help-card__text">{{ card.summary }}</p>
+    {% if card.hint %}<p class="help-card__hint">{{ card.hint }}</p>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if more %}<p>{{ more.text }} <a href="{{ more.url }}">{{ more.label }}</a></p>{% endif %}
+{% endblock %}

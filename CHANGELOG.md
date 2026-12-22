@@ -63,6 +63,9 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
   step is, RClimDex's index names, and every result that differs. RClimDex 2.0 was run on 14
   stations for it: 24 of its 29 indices are the same, and its TX10p, TX90p, TN10p and TN90p are
   days, not percent.
+- Error messages (#382): ten help pages on the common errors of Climpact for R, such as "line 1
+  did not have 13 elements" and "Error in nc_create!": what each means, how to fix the file or
+  the script, and what this app does with the same file.
 - Rain-only stations (#400): a station that measures only rain, or only temperature, is judged
   on what it measures. A complete rain record is "Ready" with 0% missing, where it was "Fix
   first" with 66.7% missing, and the indices that need the other variables are one closed line

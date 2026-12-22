@@ -9,7 +9,7 @@ import pytest
 from django.test import override_settings
 
 from climpact_web.help import command_line, reference
-from climpact_web.help.guides import GUIDE_ORDER, get_guide, search
+from climpact_web.help.guides import ERRORS, GUIDE_ORDER, get_guide, search
 from climpact_web.help.indices import by_short, catalogue
 from climpact_web.help.seo import help_urls
 from climpact_web.stations.themes import THEMES
@@ -223,7 +223,8 @@ def test_hosted_sitemap_and_robots(client):
                 "/help/formats/", "/help/formats/station-file/", "/help/topics/",
                 "/help/about-the-indices/"}  # fmt: skip
     assert {f"https://climpact.example.org{u}" for u in expected} <= set(locs)
-    assert len(locs) == len(set(locs)) == 1 + len(GUIDE_ORDER) + 1 + 55 + 1 + 1 + 4 + 1
+    errors = len(ERRORS)
+    assert len(locs) == len(set(locs)) == 1 + len(GUIDE_ORDER) + 1 + 55 + 1 + 1 + 4 + 1 + errors + 1
     robots = client.get("/robots.txt").content.decode()
     assert "Allow: /help/" in robots
     for path in ("/station/", "/batch/", "/w/", "/jobs/", "/gridded/", "/help/search/"):

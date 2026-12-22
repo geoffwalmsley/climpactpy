@@ -71,6 +71,10 @@ theme switched.
 | `Start.dc.html` | Get started | #242, #233 |
 | `WorkspaceList.dc.html` | Workspaces (replaces Your calculations) | #242, #240 |
 | `AddStations.dc.html` | Add stations: drop zone and review table | #233 |
+| `StartImport.dc.html` | Get started, taking any file, with Find a station beside the drop zone | #396, #399 |
+| `AddStationsImport.dc.html` | Add stations with files that need their columns, and stations from files, workbooks and the archive (two states) | #396, #399 |
+| `ImportFiles.dc.html` | Which column is which: the file beside how Climpact reads it, its questions and settings (six states); `ImportFilesPhone.dc.html` is 375px | #396 |
+| `FindStation.dc.html` | Find a station: search, list, map and a station's record (five states); `FindStationPhone.dc.html` is 375px | #398, #399 |
 | `Workspace.dc.html` | Workspace overview and the trend grid (the `breaks` tweak adds the Possible breaks column) | #234, #238, #367 |
 | `Calculate.dc.html` | The workspace overview while its stations calculate and once they have finished (replaces batch results and the batch steps; three states in the board) | #234, #231 |
 | `Quality.dc.html` | A station's Quality: the checks as a rail, the selected check's detail wide beside it (redrawn 17 Nov) | #235, #222, #264 |
@@ -447,6 +451,31 @@ strips, worklist and detail pane.
   under a mono line ("TXx · °C · annual values") with "CSV, all stations" (small
   secondary) at the row's end, the text summary, the Overlay chart in its frame across the
   window, the stations not shown and why, then the values table (a column a station).
+- **Bringing data in: any file, or a found station (#394; the StartImport,
+  AddStationsImport, ImportFiles and FindStation boards). Target: #396 for files, #399
+  for Find a station.** The AddStations and Start boards stay the reference for what
+  these don't change. Both ways end in the review table, where names, coordinates and the
+  base period are checked before anything is added.
+  - **A file in Climpact's own format goes straight to the review table,** with no extra
+    step. Any other file opens "Which column is which?" first, once for all the files
+    with the same layout. A layout the workspace has read before goes straight to the
+    table, which says how it was read, with Change.
+  - **The user sees every change to the data before it is made.** The file's rows are
+    beside the same rows as Climpact reads them: the first ones, then the first example
+    of each thing that matters (a missing code, the date that settles the order).
+  - **Guess, and say why.** Each setting has its reason under it. One that is assumed
+    starts with "Check:" in the warning colour. What the file can't settle is a question
+    above the rows, with nothing chosen beforehand, and the primary button waits for it.
+  - **A cell that can't be read is named by its row and column** in the user's own file,
+    and is read as missing only when the user says so.
+  - **Years are not completeness.** The archive's list has only a first and last year, so
+    Find a station says there can be gaps; opening a station shows them. A base year
+    counts for a variable when at most 15 of its days are missing, on Find a station and
+    in the review table.
+  - **Nothing near is an ordinary result:** say so plainly, then give the nearest that
+    fit, with their distances, and the way to add a file.
+  - **The map has no tiles** and asks no other server for anything, as the gridded map.
+    The list does everything the map does.
 - **The gridded frame (the Grid boards; built by #289, #290, #291, #293, #294, #295, #296 and #348, Target: #292 for the rest).**
   A gridded run is a place of its own, like a workspace, not a flow of steps. **Naming:** the header says
   "Gridded" (the data's shape, the field's word: ET-SCI, Climpact for R's "gridded

@@ -58,7 +58,7 @@ dropped with a warning.
 | --- | --- |
 | A line without six values | A value is missing from that line. Write -99.9 in its place. |
 | A value that is not a number | It has letters, or a comma as the decimal mark. Fix that line. |
-| The file is not text | Save the spreadsheet as text (tab-delimited) or CSV first. |
+| The file is not text | Save the spreadsheet as text (tab-delimited) or CSV first. Or turn it into a station file with [`climpact convert`](guide:command-line#convert). |
 | "Write missing values as -99.9" | The file uses a code for missing values other than -99.9 or `NA`, such as `na` or `N/A`. |
 
 Add stations shows the first problem in the file's row of the table. Under the table,

@@ -13,6 +13,8 @@ $ pip install 'climpact[plots]'   # [plots] adds matplotlib, for the plots and t
 $ climpact --version
 ```
 
+To read Excel files with `climpact convert`, add `excel`: `pip install 'climpact[plots,excel]'`.
+
 ## Commands {#commands}
 
 [[cli-commands]]
@@ -50,6 +52,57 @@ carries on.
 ```
 $ climpact batch stations.txt data/ --out results --workers 4
 ```
+
+## `climpact convert` {#convert}
+
+Turns a spreadsheet or a CSV export into station files. It reads `.csv`, `.txt` and
+`.xlsx` files with the columns in any order. A row can be a day, or a month with a column
+for each day. Climpact for R has no such command.
+
+Run it first without `--out`: it shows how it reads the file and the first days, and writes
+nothing. It finds the columns, the units and the missing codes from the column names and the
+values. Read the lines that start with "Check": they say what it assumed. **It asks when it
+can't know**, for example whether 01/02/1961 is in January or February, and names the option
+that answers.
+
+With `--out` it writes `NAME.txt` for each station, ready for `climpact run` and for this
+site, and `NAME.conversion.json`, a record of the source file and how it was read.
+
+[[cli-command:convert]]
+
+### Example {#convert-example}
+
+```
+$ climpact convert sydney.xlsx
+$ climpact convert sydney.xlsx --date-order dmy --out stations --save-mapping ours.json
+```
+
+Read other files with the same columns in the same way:
+
+```
+$ climpact convert perth.xlsx hobart.xlsx --mapping ours.json --out stations
+```
+
+Join one file per variable into one station:
+
+```
+$ climpact convert rain.csv tmax.csv tmin.csv --combine --name sydney --out stations
+```
+
+### What it refuses {#convert-refuses}
+
+- A cell that is not a number, a date or a missing code. The message gives its row and
+  column, so correct the file or add the code with `--missing`. Repeat `--missing` for each
+  code. `--missing prcp=-99` is a code for the rain only.
+- Rows with too many or too few values. Decimal commas in a file separated by commas do this,
+  and so do blank values in a file separated by spaces. If the separator was found wrongly,
+  give it with `--delimiter`.
+- Excel dates that are partly text. The spreadsheet program has probably swapped day and
+  month in the others. Import the original file again, with the date column as text.
+- Old Excel files (`.xls`). Save them as `.xlsx`.
+
+A blank cell is always missing, never zero. If a workbook has formulas, save it in the
+spreadsheet program first, so that it holds their results.
 
 ## `climpact gridded-thresholds` {#gridded-thresholds}
 

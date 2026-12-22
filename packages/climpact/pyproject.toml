@@ -42,6 +42,12 @@ climpact = "climpact.cli:main"
 plots = [
     "matplotlib>=3.8",
 ]
+# Spreadsheets (climpact.tabular; `climpact convert file.xlsx`). openpyxl uses defusedxml
+# when it is installed, against XML that expands without end.
+excel = [
+    "openpyxl>=3.1",
+    "defusedxml>=0.7",
+]
 
 [dependency-groups]
 # The core's development tools (PEP 735; `uv sync --package climpact`, or
@@ -54,6 +60,8 @@ dev = [
     "pytest-xdist>=3.6",
     "ruff>=0.8",
     "matplotlib>=3.8",
+    "openpyxl>=3.1",
+    "defusedxml>=0.7",
 ]
 
 [project.urls]

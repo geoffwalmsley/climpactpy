@@ -561,6 +561,20 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sector.add_argument("--progress", action="store_true", help=_PROGRESS_HELP)
 
+    from climpact.tabular.command import add_arguments
+
+    add_arguments(
+        commands.add_parser(
+            "convert",
+            help="turn spreadsheets and CSV exports into Climpact station files",
+            description="Read daily rain and temperature from .csv, .txt or .xlsx files in "
+            "any column order, and write one Climpact text file per station. The columns, "
+            "the date order, the units and the missing codes are found from the file and "
+            "shown; what can't be known, such as day/month or month/day, is asked for and "
+            "never guessed.",
+        )
+    )
+
     commands.add_parser(
         "modules",
         help="list the QC, homogeneity and index modules available",
@@ -902,6 +916,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return batch_command(args, parser)
     if args.command == "modules":
         return modules_command(args, parser)
+    if args.command == "convert":
+        from climpact.tabular.command import convert_command
+
+        return convert_command(args, parser)
     if args.command == "gridded-thresholds":
         return gridded_thresholds_command(args, parser)
     if args.command == "gridded-indices":

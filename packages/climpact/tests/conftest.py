@@ -30,7 +30,7 @@ SINGLE_THREAD = (
 )
 
 # Test modules whose tests share module-scoped fixtures, run in one worker each.
-MODULE_GROUPS = {"test_drought.py", "test_ehf.py"}
+MODULE_GROUPS = {"test_drought.py", "test_ehf.py", "test_teaching.py"}
 HERE = Path(__file__).parent
 
 

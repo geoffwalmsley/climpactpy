@@ -75,6 +75,11 @@ pyproject.toml       the uv workspace (members: both packages) and the developme
 uv.lock              the locked versions for every supported Python (`uv lock`)
 .python-version      the Python used for development (3.12)
 docs/python.md       the guide to the public Python API (see [Python API](#python-api))
+docs/teaching/       the teaching pack (#391): a half-day exercise, the trainer's notes and the
+                     station files, which `make_files.py` makes from two reference stations.
+                     `packages/climpact/tests/test_teaching.py` checks that the files are the
+                     script's, and every number of the notes' tables: a change of results that
+                     alters them fails there
 notebooks/           four example notebooks, saved with their results
 reference/           the R reference outputs and the scripts that make them, shared at the root
 ruff.toml            ruff settings for the whole repository (each package's pyproject.toml

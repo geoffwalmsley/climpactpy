@@ -26,6 +26,10 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   time into the review table. Their source and citation are on Quality, in the methods text,
   in `climpact_run.json` and in the workspace file. A local install downloads the list of
   stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
+- **A teaching pack** (#391): a half-day exercise from a station file to a trend you can defend,
+  with two stations with planted problems, trainer's notes with the answers, and how to
+  install Climpact on many computers without the internet. It is in
+  [docs/teaching](docs/teaching/README.md).
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 

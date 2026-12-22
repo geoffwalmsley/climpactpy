@@ -160,6 +160,12 @@ oxford.trends  # Sen's slope per decade of every annual index, with its 95% inte
 [Using Climpact from Python](docs/python.md) has the API, four notebooks, and when to use
 xclim or icclim instead.
 
+## Teaching
+
+The [teaching pack](docs/teaching/README.md) is a half-day exercise for people who keep station
+records: two stations with problems planted in them, the trainer's notes with the answers, and how
+to set up a room without the internet.
+
 ## Getting help and contributing
 
 [SUPPORT.md](SUPPORT.md) says where to ask and what to expect. To report a file that doesn't

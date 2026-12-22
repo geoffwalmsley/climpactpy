@@ -83,7 +83,8 @@ LICENSE              the GNU GPL v3 text; each package has a copy (hatch's `lice
 RELEASING.md         how a release is made, and the one-time PyPI/GitHub setup (#131)
 CHANGELOG.md         one entry per release of both packages
 scripts/             build-css.sh, fetch-tailwind.sh, image.sh; set_version.py,
-                     check_dists.py, smoke_dists.sh, fetch_published.py (the releases)
+                     check_dists.py, smoke_dists.sh, fetch_published.py (the releases);
+                     conda_recipes.py (conda-forge)
 Dockerfile           the production image of the web app (#120; see [Deployment](#deployment))
 docker/              its entrypoint (`entrypoint.sh`, the roles) and `healthcheck.py`
 .dockerignore        keeps everything but the two packages' sources, the pyproject files
@@ -4532,6 +4533,13 @@ request (`set_version.py`, `uv lock`, a `CHANGELOG.md` entry), then a GitHub Rel
 `vX.Y.Z` from `main`. `a`/`b`/`rc` versions are pre-releases: GitHub's pre-release box must
 match the version (`packaging.version.Version.is_prerelease`), and they go to TestPyPI only.
 
+**conda-forge** (#383). `scripts/conda_recipes.py` writes a recipe for each package from its
+`pyproject.toml`, for the one-time submission and to check the bot's updates (RELEASING.md).
+conda has no extras, so `climpact` there includes matplotlib. conda-forge has no
+dj-database-url after 2.1.0 and no Django 6.0 after 6.0.8, which is why the web package
+allows 2.1 and Django 6.1. The recipes were built and tested with rattler-build on Linux:
+with conda-forge's packages, on Python 3.15, every R reference file is reproduced.
+
 **Package contents.** hatchling builds both. The wheels hold the package folder: the core
 its modules and `data/climate.indices.csv`; climpact-web its templates, static files (the
 committed, built `css/climpact.css` included), help guides, sample data and outputs,
@@ -8976,7 +8984,9 @@ uv run pytest -m browser    # the browser accessibility checks, before a PR touc
   `uv run climpact batch <metadata file> <data dir> --out <dir> [--workers N]`.
 - Python 3.12+, xclim 1.0.x, netCDF4 and dask (gridded data); matplotlib 3.8+ for the
   plots (the optional `plots` extra, also in the `dev` groups). The web package uses
-  Django 6.0.x (`django>=6.0.11,<6.1`, for its security fixes, #430; #117 moved it from 5.2 LTS). Python 3.14 is in the CI
+  Django 6.0.11 or later, or 6.1.4 or later (the releases with December 2026's security
+  fixes, #430; #117 moved it from 5.2 LTS). `uv.lock`, and so the image, has 6.0; CI's `web`
+  job tests 6.1 on Python 3.13 (#383). Python 3.14 is in the CI
   matrix because every compiled dependency has wheels for it: numpy, scipy, pandas,
   matplotlib, brotli and psycopg-binary ship cp314 wheels, and netCDF4 and cftime ship
   `cp311-abi3` wheels, which cover it (xarray, xclim and Django are pure Python).

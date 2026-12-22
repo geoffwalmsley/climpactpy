@@ -32,11 +32,13 @@ dependencies = [
     # this package's own version: the two are released together with one version number
     # (RELEASING.md), and a test checks the pin equals both __version__ values.
     "climpact[plots]==0.2.0",
-    "django>=6.0.11,<6.1",  # 6.0 needs Python 3.12 (#117); 6.0.11 for its security fixes
+    # 6.0 needs Python 3.12 (#117). The releases without December 2026's security fixes are
+    # left out (#430). 6.1 too, since conda-forge has no newer 6.0 (#383).
+    "django>=6.0.11,<6.2,!=6.1,!=6.1.1,!=6.1.2,!=6.1.3",
     "waitress>=3.0",  # the local server started by `climpact-web`
     "whitenoise>=6.7",  # static files: hashed, compressed copies (#82)
     "brotli>=1.1",  # Brotli copies of the static files, made by collectstatic (#82)
-    "dj-database-url>=2.2",  # DATABASE_URL in hosted mode
+    "dj-database-url>=2.1",  # DATABASE_URL in hosted mode (conda-forge has 2.1)
     "platformdirs>=4.2",  # the user data folder in local mode
     "markdown>=3.6",  # the help guides (#81)
 ]

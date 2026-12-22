@@ -395,7 +395,8 @@ JS_BUDGET = 14_500  # ui.js, uncompressed (12 KB before #83, 14 KB before #174)
 def test_css_size_budget():
     css = COMPILED.read_bytes()
     assert len(css) <= CSS_BUDGET, len(css)
-    assert len(gzip.compress(css)) <= CSS_GZIP_BUDGET, len(gzip.compress(css))
+    size = len(gzip.compress(css, 9))
+    assert size <= CSS_GZIP_BUDGET, size
 
 
 def test_js_size_budget():

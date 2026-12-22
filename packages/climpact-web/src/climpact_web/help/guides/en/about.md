@@ -21,6 +21,7 @@ package of the Pacific Climate Impacts Consortium. Its
 Climpact for Python is based on its version 3.4.3. The index files, thresholds, trends and
 quality checks are tested against that version on every change, and have the same names,
 layout and values. Results from the two can be compared directly.
+[Coming from RClimDex or Climpact for R](guide:coming-from-r) has the few differences.
 
 ## What Climpact for R does not have {#not-in-r}
 

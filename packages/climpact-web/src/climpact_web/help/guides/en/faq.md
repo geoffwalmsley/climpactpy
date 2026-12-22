@@ -57,7 +57,8 @@ p-value. See [Interpreting trends](guide:trends#confidence-bounds-and-significan
 Yes: the indices, thresholds, trends and quality checks are calculated to give the same
 values as Climpact for R 3.4.3, and the files have the same names and layout. The plots are
 drawn differently. A few features are not in Climpact for R: see
-[What Climpact for R does not have](guide:about#not-in-r).
+[What Climpact for R does not have](guide:about#not-in-r). For the few results that differ on
+purpose, and for RClimDex, see [Coming from RClimDex or Climpact for R](guide:coming-from-r).
 
 ## Is this the official Climpact? {#official}
 

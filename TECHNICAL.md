@@ -2989,6 +2989,21 @@ exercise only those said to be):
 | Gridded indices: `create.ncdf.output.files` gives tx95t's `time` a `calendar` of `365_day`, replaced by the input time's calendar when it has one; its `bounds` attribute names a variable that does not exist | the same |
 | R's gridded code (`climpact.ncdf.wrapper.r`) writes no trends, base-period means or grid means | **Not in R** (#290): `trends.nc` (`gridded/trends.py`, `climpact gridded-indices --trends`, on by default in the web app): each cell's Sen's slope per decade and 95% interval, computed as the station trend file does and equal to `climpact.trends.sen_trend` on the cell's values bit for bit; the base-period mean; the cos-latitude weighted grid mean; the same for each calendar month of a monthly file, in float32 (#348). The index files are unchanged. No R reference; see [Gridded trends](#gridded-trends) |
 
+### RClimDex
+
+RClimDex 2.0 uses climdex.pcic too, but is not Climpact, so it is not part of the parity
+suite. `reference/run_rclimdex.sh` runs its code on the 14 stations and
+`tests/test_rclimdex.py` compares every annual and monthly value (#381). The guide
+`coming-from-r.md` gives users the result:
+
+| RClimDex 2.0 | Climpact (R and Python) |
+| --- | --- |
+| 24 of its 29 indices (27 core indices, TMAXmean and TMINmean) | the same, to the decimals RClimDex writes |
+| `daysopthreshold.r` replaces climdex.pcic's `tx10p`, `tx90p`, `tn10p` and `tn90p` by functions that sum the days, although its manual says percent | percent: `days / days with data * 100`, the same numbers |
+| `climdex.rx5day(center.mean.on.last.day = TRUE)`: the five days count in the month of the last one | the month of the middle one: 1,649 of 9,466 monthly values and 10 of 860 annual ones differ |
+| `BaseShorten` leaves out years without any data at the ends of the base period (`nairobi`: 1971-1997) | the base period as given; with 1971-1997 the results are the same |
+| Its quality control sets rain below 0, TX and TN where TX < TN, and temperatures beyond ±70 °C to missing, and keeps the first row of a repeated date | nothing is changed, and the last row is used |
+
 ### Quality control
 
 The per-value QC checks are in `climpact.qc`, one function per R check
@@ -7465,10 +7480,10 @@ at the inline end, with an optional box under it for the page's one call to acti
 `help_action` context: title, text, link label and URL; #319's pages use it). The
 contents (`help/contents.py`, `{% help_contents %}`, `help/_contents.html`) are a "Search
 help" field (a GET form to `help:search`), "Help home", then three groups under
-`group-label`s, which are not headings: Guides (`GUIDE_ORDER` without `faq` and
-`accessibility`), Reference (Index reference, Command line, File formats with the four
-format pages under it) and More (questions and troubleshooting, help topics A to Z, the
-accessibility statement). They are plain links; the current page's has
+`group-label`s, which are not headings: Guides (`GUIDE_ORDER` without `MORE_GUIDES`),
+Reference (Index reference, Command line, File formats with the four
+format pages under it) and More (questions and troubleshooting, help topics A to Z,
+coming from RClimDex or Climpact for R, about, the accessibility statement). They are plain links; the current page's has
 `aria-current="page"` and the filter rail's selected style (the `selected` tint, an ink
 edge at the inline start). Each Reference link is found by its URL name
 (`help:index_reference`, `help:command_line`, `help:formats`, `help:format`); a name with
@@ -7607,8 +7622,8 @@ component's scrolling region, named by the heading above the table (#83).
 The guides, in order (`GUIDE_ORDER`): preparing a station file (`station-file`), choosing a
 base period (`base-period`), reading the quality checks (`quality-control`), the indices
 (`indices`), interpreting trends (`trends`), batch processing (`batch`), sector correlation
-(`sector`), gridded data (`gridded`, local mode), questions and troubleshooting (`faq`)
-and the accessibility statement (`accessibility`, #83, see [Accessibility](#accessibility)).
+(`sector`), gridded data (`gridded`, local mode), questions and troubleshooting (`faq`),
+coming from RClimDex or Climpact for R (`coming-from-r`, #381), about (`about`, #376) and the accessibility statement (`accessibility`, #83, see [Accessibility](#accessibility)).
 They are rewritten from the R guide for meteorological-service staff, checked against the
 Python code rather than the R text where they differ: the flatline check flags more than
 `flatline_days` (5) equal values, not R's "4 or more"; `tmaxmin` lists TN >= TX; jumps are

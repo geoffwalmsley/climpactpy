@@ -24,9 +24,12 @@ import numpy as np
 import pandas as pd
 import xarray as xr
 
-from climpact.calendars import CalendarDays
+from climpact.calendars import _MONTH_LENGTHS, CalendarDays, as_days
+from climpact.config import Season
 
 RULES = ("MS", "YS")
+# A grouping of days: a month, a year, or a user-defined season.
+Rule = str | Season
 
 
 @dataclass(frozen=True)
@@ -118,12 +121,18 @@ class Periods:
         return out.reshape(*lead, self.size)
 
 
-def periods(time: xr.DataArray | pd.DatetimeIndex | np.ndarray, rule: str) -> Periods:
-    """Periods (``"MS"`` monthly or ``"YS"`` annual) of a daily time axis.
+def periods(time: xr.DataArray | pd.DatetimeIndex | np.ndarray, rule: Rule) -> Periods:
+    """Periods (``"MS"`` monthly, ``"YS"`` annual, or a :class:`~climpact.config.Season`)
+    of a daily time axis.
 
     For a :class:`~climpact.calendars.CalendarDays` axis (``noleap``, ``360_day``) the
     periods are its months or years and the labels their first days as standard dates,
-    which always exist."""
+    which always exist.
+
+    For a season, ``time`` holds the season's days only (:func:`in_season`): see
+    :func:`season_periods`."""
+    if isinstance(rule, Season):
+        return season_periods(time, rule)
     unit = {"MS": "M", "YS": "Y"}.get(rule)
     if unit is None:
         raise ValueError(f"periods supports 'MS' or 'YS', got {rule!r}")
@@ -145,3 +154,50 @@ def periods(time: xr.DataArray | pd.DatetimeIndex | np.ndarray, rule: str) -> Pe
     starts = np.arange(first, last + 1).astype(f"datetime64[{unit}]")
     labels = pd.DatetimeIndex(starts.astype(f"datetime64[{index.unit}]"))
     return Periods(codes=(number - first).astype(np.intp), labels=labels)
+
+
+# --- user-defined seasons (#405, #406) --------------------------------------------
+
+
+def in_season(time, season: Season) -> np.ndarray:
+    """True for the days of ``time`` in one of the season's months."""
+    return np.isin(as_days(time).month.to_numpy(), season.months)
+
+
+def season_years(time, season: Season) -> np.ndarray:
+    """The year each day's season starts in: for November to March, January to March
+    belong to the season that started the year before."""
+    days = as_days(time)
+    year, month = days.year.to_numpy(), days.month.to_numpy()
+    return np.where(month < season.first, year - 1, year) if season.crosses_year else year
+
+
+def season_periods(time, season: Season) -> Periods:
+    """The seasons of a daily time axis holding only the season's days
+    (``time[in_season(time, season)]``): every season from the first day's to the last
+    day's, labelled by the first day of its first month (the year it starts in), in date
+    order. A season cut short by the ends of the axis is a period like any other; the
+    missing-data rules make it missing (:func:`climpact.missing.valid_periods`)."""
+    if not in_season(time, season).all():
+        raise ValueError(f"the time axis has days outside {season.description}")
+    number = season_years(time, season)
+    first, last = int(number.min()), int(number.max())
+    years = np.arange(first, last + 1)
+    labels = pd.to_datetime({"year": years, "month": season.first, "day": 1})
+    return Periods(codes=(number - first).astype(np.intp), labels=pd.DatetimeIndex(labels))
+
+
+def season_days(time, season: Season, years: np.ndarray) -> np.ndarray:
+    """Number of days in the season starting in each of ``years``, in the calendar of
+    ``time``: what a season with no day missing from the axis has."""
+    years = np.asarray(years, dtype=np.int64)
+    total = np.zeros(years.size, dtype=np.int64)
+    calendar = time.calendar if isinstance(time, CalendarDays) else None
+    for month in season.months:
+        year = years + (1 if season.crosses_year and month < season.first else 0)
+        if calendar is not None:
+            total += _MONTH_LENGTHS[calendar][month - 1]
+        else:
+            starts = pd.to_datetime({"year": year, "month": month, "day": 1})
+            total += pd.DatetimeIndex(starts).days_in_month.to_numpy()
+    return total

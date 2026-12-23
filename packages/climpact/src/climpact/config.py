@@ -40,9 +40,112 @@ class CustomIndex:
         return f"{self.variable}{op}{value}"
 
 
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+@dataclass(frozen=True)
+class Season:
+    """A user-defined season: whole months in a row, from ``first`` to ``last`` (1 to 12).
+
+    ``Season(11, 3)`` is November to March, which crosses the new year; ``Season(6, 8)``
+    is June to August. A season has 2 to 11 months (#405): one month is the monthly
+    index, and twelve the annual one. Climpact for R has no such seasons.
+    """
+
+    first: int
+    last: int
+
+    def __post_init__(self) -> None:
+        for month in (self.first, self.last):
+            if isinstance(month, bool) or not isinstance(month, int) or not 1 <= month <= 12:
+                raise ValueError(f"a season's months are numbers from 1 to 12, got {month!r}")
+        if not 2 <= len(self.months) <= 11:
+            raise ValueError(
+                f"a season has 2 to 11 months, got {len(self.months)} "
+                f"({_MONTHS[self.first - 1]} to {_MONTHS[self.last - 1]})"
+            )
+
+    @classmethod
+    def parse(cls, first: str | int, last: str | int) -> Season:
+        """A season from month numbers or English names (``"nov"``, ``"March"``, ``3``)."""
+        return cls(_month(first), _month(last))
+
+    @property
+    def months(self) -> tuple[int, ...]:
+        """The season's months in order: ``(11, 12, 1, 2, 3)``."""
+        length = (self.last - self.first) % 12 + 1
+        return tuple((self.first - 1 + i) % 12 + 1 for i in range(length))
+
+    @property
+    def crosses_year(self) -> bool:
+        """Whether the season ends in the calendar year after it starts."""
+        return self.last < self.first
+
+    @property
+    def code(self) -> str:
+        """The months' initials, the suffix of the season's files: ``"NDJFM"``. No two
+        seasons of 2 to 11 months share one."""
+        return "".join(_MONTHS[m - 1][0] for m in self.months)
+
+    @property
+    def label(self) -> str:
+        """``"Nov–Mar"``, as shown beside an index's name."""
+        return f"{_MONTHS[self.first - 1][:3]}–{_MONTHS[self.last - 1][:3]}"
+
+    @property
+    def description(self) -> str:
+        """``"November to March"``."""
+        return f"{_MONTHS[self.first - 1]} to {_MONTHS[self.last - 1]}"
+
+    def year_label(self, year: int) -> str:
+        """How the season starting in ``year`` is named: both years when it crosses the new
+        year (``"2000/01"``), else the year (``"2000"``)."""
+        if not self.crosses_year:
+            return str(year)
+        return f"{year}/{(year + 1) % 100:02d}"
+
+    @property
+    def max_missing_days(self) -> int:
+        """Missing days a season may have: the annual limit of 15 in proportion to its
+        months, ``15 * months / 12`` rounded to the nearest day, halves up (4 for three
+        months, 6 for five). No month may have more than the monthly limit of 3 either."""
+        return (15 * len(self.months) * 2 + 12) // 24
+
+
+def _month(value: str | int) -> int:
+    if isinstance(value, int) and not isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text.isdigit():
+        return int(text)
+    matches = [
+        i + 1 for i, name in enumerate(_MONTHS) if len(text) >= 3 and name.lower().startswith(text)
+    ]
+    if len(matches) != 1:
+        raise ValueError(f"{value!r} is not a month (use 1 to 12, or a name such as nov)")
+    return matches[0]
+
+
 @dataclass(frozen=True)
 class IndexParams:
-    """User-set index parameters. Defaults are the Climpact R app defaults."""
+    """User-set index parameters. Defaults are the Climpact R app defaults.
+
+    ``season`` (default: none) also calculates the indices over a user-defined season
+    (:mod:`climpact.products.seasons`); it changes none of the other files.
+    """
 
     wsdi_days: int = 1
     csdi_days: int = 1
@@ -54,6 +157,7 @@ class IndexParams:
     rnnmm: float = 30.0
     spei_months: int = 24
     custom: CustomIndex | None = field(default_factory=CustomIndex)
+    season: Season | None = None
 
 
 @dataclass(frozen=True)

@@ -15,6 +15,9 @@ under the same names, from a run's output tables:
   monthly ones);
 - ``<out>/<station>/plots/<station>_all_plots.pdf``, every plot as one page, in R's
   order (the rows of ``climate.indices.csv``);
+- with a user-defined season (``IndexParams.season``), which R does not have, a plot of
+  each of its index files (``txx_NDJFM``), after the index's annual plots, on the same
+  PDF;
 - ``<out>/<station>.zip`` (:func:`zip_station`), the station folder.
 
 A series is plotted when its table exists and the plotted values are not all missing,
@@ -50,7 +53,12 @@ import pandas as pd
 
 from climpact.config import IndexParams, StationMetadata
 from climpact.io.climpact_csv import format_r_number
-from climpact.io.output_files import _index_definitions, index_files, software_credit
+from climpact.io.output_files import (
+    _index_definitions,
+    index_files,
+    season_definition,
+    software_credit,
+)
 from climpact.products.trends import _value_column
 from climpact.trends import PlotTrend, plot_trend
 
@@ -109,6 +117,8 @@ class IndexPlot:
     step: Step  # time step of the series (the slope is per step)
     bars: bool = False  # SPI/SPEI are drawn as bars
     trend: PlotTrend | None = None  # None: no trend (tx95t and the day_of_ plots)
+    period: str = ""  # a user-defined season's label ("Nov–Mar"); else the step says it
+    x_label: str = ""  # under the x axis, where the positions need explaining
 
 
 def plot_file(out_dir: str | Path, station: str, name: str, suffix: str = ".png") -> Path:
@@ -133,6 +143,8 @@ def plot_steps(params: IndexParams) -> list[str]:
 
 
 def _positions(table: pd.DataFrame) -> tuple[np.ndarray, Step]:
+    if "season" in table:  # "2000/01" or "2000": the year the season starts in
+        return table["season"].astype(str).str[:4].astype(float).to_numpy(), "year"
     time = table["time"]
     if not pd.api.types.is_numeric_dtype(time):  # "1936-01": the middle of the month
         text = time.astype(str)
@@ -149,6 +161,7 @@ def _series(
     table: pd.DataFrame | None,
     values: np.ndarray | None = None,
     trend: bool = True,
+    period: str = "",
 ) -> IndexPlot | None:
     if table is None:
         return None
@@ -158,7 +171,14 @@ def _series(
         return None
     x, step = _positions(table)
     return IndexPlot(
-        name, description, units, x, values, step, trend=plot_trend(values) if trend else None
+        name,
+        description,
+        units,
+        x,
+        values,
+        step,
+        trend=plot_trend(values) if trend else None,
+        period=period,
     )
 
 
@@ -171,9 +191,23 @@ def _day_of(table: pd.DataFrame, monthly: bool) -> np.ndarray:
 def index_plots(
     tables: Mapping[str, pd.DataFrame], params: IndexParams
 ) -> Iterator[tuple[str, list[IndexPlot]]]:
-    """The plots of a run, in R's order, grouped by the stages of :func:`plot_steps`."""
+    """The plots of a run, in R's order, grouped by the stages of :func:`plot_steps`. A
+    user-defined season's plot of an index comes with the index's annual plots."""
     units = [row["Units"] for row in _index_definitions()]
     stages = iter(plot_steps(params))
+    season = params.season
+    seasonal: set[str] = set()  # season plots made: rx5day has two rows when d is 5
+
+    def season_plot(name: str, description: str, unit: str) -> IndexPlot | None:
+        key = f"{name}_{season.code}"
+        if key in seasonal:
+            return None
+        seasonal.add(key)
+        plot = _series(key, description, unit, tables.get(f"indices/{key}"), period=season.label)
+        if plot is not None and season.crosses_year:
+            plot = replace(plot, x_label="Year the season starts in")
+        return plot
+
     for (short, name, suffix, frequency, definition), unit in zip(
         index_files(params, special=True), units, strict=True
     ):
@@ -218,6 +252,9 @@ def index_plots(
                             trend=False,
                         )
                     )
+                if season is not None and frequency == "annual" and short != "gsl":
+                    text = f"{name}: {season_definition(definition, season)}"
+                    plots.append(season_plot(name, text, unit))
         yield next(stages), [p for p in plots if p is not None]
 
     if (spec := params.custom) is not None:
@@ -225,8 +262,11 @@ def index_plots(
         description = f"Number of days where {spec.variable} {spec.operator} {threshold}"
         for suffix in ("ANN", "MON"):
             key = f"{spec.name}_{suffix}"
-            plot = _series(key, description, "days", tables.get(f"indices/{key}"))
-            yield next(stages), [plot] if plot is not None else []
+            plots = [_series(key, description, "days", tables.get(f"indices/{key}"))]
+            if season is not None and suffix == "ANN":
+                text = f"{description} ({season.description})"
+                plots.append(season_plot(spec.name, text, "days"))
+            yield next(stages), [p for p in plots if p is not None]
 
 
 # ---------------------------------------------------------------------------- drawing
@@ -443,7 +483,7 @@ class _Canvas:
             ax.set_xlabel("Day of the year", fontsize=10)
         else:
             ax.xaxis.set_major_locator(MaxNLocator(nbins=12, integer=True, steps=[1, 2, 5, 10]))
-            ax.set_xlabel("")
+            ax.set_xlabel(plot.x_label, fontsize=10)
         ax.set_ylabel(_UNIT_LABELS.get(plot.units, plot.units))
 
         self.trend_text.set_text(trend_text(plot))

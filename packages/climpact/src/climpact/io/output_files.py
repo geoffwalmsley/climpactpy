@@ -32,7 +32,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from climpact.config import IndexParams, StationMetadata
+from climpact.config import IndexParams, Season, StationMetadata
 from climpact.io.climpact_csv import MISSING_TOKEN, format_r_number, write_climpact_csv
 
 # ``DataFrame.attrs`` key under which a product attaches the table's FileFormat.
@@ -249,7 +249,26 @@ def index_descriptions(params: IndexParams) -> dict[str, str]:
     if (spec := params.custom) is not None:
         for suffix in ("ANN", "MON"):
             out[f"{spec.name}_{suffix}"] = f"{spec.variable} {spec.operator} {n(spec.threshold)}"
+
+    # The files of a user-defined season (climpact.products.seasons), which R does not have.
+    if (season := params.season) is not None:
+        annual = {
+            name: definition
+            for _, name, suffix, _, definition in index_files(params)
+            if suffix == "ANN"
+        }
+        if spec is not None:
+            annual[spec.name] = out[f"{spec.name}_ANN"]
+        for name, definition in annual.items():
+            out[f"{name}_{season.code}"] = season_definition(definition, season)
     return out
+
+
+def season_definition(definition: str, season: Season) -> str:
+    """An annual index's definition for a season: ``Seasonal warmest daily TX (November
+    to March)``."""
+    text = definition.replace("Annual", "Seasonal").replace("annual", "seasonal")
+    return f"{text} ({season.description})"
 
 
 def output_path(out_dir: str | Path, station: str, key: str) -> Path:
@@ -259,8 +278,8 @@ def output_path(out_dir: str | Path, station: str, key: str) -> Path:
 
 
 def is_all_missing(table: pd.DataFrame) -> bool:
-    """True when every value apart from the ``time`` column is missing."""
-    values = table.drop(columns=["time"], errors="ignore")
+    """True when every value apart from the ``time`` (or ``season``) column is missing."""
+    values = table.drop(columns=["time", "season"], errors="ignore")
     return bool(values.isna().all().all())
 
 

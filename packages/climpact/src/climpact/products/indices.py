@@ -24,9 +24,10 @@ import pandas as pd
 import xarray as xr
 
 from climpact.calendars import as_days
+from climpact.config import Season
 from climpact.missing import valid_mask, valid_periods
 from climpact.outputs import product
-from climpact.periods import Periods, periods
+from climpact.periods import Periods, Rule, periods
 from climpact.products.tables import FREQS, dated_table, format_number, index_table
 from climpact.rnumerics import r_cumsum, r_mean, r_sum
 from climpact.station import StationRun
@@ -62,7 +63,7 @@ COUNTS: dict[str, tuple[str, float, str]] = {
 }
 
 
-def valid_values(time, rule: str, *arrays: np.ndarray) -> np.ndarray:
+def valid_values(time, rule: Rule, *arrays: np.ndarray) -> np.ndarray:
     """The climdex validity of each period, ``(..., periods)``: valid for every array
     (``namask`` of each variable multiplied together)."""
     valid = None
@@ -72,7 +73,7 @@ def valid_values(time, rule: str, *arrays: np.ndarray) -> np.ndarray:
     return valid
 
 
-def count_values(x: np.ndarray, threshold: float, condition: str, time, rule: str) -> np.ndarray:
+def count_values(x: np.ndarray, threshold: float, condition: str, time, rule: Rule) -> np.ndarray:
     """:func:`count_days` of an array, ``(..., time) -> (..., periods)``."""
     with np.errstate(invalid="ignore"):
         hits = OPERATORS[condition](x, threshold)
@@ -118,15 +119,7 @@ def custom_index(run: StationRun) -> dict[str, pd.DataFrame]:
     spec = run.params.custom
     if spec is None:
         return {}
-    ds = run.data
-    data, mask_vars = {
-        "TX": (ds.tasmax, [ds.tasmax]),
-        "TN": (ds.tasmin, [ds.tasmin]),
-        "TM": (ds.tas, [ds.tasmin]),
-        "PR": (ds.pr, [ds.pr]),
-        "DTR": (ds.tasmax - ds.tasmin, [ds.tasmax, ds.tasmin]),
-    }[spec.variable]
-    hits = OPERATORS[spec.operator](data, spec.threshold) & data.notnull()
+    hits, mask_vars = custom_hits(run.data, spec)
 
     out = {}
     for freq, rule in FREQS.items():
@@ -135,6 +128,18 @@ def custom_index(run: StationRun) -> dict[str, pd.DataFrame]:
         values = counts.where(valid_mask(*mask_vars, freq=rule))
         out[f"indices/{spec.name}_{freq}"] = index_table(spec.name, values, freq)
     return out
+
+
+def custom_hits(ds: xr.Dataset, spec) -> tuple[xr.DataArray, list[xr.DataArray]]:
+    """The days the custom index counts, and the variables whose missing data mask it."""
+    data, mask_vars = {
+        "TX": (ds.tasmax, [ds.tasmax]),
+        "TN": (ds.tasmin, [ds.tasmin]),
+        "TM": (ds.tas, [ds.tasmin]),
+        "PR": (ds.pr, [ds.pr]),
+        "DTR": (ds.tasmax - ds.tasmin, [ds.tasmax, ds.tasmin]),
+    }[spec.variable]
+    return OPERATORS[spec.operator](data, spec.threshold) & data.notnull(), mask_vars
 
 
 # --- means and totals --------------------------------------------------------------
@@ -193,7 +198,7 @@ def period_means(
 
 
 def period_stat_values(
-    x: np.ndarray, time, rule: str, stat: str, *masks: np.ndarray, float32: bool = False
+    x: np.ndarray, time, rule: Rule, stat: str, *masks: np.ndarray, float32: bool = False
 ) -> np.ndarray:
     """:func:`period_stat` of an array, ``(..., time) -> (..., periods)``; ``float32``:
     see :func:`period_means`."""
@@ -244,12 +249,13 @@ def means_and_totals_values(
     tas: np.ndarray,
     pr: np.ndarray,
     time,
-    freq: str,
+    freq: str | Season,
     float32: bool = False,
 ) -> dict[str, np.ndarray]:
-    """dtr, tmm, txm, tnm and prcptot for ``freq`` (``"MON"`` or ``"ANN"``), and sdii for
-    ``"ANN"``: ``{name: (..., periods)}``; ``float32``: see :func:`period_means`."""
-    rule = FREQS[freq]
+    """dtr, tmm, txm, tnm and prcptot for ``freq`` (``"MON"``, ``"ANN"`` or a season,
+    with its days), and sdii unless ``"MON"``: ``{name: (..., periods)}``; ``float32``:
+    see :func:`period_means`."""
+    rule = freq if isinstance(freq, Season) else FREQS[freq]
     f32 = {"float32": float32}
     out = {
         # climdex.dtr masks with the TM mask (a day is missing if TX or TN is missing),
@@ -262,7 +268,7 @@ def means_and_totals_values(
     p = periods(time, rule)
     valid = valid_values(time, rule, pr)
     out["prcptot"] = np.where(valid, p.apply(pr, wet_day_total), np.nan)
-    if freq == "ANN":
+    if freq != "MON":
         out["sdii"] = np.where(valid, p.apply(pr, precipitation_intensity), np.nan)
     return out
 
@@ -281,13 +287,14 @@ def means_and_totals(run: StationRun) -> dict[str, pd.DataFrame]:
     return out
 
 
-def degree_day_values(tas: np.ndarray, time, params) -> dict[str, np.ndarray]:
+def degree_day_values(tas: np.ndarray, time, params, rule: Rule = "YS") -> dict[str, np.ndarray]:
     """hddheat, cddcold and gddgrow (named with their base temperatures):
     ``{name: (..., years)}``.
 
     Climpact's climdex.hddheatn, cddcoldn, gddgrown: the annual sum of Tb - TM over days
     with TM < Tb (heating), or of TM - Tb over days with TM > Tb, with R's
-    extended-precision sum, masked by the annual TM mask.
+    extended-precision sum, masked by the annual TM mask. ``rule``: a season, with its
+    days, in place of the year.
     """
     p = params
     with np.errstate(invalid="ignore"):
@@ -302,8 +309,8 @@ def degree_day_values(tas: np.ndarray, time, params) -> dict[str, np.ndarray]:
                 tas > p.gdd_base, tas - p.gdd_base, 0.0
             ),
         }
-    years = periods(time, "YS")
-    valid = valid_values(time, "YS", tas)
+    years = periods(time, rule)
+    valid = valid_values(time, rule, tas)
     out = {}
     for name, excess in specs.items():
         # A year whose days all fall outside the condition sums to 0 (sum(na.rm = TRUE)).
@@ -341,7 +348,7 @@ EXTREMES = {
 }
 
 
-def extreme_values(x: np.ndarray, time, rule: str, stat: str) -> tuple[np.ndarray, np.ndarray]:
+def extreme_values(x: np.ndarray, time, rule: Rule, stat: str) -> tuple[np.ndarray, np.ndarray]:
     """Maximum or minimum of each period, masked by the climdex rules for ``x``, and
     the position in ``time`` of its first occurrence (-1 if the period has no data):
     two ``(..., periods)`` arrays."""
@@ -402,7 +409,7 @@ def running_sums(pr: np.ndarray, ndays: int) -> np.ndarray:
 
 
 def rxnday_values(
-    pr: np.ndarray, time, ndays: int, rule: str, runsum: np.ndarray | None = None
+    pr: np.ndarray, time, ndays: int, rule: Rule, runsum: np.ndarray | None = None
 ) -> tuple[np.ndarray, np.ndarray]:
     """Rx{n}day: the largest centred ``ndays``-day total of each period, masked by the
     climdex rules for ``pr``, and the position of its first occurrence: two
@@ -539,11 +546,14 @@ def annual_total_above(pr: xr.DataArray, threshold: float, condition: str) -> xr
     return p.wrap(annual_total_values(pr.values, pr.time, threshold, condition))
 
 
-def annual_total_values(pr: np.ndarray, time, threshold, condition: str) -> np.ndarray:
+def annual_total_values(
+    pr: np.ndarray, time, threshold, condition: str, rule: Rule = "YS"
+) -> np.ndarray:
     """:func:`annual_total_above` of an array, ``(..., time) -> (..., years)``;
-    ``threshold`` is a number or an array of the leading dimensions (one per series)."""
+    ``threshold`` is a number or an array of the leading dimensions (one per series).
+    ``rule``: a season, with its days, in place of the year."""
     op = OPERATORS[condition]
-    years = periods(time, "YS")
+    years = periods(time, rule)
     pr = np.asarray(pr, dtype=float)
     thresholds = np.broadcast_to(np.asarray(threshold, dtype=float), pr.shape[:-1]).reshape(-1)
     rows = pr.reshape(-1, pr.shape[-1])
@@ -557,17 +567,18 @@ def annual_total_values(pr: np.ndarray, time, threshold, condition: str) -> np.n
 
 
 def precipitation_percentile_values(
-    pr: np.ndarray, time, quantiles: dict[float, np.ndarray]
+    pr: np.ndarray, time, quantiles: dict[float, np.ndarray], rule: Rule = "YS"
 ) -> dict[str, np.ndarray]:
     """r95p, r99p, r95ptot and r99ptot of every series, ``{name: (..., years)}``;
     ``quantiles[q]`` holds each series' base-period wet-day percentile (a missing
-    percentile gives no days above it, so a total of 0)."""
-    valid = valid_values(time, "YS", pr)
-    prcptot = np.where(valid, annual_total_values(pr, time, 1.0, ">="), np.nan)
+    percentile gives no days above it, so a total of 0). ``rule``: a season, with its
+    days, in place of the year; the percentiles stay those of the whole year."""
+    valid = valid_values(time, rule, pr)
+    prcptot = np.where(valid, annual_total_values(pr, time, 1.0, ">=", rule), np.nan)
     out = {}
     for q in (0.95, 0.99):
         name = f"r{round(q * 100)}p"
-        total = np.where(valid, annual_total_values(pr, time, quantiles[q], ">"), np.nan)
+        total = np.where(valid, annual_total_values(pr, time, quantiles[q], ">", rule), np.nan)
         with np.errstate(divide="ignore", invalid="ignore"):
             out[f"{name}tot"] = 100 * total / prcptot
         out[name] = total
@@ -686,16 +697,19 @@ def percent_days(dat: xr.DataArray, freq: str, mask: xr.DataArray) -> xr.DataArr
 
 
 def percent_days_values(
-    dat: np.ndarray, time, freq: str, valid: np.ndarray, float32: bool = False
+    dat: np.ndarray, time, freq: str | Season, valid: np.ndarray, float32: bool = False
 ) -> np.ndarray:
     """Percentage of days per period: R ``tapply(dat, f, mean, na.rm = TRUE) * 100``,
     missing when more than ``max.missing.days`` days of ``dat`` are, then multiplied
     by the variable's climdex missing-data mask (``valid``, ``(..., periods)``);
-    ``float32``: see :func:`period_means`."""
-    p = periods(time, FREQS[freq])
+    ``float32``: see :func:`period_means`. ``freq`` is ``"ANN"``, ``"MON"`` or a season,
+    with its days."""
+    seasonal = isinstance(freq, Season)
+    p = periods(time, freq if seasonal else FREQS[freq])
     n_missing = p.count(np.isnan(dat))
     values = period_means(dat, p, float32, scale=100.0)
-    values = np.where(n_missing <= MAX_MISSING_DAYS[freq], values, np.nan)
+    limit = freq.max_missing_days if seasonal else MAX_MISSING_DAYS[freq]
+    values = np.where(n_missing <= limit, values, np.nan)
     return np.where(valid, values, np.nan)
 
 
@@ -841,15 +855,18 @@ def spell_duration_values(
     time,
     thresholds: dict[tuple[str, float], np.ndarray],
     params,
+    rule: Rule = "YS",
 ) -> dict[str, np.ndarray]:
     """wsdi, csdi, wsdi{n}, csdi{n}, tx{n}tn{n} and txb{n}tnb{n} of every series,
     ``{name: (..., years)}``; ``thresholds[var, q]`` holds the ``(..., 365)``
     out-of-base thresholds of TX and TN for q = 0.05, 0.1, 0.9, 0.95. The spells are
-    found one series at a time."""
+    found one series at a time. ``rule``: a season, with its days, in place of the year;
+    spells are then cut at the season's ends, as they are at the year's."""
     time = as_days(time)
-    years = time.year.to_numpy()
+    # Days are grouped by year, or by season: a season's days are a run of the time axis.
+    years = time.year.to_numpy() if rule == "YS" else periods(time, rule).codes
     doy = day_of_year(time) - 1
-    masks = {v: valid_values(time, "YS", x) for v, x in (("tasmax", tasmax), ("tasmin", tasmin))}
+    masks = {v: valid_values(time, rule, x) for v, x in (("tasmax", tasmax), ("tasmin", tasmin))}
     lead = tasmax.shape[:-1]
     tx, tn = tasmax.reshape(-1, time.size), tasmin.reshape(-1, time.size)
     thr = {k: np.asarray(v).reshape(-1, np.shape(v)[-1])[:, doy] for k, v in thresholds.items()}

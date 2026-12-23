@@ -53,6 +53,9 @@ to R's apart from the `Date_of_calculation` line (see [Writing output files](#wr
 With `--plots` it also draws R's index plots and combined PDF, under R's file names, and
 with `--zip` zips the outputs as R's download does (see [Plots and zip archive](#plots-and-zip-archive)).
 With `--report` it writes a PDF report of each station beside the zip (see [PDF report](#pdf-report)).
+With `--season FIRST LAST` it also calculates the indices over a season of the user's, such as
+November to March (#405, #406), which Climpact for R cannot do: extra files, and no change
+to the others (see [User-defined seasons](#user-defined-seasons)).
 
 ## Repository layout
 
@@ -191,7 +194,8 @@ src/climpact/
   outputs.py         registry of the index products; the built-in index module
                      (CLIMPACT_INDICES); build_all()
   periods.py         monthly and annual counts, max, min, first extremes and per-period
-                     functions (fast resample), along the last axis of any array
+                     functions (fast resample), along the last axis of any array; the
+                     seasons of a user-defined season (season_periods)
   products/
     tables.py        shape results into Climpact's table layouts; standardised anomalies
     drought.py       SPI and SPEI (Climpact's cspei, lmomco fitting, SPEI's hargreaves)
@@ -203,6 +207,7 @@ src/climpact/
     qc.py            QC files: QC_REPORTS, the one list of QC files, qc/nastatistics and the
                      built-in QC module (CLIMPACT_QC)
     trends.py        trend file (trend/trend), built from the other products' tables
+    seasons.py       indices over a user-defined season and their trend file (not in R)
   compare.py         tiered comparison of tables against the R reference
   rnumerics.py       exact emulation of R's extended-precision sum, cumsum, mean and var,
                      the sums of moving windows (r_window_sums), and of R's round()
@@ -286,6 +291,8 @@ a DataFrame makes a mistake easy: several times in a day and temperatures in kel
 errors. `Results` keeps the tables as they are written and derives from them:
 
 - `annual` and `monthly`: the value column of each `indices/*_ANN` and `*_MON` table;
+- `seasonal`: the same for the files of the run's season (`IndexParams(season=Season(11, 3))`),
+  by the season's name (`"2000/01"`); empty without one;
 - `trends`: `trends.plot_trend`, the trend the web app shows, per decade. The slopes and
   bounds are ten times those of the trend file, which are per year;
 - `to_xarray`: a dataset with a `station` dimension of length 1. It is a dimension from the
@@ -346,6 +353,7 @@ index products take any leading dimensions.
 | `rnnmm` | 30 mm | rNNmm (output named `r30mm`) |
 | `spei_months` | 24 | custom SPI/SPEI scale (outputs named `24month_spi_MON`, `24month_spei_MON`) |
 | `custom` | TN > 0 | custom threshold index (output named `TNgt0`) |
+| `season` | none | a `Season(first, last)`: the indices over those months as well (outputs named `txx_NDJFM`; see [User-defined seasons](#user-defined-seasons)) |
 
 Parameter values in output names are formatted as R's `paste` does (`30`, not `30.0`).
 
@@ -361,12 +369,18 @@ reference runs use (`reference/r/run_reference.R`):
 
 The command line and batch mode use the defaults, as R's batch mode does.
 
+`Season(first, last)` is 2 to 11 whole months in a row, by month number; it checks itself
+(`ValueError`). `Season.parse` also takes English names (`"nov"`). `months` are its months in
+order, `code` their initials (`NDJFM`, the files' suffix; no two seasons share one, and none is
+`ANN`, `MON` or `DAY`), `label` and `description` its names (`Nov–Mar`, `November to March`),
+`year_label(year)` the name of the season starting in a year and `max_missing_days` its limit.
+
 ### Output products
 
 Every index, threshold and trend file is built by a *product*: a function registered with `@outputs.product`
 that takes a `StationRun` and returns `{output key: DataFrame}`. A *derived* product
 (`@outputs.derived`) takes the run and the tables of all other products and runs after
-them; the trend file is the only one. Keys follow the R output
+them: the trend file, and the trend file of a season. Keys follow the R output
 paths, for example `indices/fd_ANN` or `thres/thres`. Products return several tables
 because names can depend on parameters (`r30mm`, `rx3day`, `hddheat18`). The registered
 products make up the built-in index module, `CLIMPACT_INDICES`. The QC files are not
@@ -391,6 +405,8 @@ Table layouts follow R's `write.index.csv`:
 | QC jumps (`qc/tx_jumps`, `qc/tn_jumps`) | `Date`, `TX` (the change) or `TN` (the value) |
 | QC flatline (`qc/tx_flatline`, `qc/tn_flatline`) | `Date`, `TX` or `TN`, `Number of duplicates` |
 | Trend file (`trend/trend`) | `Index`, `Frequency`, `StartYear`, `EndYear`, `Lower bound`, `Slope`, `Upper bound`; one row per trend R writes (see [Trend file](#trend-file)); fields joined by `","`, missing as `NA` |
+| Index over a season (`txx_NDJFM` ..., not in R) | as the annual table of the index, with `season` (`2000/01`, or `2000` for a season inside one year) in place of `time` |
+| Trend file of a season (`trend/trend_NDJFM`, not in R) | as the trend file, `Frequency` the season's code; one row per index of the season with a value |
 
 `time` is the year (as a number) for annual tables and `"YYYY-MM"` for monthly tables.
 The standardised column is `(x - mean) / sd` over all non-missing periods, using the sample
@@ -420,7 +436,9 @@ tables returned by `build_all` the way R does:
   `calculate.spi` and `calculate.spei` pass, `Standardised Precipitation Index` and
   `Standardised Precipitation-Evapotranspiration Index` (`_PRECINDEX_DESCRIPTIONS`).
   `qc/nastatistics` has an empty description, and the trend file
-  `Linear trend statistics` (`index.calc`).
+  `Linear trend statistics` (`index.calc`). The files of a season, which R does not have,
+  use the annual definition with `Annual` read as `Seasonal` and the months added
+  (`season_definition`): `Seasonal warmest daily TX (November to March)`.
 - **Body:** a header row and data rows, unquoted, joined by `", "` (`write.index.csv`) or
   `","` (`write.NA.statistics`, the daily EHF/ECF files and the trend file). Missing values
   (NaN or None) are written as `-99.9`, except in the trend file (`NA`, from `paste`).
@@ -428,7 +446,7 @@ tables returned by `build_all` the way R does:
   (`src/main/format.c`) with 15 significant digits.
 - **All-missing indices:** an index table whose values are missing in every period is not
   written, as in `write.index.csv` (`services/write_indices.R`, line 11). `climpact run`
-  lists the files it skipped. The heatwave files are the exception: `write.hw.csv`
+  lists the files it skipped. The same holds for a season's files. The heatwave files are the exception: `write.hw.csv`
   (line 58) writes all ten `TX90-`/`TN90-` files unless every value of all ten is missing,
   so a file that is missing in every year is still written (`_HEATWAVE_FILE`). The
   heatwave product returns no tables in the all-missing case. `write.hwEHF.csv` does the
@@ -792,7 +810,9 @@ takes about 8 s.
 `climpact batch <metadata file> <data dir> --out <dir>` ports Climpact's batch mode
 (`climpact.batch.stations.r`, `server/batch_stations.R`). Options: `--base-start`,
 `--base-end` (default 1971-2000, applied to every station, as R's command-line
-arguments), `--workers` (processes; R's `cores_to_use`), `--custom VAR OP VALUE`, and
+arguments), `--workers` (processes; R's `cores_to_use`), `--custom VAR OP VALUE`,
+`--season FIRST LAST` (the same season for every station; see
+[User-defined seasons](#user-defined-seasons)), and
 `--qc`, `--homogeneity`, `--indices`, `--module-option`, `--module-options` (see
 [Modules and plugins](#modules-and-plugins)),
 `--plots` (each station's plots, as `climpact run --plots`) and `--zip` (the whole output
@@ -860,8 +880,8 @@ stops calling it.
 
 | Function | Stages, in order |
 | --- | --- |
-| `modules.run_pipeline(run, modules, progress)`, `outputs.build_all(run, modules, progress)` | `qc:<module>` for each QC module, `homogeneity:<module>`, then `indices:<module>` for each index module. A module with a `progress_steps()` method reports its own steps instead (`<kind>:<module>:<step>`); the built-in index module reports each product (`indices:climpact:spi`, ..., `indices:climpact:trend_file`). `modules.pipeline_stages(modules)` lists them. The built-in modules give 20 stages. |
-| `batch.run_station(..., progress=)` | `read` (`load_station`), the pipeline's stages, `write` (`write_outputs`): 22 for the built-in modules (5 with no index modules, `ModuleSelection(indices=())`, as the web app's QC job runs it: `read`, `qc:climpact`, `homogeneity:none`, `write`, `zip`). With `plots=True`, then one stage per row of `climate.indices.csv` and per custom-index frequency (`plots:fd_ANN`, ..., `plots:hw`, `plots:spei`, ...; `plots.plot_steps(params)`, 90 for the defaults), with `report=True` a `report` (`climpact.report`), and with `zip=True` a last `zip`: 113 in all (114 with the report) |
+| `modules.run_pipeline(run, modules, progress)`, `outputs.build_all(run, modules, progress)` | `qc:<module>` for each QC module, `homogeneity:<module>`, then `indices:<module>` for each index module. A module with a `progress_steps()` method reports its own steps instead (`<kind>:<module>:<step>`); the built-in index module reports each product (`indices:climpact:spi`, ..., `indices:climpact:trend_file`, `indices:climpact:season_trends`; the two season products report a stage with or without a season). `modules.pipeline_stages(modules)` lists them. The built-in modules give 22 stages. |
+| `batch.run_station(..., progress=)` | `read` (`load_station`), the pipeline's stages, `write` (`write_outputs`): 24 for the built-in modules (5 with no index modules, `ModuleSelection(indices=())`, as the web app's QC job runs it: `read`, `qc:climpact`, `homogeneity:none`, `write`, `zip`). With `plots=True`, then one stage per row of `climate.indices.csv` and per custom-index frequency (`plots:fd_ANN`, ..., `plots:hw`, `plots:spei`, ...; `plots.plot_steps(params)`, 90 for the defaults), with `report=True` a `report` (`climpact.report`), and with `zip=True` a last `zip`: 113 in all (114 with the report) |
 | `batch.run_batch(..., progress=)` | a `BatchProgress`, `progress(station, stage, step, total)`: each station's `run_station` stages, with its name |
 | `gridded.write_grid_thresholds(..., progress=)` | `rechunk` once per time slab if the input is rechunked first (see [Rechunking](#rechunking-inputs-chunked-by-time-step)), then `thresholds` once per block (this replaces the earlier `progress(done, total)`) |
 | `gridded.write_grid_indices(..., progress=)` | `rechunk` once per time slab if rechunked, then `indices` once per block |
@@ -923,6 +943,13 @@ and `--plots` without matplotlib is a command-line error before the run starts.
   for annual values, of the month for monthly ones, from the `ymd` column.
 - `<out>/<station>/plots/<station>_all_plots.pdf`, every plot as a page, in R's order (the
   rows of `climate.indices.csv`, a series' `day_of_` plot after it, the custom index last).
+- With a season (`IndexParams.season`, not in R): `<station>_<index>_<code>.png`
+  (`txx_NDJFM`) for each of the season's index files, and its page in the PDF after the
+  index's annual plots. It is drawn in the index's own stage, so the stages are the same
+  with and without a season. The values are placed at the year the season starts in; when
+  the season crosses the new year the x axis says so ("Year the season starts in"). The
+  definition is the file's (`txx: Seasonal warmest daily TX (November to March)`), and the
+  trend is per year. The indices with dates have no `day_of_` plot for a season.
 
 A series is plotted when its table exists and the plotted column (`val`, `duration` or
 `sl` for the indices with dates, otherwise the index; the trend file's `_value_column`) is
@@ -1027,7 +1054,10 @@ date=None, progress=None, recorded=...)` (#79) writes one, read back from the fi
    into a `SubFigure` of the page (`_Canvas` takes an optional `figure`); below it a table
    of Sen's slope, 95% interval and Mann-Kendall p of each series with a trend, then the
    index's DJF, MAM, JJA and SON rows of the trend file (which have no p-value).
-   "Significant" means the interval excludes zero, as in the trends guide and the web app;
+   "Significant" means the interval excludes zero, as in the trends guide and the web app.
+   With a season, its series is on the index's page too (`index_key("txx_NDJFM")` is
+   `txx`), as a row of the table named by its months (`Nov–Mar`), and the cover has a
+   `Season` row (`November to March (NDJFM)`);
 5. "Plots not drawn": the plot stages with no values, if any.
 
 Pages are A4 landscape in Helvetica, one of the standard PDF fonts (no font embedded),
@@ -1186,6 +1216,20 @@ dimensions (the index functions and the gridded indices use it), also with
 `climpact.periods`. The masks are cheap enough
 (about 1 ms) that they are recomputed for each index rather than cached.
 
+A **season** of the user's (see [User-defined seasons](#user-defined-seasons)) is missing
+when any of its months is missing under the monthly rule, or when more of its days are
+missing than the annual 15 in proportion to its months, `15 × months ÷ 12` rounded half up
+(`Season.max_missing_days`):
+
+| Months | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Missing days allowed | 3 | 4 | 5 | 6 | 8 | 9 | 10 | 11 | 13 | 14 |
+
+A day of the season that the record does not have counts as missing, so the seasons cut
+short by the start and the end of the record are missing. `valid_periods` with a `Season`
+as `freq` is `valid_seasons(present, time, season)`, where `time` holds the season's days
+only. `tests/test_seasons.py` covers the limits, the months and the ends of the record.
+
 ## Monthly and annual reductions
 
 xarray's `resample` without the optional flox package reduces each period through its own
@@ -1204,6 +1248,14 @@ works along the last axis of an array with any leading dimensions (the cells of 
 block); `Periods.apply` then calls the function once per period and leading index.
 `missing.valid_periods` is the climdex validity of such an array
 (`tests/test_gridded_indices.py` checks both against one series at a time).
+
+`periods(time, Season(11, 3))` groups by a user-defined season
+(`season_periods`): `time` then holds the season's days only (`time[in_season(time,
+season)]`; any other day is an error), each season is labelled by the first day of its
+first month, and `season_years` gives the year each day's season starts in. `Periods` works
+as for months and years, so the index functions take a `Season` wherever they take `"MS"`
+or `"YS"` (the type `periods.Rule`). `season_days(time, season, years)` is the number of
+days each season should have, by the calendar of `time` (also `noleap` and `360_day`).
 
 ## Base-period thresholds
 
@@ -1250,6 +1302,66 @@ station. `StationRun.thresholds` computes them on first use and caches them
 
 Both quantile functions are checked bit for bit against values printed by R 4.6.1 and
 climdex.pcic (`tests/data/r_quantiles.txt`, made with the `reference/r` Docker image).
+
+## User-defined seasons
+
+Climpact for R calculates each index by month and by year. Its users asked for seasons of
+their own, such as November to March or a crop's growing season
+([ARCCSS-extremes/climpact#13](https://github.com/ARCCSS-extremes/climpact/issues/13),
+"the most requested variation", closed in December 2020 without it); R still has none at
+3.4.4. Python has them (#405 for the rules, agreed with the user on 2026-12-23; #406):
+`climpact run --season nov mar`, `climpact batch --season 11 3`, or
+`IndexParams(season=Season(11, 3))` in Python. A run with a season writes extra files and
+changes no other file; a run without one writes what it wrote before, so R parity is not
+affected. The web app (#408) and gridded data (#409) do not have seasons yet:
+`gridded-indices` ignores `IndexParams.season`.
+
+**The rules** (`climpact.products.seasons`, `config.Season`):
+
+| Rule | |
+| --- | --- |
+| A season | 2 to 11 whole months in a row, given by its first and last month. One season per run |
+| Its name | The year it starts in: `2000/01` for November 2000 to March 2001, plain `2000` for a season inside one calendar year (June to August 2000) |
+| Its files | `indices/<station>_<index>_<code>.csv`, the code being the months' initials (`txx_NDJFM`, `fd_JJA`). No two seasons share a code, and none is `ANN`, `MON` or `DAY` |
+| Which indices | Every index with an annual file except GSL and the heatwaves, which have seasons of their own: the counts (fd ... r20mm, rNNmm), the custom index, the means and totals (tmm, txm, tnm, dtr, prcptot, sdii), the degree days, the extremes with their dates (txx, txn, tnx, tnn, rx1day, rx{n}day), cdd and cwd, the precipitation percentile indices (r95p, r99p, r95ptot, r99ptot), the temperature percentile indices (tx10p ... txgt50p) and the spell durations (wsdi, csdi, wsdi{n}, csdi{n}, tx{n}tn{n}, txb{n}tnb{n}): 50 files with the default parameters. Not SPI or SPEI, which have time scales, nor tx95t, a threshold |
+| Values | From the season's days as the annual value is from the year's, by the same functions (`count_values`, `means_and_totals_values`, `extreme_values` ... of `products/indices.py`, with the `Season` as their period) |
+| Percentile thresholds | Those of the whole year: a day's threshold depends on its date, not on the season, and r95p and r99p use the annual indices' wet-day percentiles of the base period. Inside the base period the temperature percentile indices use the same bootstrap as the annual ones |
+| Rx{n}day | The window is centred as R's and may reach outside the season, as the monthly one reaches outside the month |
+| Spells | Cut at the season's ends, for every spell index. cdd and cwd therefore differ from the annual ones, whose spells may cross the new year, and the start and end dates are always inside the season |
+| Missing data | No month with more than 3 missing days, and no more missing days in all than 15 × months ÷ 12, rounded (see [Missing data](#missing-data)). The seasons cut short by the ends of the record are missing: a record from January 1936 has a `1935/36` row with no value |
+| Trends | `trend/<station>_trend_<code>.csv`, laid out as the trend file: one row per index of the season with a value, `Frequency` the code, the slope per year. The trend file itself (`trend/trend`) is unchanged |
+
+**Tables and files.** A season's table is the annual table of the index with `season` in
+place of `time` (`season_table`, `season_dated_table`, `season_spell_table`); the
+standardised column is over the seasons with a value. The file's description is the annual
+one for the season (`Seasonal warmest daily TX (November to March)`), and the trend file's is
+`Linear trend statistics, November to March`. `season_indices` (a product) and
+`season_trends` (a derived product) are in the built-in index module and return nothing
+without a season. `Results.seasonal` gives the values by index, `--plots` and `--report`
+draw them (see [Plots and zip archive](#plots-and-zip-archive), [PDF report](#pdf-report)).
+
+**How it is calculated.** `season_tables(run, season)` takes the days of the season out of
+the daily series (`periods.in_season`) and calls the annual index functions with the
+`Season` as the period. `periods(days, season)` groups them
+(see [Monthly and annual reductions](#monthly-and-annual-reductions)) and
+`missing.valid_seasons` masks them. Three things are taken from the whole series first, so
+that they do not depend on the season: the base-period thresholds, the daily exceedances
+of the temperature percentiles with their bootstrap (`days_op_threshold`), and the running
+totals of Rx{n}day (`running_sums`). The longest dry and wet spells are found season by
+season (`season_spell_values`).
+
+**How it is checked** (`tests/test_seasons.py`; R has nothing to compare a custom season
+with):
+
+| Check | Result |
+| --- | --- |
+| The whole year as a "season" (not one a user can choose) against the annual files, Dublin | All 50 indices identical, value for value, except cdd and cwd, whose annual spells cross the new year |
+| December to February, March to May, June to August and September to November against climdex.pcic 1.2-0's `freq = "seasonal"`, for the 11 indices it has (txx, txn, tnx, tnn, dtr, rx1day, rx5day, tx10p, tx90p, tn10p, tn90p), Dublin 1961-2020, 241 seasons, with its `max.missing.days` set to `seasonal = 4` (`tests/data/r_seasons.R`, run in the reference image; its output is `tests/data/r_seasons.txt`) | Identical bit for bit, missing seasons included. The percentile indices are compared with Climpact's `percent.days.op.threshold` (`climpact.etsci-functions.r`), which its monthly and annual files use |
+| November to March against xclim 1.0's indicators (`freq="YS-NOV"`, `month=[11, 12, 1, 2, 3]`), for 22 indices: fd, id, su, tr, r10mm, r20mm, txx, txn, tnx, tnn, txm, tnm, tmm, dtr, rx1day, prcptot, sdii, cdd, cwd, hddheat18, cddcold18, gddgrow10 | Wherever Python has a value: identical for the counts, rx1day, cdd and cwd (xclim also cuts spells at the season's ends, `resample_before_rl`); within 1e-12 for the others, which xclim calculates in kelvin or sums in another order. Not rx5day, whose window is trailing in xclim |
+| A run with and without a season, Sydney | 50 index files and `trend_NDJFM` added; every other table identical |
+
+See [User-defined seasons](#user-defined-seasons-not-in-r) under the differences for how
+this compares with climdex.pcic's own seasons.
 
 ## Gridded data
 
@@ -1736,7 +1848,9 @@ dependency: `climpact.missing` registers the climdex rules as an xclim missing m
 (see [Missing data](#missing-data)), so that xclim indicators can be used with
 Climpact's rules. The gridded indices do not use xclim either: they are the station
 index functions taking many cells (`count_values` and the other `*_values` functions,
-with the climdex masks of `missing.valid_periods`).
+with the climdex masks of `missing.valid_periods`). The indices over a user-defined season
+are those functions too; `tests/test_seasons.py` checks 22 of them against xclim's
+indicators for November to March (see [User-defined seasons](#user-defined-seasons)).
 
 | Uses xclim | Computed directly, and why |
 | --- | --- |
@@ -3129,6 +3243,27 @@ station with no rain and no TN, TX values on the fences, an IQR of 0, non-defaul
 thresholds) are checked against R's own `fourboxes` run on synthetic stations
 (`tests/data/make_fourboxes_synthetic.py`, `tests/data/r_fourboxes.R`): the files are
 text-identical.
+
+### User-defined seasons (not in R)
+
+Climpact for R has no index over a season: `index.calc` calls climdex.pcic with
+`freq = "monthly"` or `"annual"` only, and its DJF, MAM, JJA and SON are rows of the trend
+file made from monthly values. climdex.pcic 1.2-0 itself has `freq = "seasonal"` for 11
+indices, which Climpact does not use. Python's seasons (see
+[User-defined seasons](#user-defined-seasons)) agree with it where the two overlap, apart
+from:
+
+| climdex.pcic 1.2-0, `freq = "seasonal"` | Python |
+| --- | --- |
+| Four fixed seasons: December to February, March to May, June to August, September to November | Any 2 to 11 months in a row, one season per run |
+| 11 indices (txx, txn, tnx, tnn, dtr, rx1day, rx5day, tx10p, tx90p, tn10p, tn90p) | Every annual index except GSL and the heatwaves (50 files by default) |
+| A season is missing with more than 6 missing days (`max.missing.days["seasonal"]`), or a month with more than 3 | More than 4 for three months: the annual 15 in proportion (`Season.max_missing_days`). On Dublin 1961-2020, 1 of 241 seasons has a value in climdex.pcic and none in Python |
+| A winter is named by the year of its December (`Winter 2000`) | `2000/01` |
+| tx10p, tx90p, tn10p, tn90p by climdex.pcic's own `percent.days.op.threshold` | Climpact's replacement of that function (`climpact.etsci-functions.r`), as for Climpact's monthly and annual files, so a season agrees with the months and the year around it. On Dublin the two differ in 32 to 34 of the 241 seasons per index, all inside the base period (1971-1999), by less than 0.7 percentage points; outside it they are identical |
+
+With `max.missing.days` set to `seasonal = 4`, and Climpact's function for the four
+percentile indices, the values are identical bit for bit
+(`tests/test_seasons.py::test_the_four_seasons_of_climdex_pcic`).
 
 ### R behaviour not to be copied
 

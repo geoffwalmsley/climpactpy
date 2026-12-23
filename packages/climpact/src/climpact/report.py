@@ -112,13 +112,15 @@ class _FolderTables(Mapping):
         return len(self.names)
 
 
-_SUFFIX = re.compile(r"_(ANN|MON|DAY)$")
+# ANN, MON, DAY, or a user-defined season's code: the initials of 2 to 11 months.
+_SUFFIX = re.compile(r"_(ANN|MON|DAY|[JFMASOND]{2,11})$")
 _SCALE = re.compile(r"^(\d+)month_(spi|spei)$")
 
 
 def index_key(series: str) -> str:
     """The index a plotted series belongs to: ``day_of_txx_MON`` -> ``txx``,
-    ``3month_spi_MON`` -> ``3month_spi``, ``TX90-HWN_ANN`` -> ``TX90-HWN``."""
+    ``3month_spi_MON`` -> ``3month_spi``, ``TX90-HWN_ANN`` -> ``TX90-HWN``,
+    ``txx_NDJFM`` -> ``txx``."""
     return _SUFFIX.sub("", series.removeprefix("day_of_"))
 
 
@@ -188,7 +190,7 @@ def _trend_rows(index: _Index, trend_table) -> list[TrendRow]:
         trend = plot.trend
         if trend is None:
             continue
-        label = {"year": "Yearly", "month": "Monthly"}.get(plot.step, plot.step)
+        label = plot.period or {"year": "Yearly", "month": "Monthly"}.get(plot.step, plot.step)
         rows.append(
             TrendRow(
                 f"{label} ({plot.name})",
@@ -384,7 +386,7 @@ class _Report:
 
 def _params_rows(params: IndexParams) -> list[tuple[str, str]]:
     n = format_r_number
-    custom = params.custom
+    custom, season = params.custom, params.season
     return [
         ("Days for WSDId", f"{params.wsdi_days} (wsdi{params.wsdi_days})"),
         ("Days for CSDId", f"{params.csdi_days} (csdi{params.csdi_days})"),
@@ -401,6 +403,7 @@ def _params_rows(params: IndexParams) -> list[tuple[str, str]]:
             if custom
             else "none",
         ),
+        *([("Season", f"{season.description} ({season.code})")] if season else []),
     ]
 
 

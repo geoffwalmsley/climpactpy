@@ -42,6 +42,7 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   columns was added to the workspace before. It took only files in Climpact's own format.
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
+- **Python 3.15** is supported and tested (#451).
 
 ### Upgrading the hosted site
 

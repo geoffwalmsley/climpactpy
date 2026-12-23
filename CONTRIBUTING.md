@@ -75,7 +75,7 @@ Two built files are committed and have to be rebuilt when their sources change:
 4. For a change people can see, follow [DESIGN.md](DESIGN.md) and add a screenshot.
 5. Keep each commit meaningful: pull requests are merged with their commits as they are.
 
-CI runs the same checks on Python 3.12, 3.13 and 3.14. The maintainer reviews and merges.
+CI runs the same checks on Python 3.12, 3.13, 3.14 and 3.15. The maintainer reviews and merges.
 
 By contributing you agree that your work is released under the project's licence, the
 [GNU GPL, version 3 or later](LICENSE).

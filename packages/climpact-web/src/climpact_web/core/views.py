@@ -3,6 +3,7 @@ from django.db import connection
 from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_noop
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
@@ -11,31 +12,63 @@ import climpact_web
 from climpact_web.core import numbers
 from climpact_web.core.forms import PatternDemoForm
 from climpact_web.core.navigation import destination
-from climpact_web.help.tour import home_tour
 from climpact_web.stations.workspace import years_text
+
+# What a search engine shows under the landing page's title.
+DESCRIPTION = gettext_noop(
+    "See how the climate has changed at weather stations around the world, from their "
+    "daily records. Then calculate the ET-SCI indices of climate extremes for public "
+    "records or your own data. Free and open source."
+)
 
 
 @require_safe
 def home(request):
-    """The landing page (#242, the Landing board): what Climpact does, a preview of the
-    Sydney sample's real output, the facts, how it works, what you get and what you need;
-    Get started (Add stations) and See an example (the sample, opened on its Indices).
-    A returning visitor gets "Welcome back" with the workspace changed last."""
+    """The landing page (#475): it leads into Explore. One question and one search over a
+    picture of the map, which goes to the station for what is typed (``explore:go``); a
+    place near the visitor, a station at random and the map beside it; four stations to
+    start with (``core/landing.py``); then a workspace, from public records or the
+    visitor's own files; then the facts. A returning visitor gets "Welcome back" with the
+    workspace changed last."""
+    from django.urls import reverse
+
     from climpact_web.core import landing
+    from climpact_web.explore import service as explore
     from climpact_web.jobs.views import OWNER_KEY
     from climpact_web.stations import workspace_list
 
     owner = request.session.get(OWNER_KEY)
     gridded = destination("gridded")
+    on_map = explore.map_stations()
     context = {
-        "start_url": destination("station").url,
-        "sample_url": destination("sample").url,
-        "gridded_url": gridded.url if gridded.available else None,
-        "preview": landing.preview(),
+        "urls": {
+            "go": reverse("explore:go"),
+            "suggest": reverse("explore:suggest"),
+            "explore": reverse("explore:page"),
+            "find": reverse("stations:find"),
+            "upload": destination("station").url,
+            "sample": destination("sample").url,
+            "template": reverse("stations:sample_file"),
+            "gridded": gridded.url if gridded.available else None,
+        },
+        "strings": {
+            "places": _("Places"),
+            "stations": _("Stations"),
+            "years": _("%s years"),
+            "results": _("Towns and stations"),
+            "nothing": _("Nothing found"),
+            "near": _("Near you: %s"),
+        },
+        # What the map has, when NOAA's list of stations is on this computer.
+        "station_count": len(on_map["id"]) if on_map else 0,
+        "first_year": min(on_map["first"]) if on_map and on_map["first"] else None,
+        "cards": landing.cards(),
+        "marks": landing.marks(),
+        "picks": landing.picks(),
+        "map": {"width": landing.MAP_SIZE[0], "height": landing.MAP_SIZE[1]},
         "facts": landing.facts(),
-        "mini": landing.miniatures(),
         "returning": workspace_list.latest(owner) if owner else None,
-        "tour_steps": home_tour(),
+        "page_meta": {"description": _(DESCRIPTION)},
         "bleed": True,  # the bands reach the window's edges
     }
     return render(request, "core/home.html", context)

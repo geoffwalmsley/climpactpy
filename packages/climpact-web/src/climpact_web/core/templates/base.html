@@ -52,7 +52,7 @@
         {% if show_language_switcher %}
         {% include "core/language_switcher.html" with id="language" compact=True %}
         {% endif %}
-        {% block header_action %}{% endblock %}
+        {% block header_action %}{% if header_upload_url %}{% translate "Upload your data" as upload_label %}{% include "components/button.html" with label=upload_label href=header_upload_url icon="upload" variant="secondary" size="sm" extra_class="site-header__start" %}{% endif %}{% endblock %}
       </div>
       {% if nav_items %}
       {# Below 600px the links above are hidden and this menu shows them, with Index reference; <details> needs no JavaScript. The theme toggle and the language move into it too, so the brand keeps its room (#203). #}
@@ -65,6 +65,7 @@
               <li><a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>{{ item.label }}</a></li>
               {% endfor %}
               {% if index_reference_url %}<li><a href="{{ index_reference_url }}"{% if index_reference_current %} aria-current="{{ index_reference_current }}"{% endif %}>{% translate "Index reference" %}</a></li>{% endif %}
+              {% if header_upload_url %}<li><a href="{{ header_upload_url }}">{% translate "Upload your data" %}</a></li>{% endif %}
             </ul>
           </nav>
           <div class="site-menu__theme"><span aria-hidden="true">{% translate "Colour theme" %}</span>{% include "components/theme_toggle.html" %}</div>

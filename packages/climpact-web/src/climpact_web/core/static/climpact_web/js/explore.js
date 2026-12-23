@@ -1579,10 +1579,17 @@
   // ---- starting --------------------------------------------------------------------------
 
   function fromAddress(jump) {
-    var id = new URLSearchParams(location.search).get("station");
+    var asked = new URLSearchParams(location.search);
+    var id = asked.get("station");
     var i = id && st ? st.at[id] : null;
     if (i != null) select(i, { fly: true, jump: jump });
     else if (selected >= 0) close(false);
+    // What the landing page's search found no station for (#475): the map's own search,
+    // with the words in it.
+    if (jump && i == null && asked.get("q")) {
+      input.value = asked.get("q");
+      input.focus();
+    }
   }
 
   function takeStations(data) {

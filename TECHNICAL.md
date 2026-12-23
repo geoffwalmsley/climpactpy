@@ -43,7 +43,7 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
 | Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
 | Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
-| Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page, Get started and Workspaces (#242: real output and the parity suite's facts on the landing page, every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics, search and a first-run tour (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
+| Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page (#475: it leads into Explore, with one search that opens the map on a station, stations to start with, then a workspace from public records or the visitor's own files, and the parity suite's facts), Get started and Workspaces (#242: every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics and search (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
 
 Progress is printed at the end of every test run (see [Parity testing](#parity-testing)).
@@ -96,7 +96,8 @@ RELEASING.md         how a release is made, and the one-time PyPI/GitHub setup (
 CHANGELOG.md         one entry per release of both packages
 scripts/             build-css.sh, fetch-tailwind.sh, image.sh; set_version.py,
                      check_dists.py, smoke_dists.sh, fetch_published.py, zenodo.py (the releases);
-                     conda_recipes.py (conda-forge)
+                     conda_recipes.py (conda-forge); build-landing.py (the landing page's
+                     stations and its picture of the map, #475)
 Dockerfile           the production image of the web app (#120; see [Deployment](#deployment))
 docker/              its entrypoint (`entrypoint.sh`, the roles), `healthcheck.py` and
                      `station-proxy.py`, the hosted worker's way out to NOAA (#398)
@@ -3555,8 +3556,10 @@ packages/climpact-web/src/climpact_web/
                      the background worker as a child process in local mode
   core/              the UI shell app (label `core`): landing page, /patterns/, /healthz,
                      the context processor `site`
-    landing.py       the landing page's preview of the Sydney sample's real output, its
-                     facts (the parity suite's counts) and the miniatures' values (#242)
+    landing.py       the landing page's stations (their stripes as SVG paths, where each
+                     is on the picture of the map) and its facts, the parity suite's
+                     counts (#475, #242)
+    data/landing.json  those stations, made by scripts/build-landing.py
     navigation.py    the app's destinations (header links, landing page); no page has a
                      step indicator since #289 (station tabs since #179, the batch none
                      since #234, a gridded run's tabs since #289)
@@ -3618,7 +3621,11 @@ packages/climpact-web/src/climpact_web/
       js/theme.js    applies the stored theme before the page paints (blocking, #137)
       js/turnstile.js  holds a form with a Turnstile widget until its token comes (#163),
                      loaded with the widget only
-      js/tour.js     the first-run tour of the landing page (#81), loaded there only
+      css/home.css, js/home.js  the landing page's own stylesheet and script (#475),
+                     loaded there only: the search's list of towns and stations as they
+                     are typed, and the place near the visitor
+      landing/map-light.avif, map-dark.avif  the picture of Explore's map behind the
+                     landing page's words, made by scripts/build-landing.py
       js/gridded.js  the gridded set-up page: All, None and "Without the slow ones" for
                      the indices, a file's header in a dialog, Copy beside a CDO command,
                      and Browse's listing (#320) filling its field in place
@@ -3662,11 +3669,13 @@ packages/climpact-web/src/climpact_web/
     places.py        the places a search finds (#399): `find`, `countries`, from
                      data/places.txt.xz, which scripts/build-places.py makes from GeoNames
   explore/           Explore (label `explore`, no models; see [Explore](#explore), #469)
-    service.py       the map's stations, a station's kept summary, starting the job
+    service.py       the map's stations, a station's kept summary, starting the job; the
+                     station for a place, a name or nothing at all (#475)
     summary.py       the summary: the core's results as a headline, cards, records, months
     runners.py       the job explore-station
     limits.py        the hosted site's limits on it, and the human check once a visit
-    views.py         the page and what its script asks for
+    views.py         the page and what its script asks for; `go` and `suggest`, the
+                     landing page's search (#475)
   stations/          the single-station workspace (label `stations`, see
                      [A station's pages](#a-stations-pages))
     models.py        Workspace (stations and their shared settings, #231, #254), Station
@@ -3921,7 +3930,6 @@ packages/climpact-web/src/climpact_web/
                      the translations' hreflang links (#385)
     contents.py      the help frame's contents (#325: the groups, the current page, the
                      Reference pages of #319 by URL name) and the help home's lists
-    tour.py          the landing page's tour steps
     views.py, urls.py  /help/: index, search, topics (A to Z), /help/sections/<id>/,
                      /help/indices/ and /help/indices/<code>/, /help/command-line/,
                      /help/formats/ and /help/formats/<slug>/ (#319),
@@ -3938,7 +3946,7 @@ packages/climpact-web/src/climpact_web/
                      _contents.html, _toc.html, _action.html, index.html, guide.html,
                      topics.html, search.html, section.html,
                      _results.html, _search_form.html, _section_help.html,
-                     _section_body.html, _topic.html, _tour.html, sections/ (help that
+                     _section_body.html, _topic.html, sections/ (help that
                      needs markup: the station file format)
   charts/            chart data for the interactive charts (label `charts`, see [Charts](#charts))
     data.py          the payloads: daily series with QC flags, index series with trend, summaries
@@ -3947,7 +3955,7 @@ packages/climpact-web/src/climpact_web/
     templatetags/charts.py  `{% chart_scripts %}`: the chart assets and text for a page
     sample_outputs/sydney/  index tables (TXx, SU, TR, TN10p, PRCPTOT annual; TXx and SPI
                      monthly) and the trend rows of the Sydney sample's run, for the chart
-                     demos and the landing page's preview (#242)
+                     demos
                      (pattern library examples and tests)
   locale/en/LC_MESSAGES/django.po   the message catalogue (English, from makemessages)
 packages/climpact-web/docs/accessibility-audit.md  the accessibility audit (#83): what was
@@ -3977,8 +3985,9 @@ packages/climpact-web/tests/
                      test_stale_quality.py, #308), the
                      workspace, staleness and the Inputs panel's edits (test_workspace.py,
                      #179, #198), the workspace overview (test_workspace_overview.py,
-                     #234), the workspace's Files (test_workspace_files.py, #239), the landing page,
-                     Get started and Workspaces (test_workspaces_list.py, #242), trends across stations
+                     #234), the workspace's Files (test_workspace_files.py, #239), the landing page
+                     and its search (test_landing.py, #475), Get started and Workspaces
+                     (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
                      stations with only rain or only temperature (test_rain_only.py, #400), the
                      gridded pages (test_gridded_web.py), the help (test_help.py),
@@ -5203,7 +5212,7 @@ setting applies and the toggle stays hidden. The toggle fires `climpact:themecha
 | `--color-ink`, `-hover`, `-contrast` | `#111827`, `#374151`, `#ffffff` | `#e6eaef`, `#c3cad3`, `#0e1218` | primary buttons, the current tab, step and site-nav link, the running state (progress bar, spinner, current stage, running batch item and status mark), interactive icons, the selected chip, the skip link |
 | `--color-link`, `-hover` | `#1f55a3`, `#173f7a` | `#8db6f2`, `#b8d0f6` | links, underlined (`a` in `base.css`; #227, ink until then) |
 | `--color-brand`, `-contrast` | `#0a5aa8`, `#ffffff` | `#6db3f2`, `#08111b` | the logo's mark only |
-| `--color-focus` | `#0b57d0` | `#8ab4f8` | focus rings, the targeted help heading and the tour's target |
+| `--color-focus` | `#0b57d0` | `#8ab4f8` | focus rings and the targeted help heading |
 | `--color-selected` | `#eaf2ff` | `#1c2a3d` | selected rows (QC findings and tables, with an ink edge), the targeted help topic, `::selection` |
 | `--color-success`, `-warning`, `-danger` | unchanged | unchanged | the verdict and run state only. Info alerts and badges are neutral: ink icon and border on the sunken surface |
 | `--color-heat`, `-cold`, `-rain`, `-drought`, `-other`, each with `-soft` | see `DESIGN.md` | see `DESIGN.md` | a theme's data |
@@ -5343,8 +5352,8 @@ a comment listing its parameters. Labels are passed in already translated
 (workspaces, single station, sample data, batch, gridded and help) with the URL name each
 later ticket adds (`stations:add` since #233, `stations:new` and `stations:upload`
 before; `stations:add_sample`, `gridded:start` (#85), `help:index` (#81) and `jobs:list`
-all exist now). Until a URL exists, the landing page shows that action disabled or
-"Available soon" and the header leaves it out. Gridded is offered when `GRIDDED_ENABLED` is
+all exist now). Until a URL exists, the header leaves it out (the landing page offered
+such an action disabled until #475; it now needs Explore's and Add stations' addresses). Gridded is offered when `GRIDDED_ENABLED` is
 set: always in local mode, as in R, and in hosted mode only with
 `CLIMPACT_WEB_GRIDDED_HOSTED`. The batch and gridded step URLs are named in `BATCH_STEPS`
 and `GRIDDED_STEPS` for the same reason. "Try with sample data" is a one-button POST form, since it creates the session's
@@ -5352,9 +5361,13 @@ analysis.
 
 **The app shell (#227).** The header is one row across the window, about 48px high (it
 was in the 72rem column, 69px): the logo and "Climpact" (to the landing page), the header
-links, then Index reference, Help and the theme toggle at the end. The header links are
-only Workspaces and Gridded (`in_nav`); Single station, Batch and Your calculations went,
-and the landing page leads to Get started (Add stations). Workspaces opens the Workspaces
+links, then Index reference, Help, the theme toggle and, since #475, "Upload your data"
+at the end (a small secondary button to Add stations, `header_upload_url` of the `site`
+context processor: on every page with the header but Add stations itself; below 37.5rem
+it is a link of the menu instead; a page may put something else there with the
+`header_action` block). The header links are
+Explore (#469), Workspaces and Gridded (`in_nav`); Single station, Batch and Your
+calculations went, and the landing page leads to Explore and to Add stations (#475). Workspaces opens the Workspaces
 page (`stations:workspaces`, `/w/`, #242); it is `aria-current="page"` there and `aria-current="true"`
 on Add stations and every `/w/` page (`Destination.sections`, URL names or
 paths, `nav_items`), drawn in ink
@@ -5364,11 +5377,10 @@ a quiet underlined link like Index reference, no longer the ringed pill, as on t
 Help is `aria-current="page"` on the help's pages, except on `/help/indices/` and the
 pages under it, where Index reference is current instead (`"page"` there, `"true"` under
 it; `navigation.index_reference_current`, #325).
-The landing page's tour points at Workspaces (`data-nav='workspaces'`).
 
 **The header stays in view (#284).** In a window at least 30rem high the header is
 sticky at the top of every page (`.site-header`, `components/header.css`, `z-index` 25:
-above popovers, below toasts and the tour; the skip link is 30, so it shows over it). It
+above popovers, below toasts; the skip link is 30, so it shows over it). It
 sets `--site-header-height` on the root: `js/site-header.js` (deferred, every page)
 measures the header's height with a `ResizeObserver` into `--site-header-measured`, and
 the CSS falls back to one row, `3rem + 1px` (49px), or two between 600px and 52rem, where
@@ -5425,7 +5437,7 @@ of `{% load ui %}`. Text the user types and the downloads keep the hyphen-minus:
 written as the files are (Quality's flagged values CSV too, #235), and the help still
 says to write `-99.9` for a missing value.
 
-**Pages.** The landing page (`/`, #242) is described in [Landing page and
+**Pages.** The landing page (`/`, #475) is described in [Landing page and
 Workspaces](#landing-page-and-workspaces).
 The pattern library (`/patterns/`, with `PATTERN_LIBRARY`) shows every component, the
 palette and the icons, and is what the user review and the accessibility audit (#83) use.
@@ -5455,8 +5467,7 @@ detail; it is 97.4 KB) and 17.5 KB gzipped (16.7 KB; 17 KB until #235; 16.25 KB 
 KB until #201; 14 KB until #198; 13.5 KB until #197; 13 KB until #196; 12.5 KB until #177 added the drawer). `ui.js` is about
 14.5 KB, held under 14.5 KB (12 KB until #83 added the announcer and focus keeping,
 14 KB until #174 added the file button; the New station page's behaviour is its own
-`setup.js`, 1.4 KB, so `ui.js` did not grow);
-`tour.js` (about 6.5 KB) loads on the landing page only, held under 8 KB. Whole-page
+`setup.js`, 1.4 KB, so `ui.js` did not grow). Whole-page
 budgets are in [Size budget](#size-budget) (#82).
 
 ### Stylesheet and Tailwind
@@ -5499,8 +5510,8 @@ icons block-level and restyle form controls, which the "same look" aim of #118 r
 Markdown, is a component class in `@layer components` (BEM names as before: the header and
 menu, buttons, form fields, alerts, progress and stages, cards and badges,
 tables, tabs, disclosures, chart frame, dialog; the file problems and field sets shared by
-the station, batch and gridded pages; batch items, index cards, sparklines, the help
-article and the tour; the SVG plots' classes written in `qc_plots.py`, `sector_plots.py`
+the station, batch and gridded pages; batch items, index cards, sparklines and the help
+article; the SVG plots' classes written in `qc_plots.py`, `sector_plots.py`
 and `maps.py`). One-off layout is written with utilities in the templates (`flex flex-wrap
 items-center gap-3`, `grid gap-5 grid-cols-fill-64`, `text-sm text-text-muted`, `sr-only`,
 `max-w-prose`, `print:hidden`). Two custom utilities, `grid-cols-fill-N` and
@@ -5875,12 +5886,14 @@ Browser tests of the finished pages are in `test_accessibility.py` (#83, see
 [Accessibility](#accessibility)). `test_components.py` renders every component with sample parameters and
 checks the accessibility hooks in the markup (labels, `aria-describedby`, `aria-invalid`,
 `aria-current`, roles, the no-JS fallbacks), that the pattern library includes every
-component, that every icon used exists in the sprite, the landing page with and without
-the later screens' URLs (a stub URLconf), and the snapshot command.
+component, that every icon used exists in the sprite, the landing page's shell (the
+header's links and menu), the header with only some of the destinations' URLs (a stub
+URLconf), and the snapshot command.
 `test_design_tokens.py` checks contrast, colour vision (#196), the chart palette export and the size budgets
 (`test_charts.py` those of the chart assets);
-`test_static.py` checks logical properties in every stylesheet and that `ui.js` has no
-imports or network requests.
+`test_static.py` checks logical properties in every stylesheet (the Tailwind sources, and
+the two written by hand, `explore.css` and `home.css`), that `ui.js` has no imports or
+network requests and that `home.js` asks only this site.
 
 ### Station records from NOAA
 
@@ -6077,6 +6090,35 @@ its folder. A summary is used for 30 days (`KEEP_DAYS`) and only while its `vers
 the code's (`summary.VERSION`); then the next visit makes it again. A station nobody has
 opened takes 6 to 9 s; after that it opens at once for everyone. The hosted site's limits
 on all this are in [Security of the hosted site](#security-of-the-hosted-site).
+
+**From the landing page** (#475). The landing page's search and its three ways in end on
+this page with a station open, by two addresses that the page's own script does not use.
+`GET /explore/go` (`views.go`, never cached) redirects to `/explore/?station=<id>` for: `q`,
+what was typed, which is a station's id, else a place (the gazetteer's place of that name,
+else the first that starts with it) and the station for it, else the station whose name
+has the words (`service.named`: a name that starts with them first, then a word of it that
+does, the longer record first); `lat` and `lon`, the station for that place; or `any`, a
+station at random of those with 80 years that run to now (`service.surprise`). What nothing
+is found for goes to `/explore/?q=<the words>`, which the page's script puts in its own
+search and focuses; without NOAA's list it goes to the page, which says where the list
+is. `GET /explore/suggest.json?q=` gives up to six towns that start with what is typed and
+up to four stations, each with the address it opens (a town's is `go?lat=&lon=`);
+`?zone=<the browser's time zone>` gives the town the zone is named after
+(`Australia/Sydney` is Sydney), or null.
+
+The station for a place (`service.near`) is not the nearest. Of the twelve nearest within
+60 km (`NEAR_MOST`, `NEAR_KM`; the nearest of all when none is that near) it is the one
+whose record says most: first one whose kept summary gives a change in temperature, last
+one whose kept summary cannot (its record has too many gaps); then a
+record that ran to the last three years, then the longer record, then the nearer station.
+This is why the first station a visitor sees is worth seeing: the nearest station to many
+large towns has a short or broken record. It also means the answer for a town gets better
+as stations near it are opened, since only kept summaries are read (nothing is calculated
+to choose). For most large cities of Asia, Africa and South America no station nearby can
+say how much it has warmed (Nairobi, New Delhi, Mumbai, Dubai, São Paulo, Cape Town,
+Johannesburg, Singapore, Seoul, Bangkok, Jakarta and others, checked in December 2026):
+the visitor still lands on the station with the longest record there, whose page shows its
+records and says that the change cannot be given.
 
 **Into a workspace.** "Open in a workspace" posts `choose=<id>` to Find a station's
 `/add/find/get`: the record is fetched as there, and the review table follows.
@@ -7842,31 +7884,79 @@ period, and "A new workspace, with this workspace's settings"; Copy and Cancel (
 The landing page, Get started and Workspaces (#242; the Landing, Start, WorkspaceList and
 Flow boards).
 
-- **Landing page** (`core/templates/core/home.html`, `core.views.home`, `core/landing.py`):
-  bands across the window (the base template's `bleed`: no width or gutter on the main's
-  container, each band's content up to 77.5rem). A returning visitor (a session with a
-  workspace) gets "Welcome back. Continue with <the workspace changed last>" and All
-  workspaces (`workspace_list.latest`). The hero has Get started (`/add/`, also at the end
-  of the header from 40rem, the `header_action` block) and "See an example: Sydney,
-  1936–2015", a POST to `stations:add_sample` with `show=indices`: the sample is added and
-  checked as "Use the sample station" does, its run is made the user's at once
-  (`calculation.commit`, as "Go to indices"; a run the hosted limits refuse leaves the
-  Indices offering to calculate it) and its Indices open. The preview beside it is the
-  sample's real output, read from `charts/sample_outputs/sydney` (Climpact's files for
-  the sample, text-identical to R's): TXx drawn as the Indices' detail pane draws a series
-  (`index_detail.chart`, with its text alternative), and SU, TR, TN10p and PRCPTOT as rows
-  of the Indices table (slope per decade, `pp` for a percentage, 95% interval,
-  significant), all from the core's trend fit (`results.trend_summary`), cached per
-  language. The facts are constants in `core/landing.py`, from the parity summary: 80
-  indices; 18 reference datasets (14 stations, and four test cases: `lat0`, `qc_stress`,
-  `oxford_rain` and `oxford_temp`); all 1,921 CSV files written for them text-identical to Climpact for R 3.4.3. A test checks
-  the run counts and the R version against `reference/stations.csv` and the reference
-  output when the repository is there. "How it works" has three miniatures of the real
-  screens (hidden from screen readers), whose values are the reference runs' own (three
-  reference files and coordinates; `qc_stress`'s verdict, "Usable · 21", and three of its
-  findings; the trend grid of Sydney, Perth and Darwin). Then What you get, What you need
-  (the format, the template and the metadata file's guide) and a closing Get started with
-  the retention sentence. The first-run tour (#81) stays, with its steps updated.
+- **Landing page** (`core/templates/core/home.html`, `core.views.home`, `core/landing.py`;
+  #475, which replaced the page of #242). It leads into Explore: almost every visitor should
+  open a station. It is designed with Explore and not to the design language of the
+  workspaces ([DESIGN.md](DESIGN.md#landing-page-475)), so it has a stylesheet and a script
+  of its own, written by hand as Explore's are (`css/home.css`, tokens `--hm-*` on `.home`,
+  light and dark; `js/home.js`), loaded on this page only. The page's bands reach the
+  window's edges (the base template's `bleed`). From the top:
+  - **The hero**: one question, "How has the climate changed in your town?", over a picture
+    of Explore's map, and one search. The search is a form (`GET explore:go` with `q`), so
+    it works without JavaScript: it opens the map on the station for what was typed (see
+    [Explore](#explore), "From the landing page"). With JavaScript, towns and stations are
+    listed as they are typed (`explore:suggest`, 140 ms after the last key), each a link:
+    a combobox with a listbox of two groups, chosen from with the arrow keys while focus
+    stays in the search (`aria-activedescendant`), closed by Escape, a click elsewhere or
+    focus leaving the form. Beside it are three ways in: "Near you: <town>", shown only
+    when the browser's time zone names a town (`Intl.DateTimeFormat().resolvedOptions()
+    .timeZone` sent to `explore:suggest?zone=`; nothing is asked of the visitor and nothing
+    is kept), "Surprise me" (`explore:go?any=1`, a long record that runs to now) and "Open
+    the world map". The line above the question counts the map's stations and the first
+    year of their records when NOAA's list is on the computer, and says "Weather stations
+    around the world" otherwise.
+  - **The picture** is not Explore's canvas but an image of it as it opens
+    (`landing/map-light.avif` and `map-dark.avif`, 1120 by 608, 26 and 30 KB; the stylesheet
+    picks one by theme), drawn by `scripts/build-landing.py map` with Pillow from
+    `explore/world.json` and NOAA's list in Explore's projection, colours and dots. It is a
+    backdrop: the page's colour is laid over its middle, where the words are. From 75rem,
+    six of the page's stations are marked on it by an SVG laid over the picture with the
+    same box (`viewBox` 1400 by 760, `landing.MAP_SIZE`; `landing.map_point` puts a
+    latitude and longitude on it, as `js/explore.js` projects them): each mark is a link to
+    the station, with its name and how much it has warmed (`landing.MARKS`, chosen near
+    the picture's sides where the words leave room).
+  - **"Or start with one of these"**: four cards (`landing.CARDS`), each a link to
+    `/explore/?station=<id>` with the station's stripes, its name, how much warmer its last
+    ten years were than 1961-1990 and the year its daily record starts. The stations are
+    bundled in `core/data/landing.json` (eleven: the four cards, three named in the picture
+    of ticked stations under "Use public records", and the marks), so the page shows them
+    on a computer that has never downloaded anything and no job has to make them ahead of
+    time; Explore makes a station's own summary when someone opens it, and keeps it for
+    everyone. `scripts/build-landing.py stations` makes the file from NOAA's records
+    exactly as Explore summarises them (`ghcn.get_record`, `climpact.calculate`,
+    `explore.summary.summarise`), and refuses a station whose record cannot say how much
+    it has warmed. Run it before a release, so the numbers are those Explore shows. The
+    stripes are a hexadecimal digit a year (Explore's sixteen colours, `-` for a year
+    without a value), drawn as SVG paths coloured by a `stroke` attribute, and the marks
+    by `cx` and `cy` attributes: the Content Security Policy allows no inline style.
+    All eleven are in North America, Europe and Australia: in NOAA's archive the records of
+    most large cities of Asia, Africa and South America have too many gaps for Explore to
+    say how much they have warmed (see "From the landing page" under [Explore](#explore)).
+  - **"Do your own analysis"**, the second path, a workspace. It assumes the visitor has no
+    data: "Use public records" comes first and leads to Find a station (`stations:find`),
+    and "Upload your own data" beside it leads to Add stations (`/add/`), with the
+    template to download. "Upload your data" is also at the end of the header, here and on
+    every other page (below). A returning visitor (a session with a
+    workspace) gets "Welcome back. Continue with <the workspace changed last>" and All
+    workspaces here (`workspace_list.latest`). "Or open the example: Sydney, 1936–2015" is
+    a POST to `stations:add_sample` with `show=indices`: the sample is added and checked as
+    "Use the sample station" does, its run is made the user's at once
+    (`calculation.commit`, as "Go to indices"; a run the hosted limits refuse leaves the
+    Indices offering to calculate it) and its Indices open. Gridded is linked where it is
+    offered.
+  - **The facts** are constants in `core/landing.py`, from the parity summary: 80 indices;
+    all 1,921 CSV files written for the 18 reference datasets (14 stations, and four test
+    cases: `lat0`, `qc_stress`, `oxford_rain` and `oxford_temp`) text-identical to Climpact
+    for R 3.4.3; free and open source; and, on the hosted site, `pip install climpact-web`,
+    or on a computer of one's own that no file is sent anywhere. A test checks the run
+    counts and the R version against `reference/stations.csv` and the reference output
+    when the repository is there.
+
+  What #242's page had and this one does not: the preview of the Sydney sample's output,
+  "How it works" and its miniatures, What you get, What you need, and the first-run tour
+  (#81; `help/tour.py`, `js/tour.js` and the help home's link to it are gone).
+  `tests/test_landing.py` has the page, the bundled stations and the search's addresses;
+  `test_accessibility.py` works the search by keyboard in Chrome.
 - **Get started** is Add stations' empty page (`/add/`, #233). A returning visitor also
   gets "Or continue a workspace": the three workspaces changed last (Name, Stations,
   Updated, and "Deleted on" where workspaces expire) and All workspaces
@@ -8178,9 +8268,10 @@ Stations table and alone on Compare an index, `/w/<id>/compare/`
 The in-app help (#81) replaces the R app's long user guide
 (`climpact/www/user_guide/Climpact_user_guide.md`) and its per-tab "Instructions" boxes and
 hover tooltips (`bsTooltip` in `modules/singleStationStep2UI.R`, `singleStationStep3UI.R`).
-It has five parts, all in the `help` app: **contextual help topics**, **section help** that
+It has four parts, all in the `help` app: **contextual help topics**, **section help** that
 opens them in a drawer beside the page (#177), **guide pages** written in Markdown, a **search** and an A-Z
-**list of topics**, and a short optional **first-run tour** of the landing page. The
+**list of topics**. (A first-run tour of the landing page, #81, went with that page in
+#475: the page is now one question and one search.) The
 help's own pages share one frame (#325), and its **Reference pages** (#319: a page per
 index, the command line and the file formats) are static documentation that search
 engines index on the hosted site. The
@@ -8217,7 +8308,7 @@ in view under the site header and scroll inside themselves when taller than the 
 form (live results as before), "Reference" (a card each for Index reference, Command
 line and File formats, leading to their pages; `contents.reference_cards`), "Guides" (a numbered list of each guide's title and summary,
 in `GUIDE_ORDER`), "Common questions" (five questions of the `faq` guide, named by their
-headings, and "All questions"), "Sample data" and "Take the tour of the start page".
+headings, and "All questions") and "Sample data".
 
 **Contextual help topics** (`help/topics.py`). A topic is an id, a title, one or two
 plain sentences and the guide section that says more (`Topic.url`, a guide and an
@@ -8470,17 +8561,6 @@ gridded sample's POST form, a 3 × 4 cut of R's sample grid) and the sector data
 `wheat_yield_nsw_1922-1999.csv`, `stations:sector_sample`, also offered by the sector
 step, #90).
 
-**First-run tour** (`help/tour.py`, `js/tour.js`, `help/_tour.html`). Four steps on the
-landing page (Get started and See an example, "How it works", the header's Help link and
-Workspaces in the header; #242 dropped the step on the other ways to run Climpact), passed as `json_script` data with translated text. On a first
-visit a dismissible invitation appears ("Take the tour" or "No thanks"); starting,
-finishing or dismissing stores `climpact-tour=done` in `localStorage`, so it is offered
-once. `/?tour=1` (the help index's "Take the tour" link) starts it at once. The tour box is
-a non-modal dialog placed under (or above) its target, docked to the bottom of the screen
-below 40rem; focus moves to its title, Escape closes it and focus returns. Steps whose
-target is not on the page are skipped. Without JavaScript the invitation stays hidden.
-No library is used.
-
 **Translations.** Template strings and topic texts are marked as usual. Guides are
 translated as files: a guide missing in the interface language (`pt-br`, then `pt`) falls
 back to English, with a notice and `lang="en"` on the article, and the English page as its
@@ -8512,7 +8592,7 @@ Quality with the context bar stuck at the top and never over the focused element
 catalogue covers every short name of `climate.indices.csv` exactly once, with a group,
 display name, units and an entry in the indices guide; output-name mapping;
 `index_messages.py` is current; search (full page and htmx fragment); the English fallback
-and a translated guide; the tour's data, targets and labels. The help frame (#325):
+and a translated guide. The help frame (#325):
 every help page has the contents (the three groups' links in order, the column and the
 disclosure, one h1), the current page marked, Reference links that join the contents and
 the home's cards by their URL name alone, On this page and the call to action in both
@@ -9227,7 +9307,7 @@ afterwards (progress fragments, the set-up checks) and chart data are not counte
 
 | Budget | Limit | Measured |
 | --- | --- | --- |
-| First page (landing, `/`) | 100 KB gzipped in total | 34.9 KB |
+| First page (landing, `/`) | 100 KB gzipped in total, and with its picture | 67.2 KB, and 96.9 KB with the heavier picture (#475; 60.5 KB before it, 34.9 KB when #82 set the budget) |
 | Any other page, chart code included | 300 KB gzipped in total | 147.7 KB at most (the quality-check results, #77, #174, #202); 124.8 KB for the gridded results, worst-case map, with the chart code |
 | Any page's HTML, uncompressed (parsing and memory on slow devices) | 2 MB | 1.4 MB at most (the gridded results, worst-case map) |
 | Chart code (uPlot, `charts.js`, #75) | only on pages marked `charts=True` | Quality (its "Your data" series since #198, and the checks' charts), a station index's page (#78; again since #283, after #237 drew it on the server only) and the gridded results |
@@ -9237,6 +9317,14 @@ Explore (#469) has its own files: `explore.css` 5.3 of 5.5 KB, `explore.js` 16.0
 and `explore/world.json` 177.2 of 180 KB, gzipped. Its page is 10.5 KB of HTML and 81.0 KB
 gzipped with everything it links; the map's data and the stations (about 360 KB gzipped,
 kept by the browser for an hour) are fetched by the script afterwards and are not counted.
+
+The landing page (#475) has its own files too: `home.css` 3.3 of 4 KB and `home.js` 1.9 of
+2 KB, gzipped. The picture of the map behind its words is asked for by the stylesheet, so
+the page's measurement does not count it: `test_the_landing_page_fits_with_its_picture`
+adds the heavier of the two (one for each theme, 26.3 and 29.7 KB as AVIF; a browser gets
+one) and holds the sum to the first page's 100 KB. The picture is 1120 pixels wide at
+quality 42 for that reason (`PICTURE_WIDTH`, `PICTURE_QUALITY` in
+`scripts/build-landing.py`): as WebP at 1400 pixels it was 58 and 66 KB, and the page 133 KB.
 
 Every stylesheet, script, SVG and JSON file in the package must have an entry in
 `ASSET_BUDGETS` (a test fails otherwise); #75's files: uPlot 21.5 of 24 KB, `charts.js`
@@ -9326,7 +9414,7 @@ setup page, #201, #233):
 | station calculating | 60.4 | 9.0 | 63.4 | 55.4 |
 | help topics | 53.7 | 10.2 | 62.8 | 55.0 |
 | help indices | 37.2 | 8.1 | 60.8 | 53.0 |
-| landing | 22.3 | 6.1 | 60.5 | 52.5 |
+| landing | 27.2 | 5.9 | 67.2 | 58.0 |
 | add stations, review | 16.6 | 4.1 | 58.4 | 50.4 |
 | help guide | 21.0 | 5.3 | 58.0 | 50.1 |
 | station sample loaded | 25.5 | 5.2 | 57.8 | 50.0 |
@@ -9725,7 +9813,10 @@ announcer says, and checks that focus on the batch's Cancel button survives the 
 Widget tests work the tabs, the workspace tabs (#179: one Tab stop each in order, named
 with their status in words, `aria-current="page"` on the current one, Enter opens a
 section, a section not yet available is no Tab stop), dialog, drop zone (Space opens the file chooser, caught with
-`Page.setInterceptFileChooserDialog`), an index chart, the tour, the help search and the
+`Page.setInterceptFileChooserDialog`), an index chart, the landing page's search (#475:
+the list of towns and stations is chosen from with the arrow keys without leaving the
+search, Escape closes it, Enter opens the map on the station; the page is also audited
+with the list open), the help search and the
 gridded map by keyboard (#295: the arrow keys move the cell and the pane follows; the
 stepper and the rail keep focus), and the quality worklist (#174): a group opens and closes
 from its summary, "Show on chart" opens Details and focuses the chart, the "Upload a
@@ -9796,8 +9887,8 @@ action), so a keyboard user on Cancel is not dropped to the top of the page at e
 **Fixed by the audit.** Progress not announced and focus lost at each poll (above);
 charts holding the page wide after a zoom or a narrower window, the gridded set-up form
 and a calculation's long title wider than 320 px (see Responsive and right-to-left under
-[Design system](#design-system)); the tour returning focus to its hidden invitation (now
-to `main`); the 500 page given a `main`, a way back and theme-following system colours;
+[Design system](#design-system)); the tour returning focus to its hidden invitation (to
+`main`; the tour itself went in #475); the 500 page given a `main`, a way back and theme-following system colours;
 help guide tables, download tables and the index page's trend table given their own
 names; the index chart's heading level; the pattern library's duplicate step indicator
 names and second `h1`.
@@ -9815,7 +9906,7 @@ done by hand.
 uv sync
 uv run ruff check . && uv run ruff format --check .
 uv run pytest               # in parallel (pytest-xdist, -n auto); -n 0 for one process
-uv run pytest -m browser    # the browser accessibility checks, before a PR touching templates, CSS or JS
+uv run pytest -m browser    # the browser accessibility checks: CI runs them; locally only when asked
 ```
 
 - The repository is a [uv](https://docs.astral.sh/uv/) workspace (#116; it replaced the

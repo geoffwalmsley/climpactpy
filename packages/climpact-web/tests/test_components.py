@@ -223,13 +223,16 @@ def test_count_filter_groups_thousands():
 
 def test_landing_page(client):
     html = client.get("/").content.decode()
-    assert "<h1" in html and "How have the extremes changed at your stations?" in html
-    # Get started is Add stations (#233, #242); See an example a one-click POST of the
-    # sample (#242; test_workspaces_list.py has the rest of the page).
-    assert re.search(r'<a href="/add/"[^>]*>.*?Get started', html, re.S)
+    # The page leads into Explore (#475; test_landing.py has the rest of the page).
+    assert "<h1" in html and "How has the climate changed in your town?" in html
+    assert re.search(r'<form class="home-search" method="get" action="/explore/go"', html)
+    # The second path, a workspace: public records first, the visitor's own files beside
+    # them, and the example a one-click POST of the sample (#242).
+    assert re.search(r'<a class="home-button[^"]*" href="/add/find">.*?Find stations', html, re.S)
+    assert re.search(r'<a class="home-button[^"]*" href="/add/">.*?Upload files', html, re.S)
     assert re.search(
         r'<form method="post" action="/add/sample">.*?csrfmiddlewaretoken.*?'
-        r'<button type="submit".*?See an example',
+        r'<button type="submit".*?Or open the example',
         html,
         re.S,
     )
@@ -246,9 +249,11 @@ def test_landing_page(client):
     # reference from the end of the header (#227).
     menu = re.search(r'<details class="site-menu">.*?</details>', html, re.S).group(0)
     assert re.search(r"<summary[^>]*>.*Menu.*</summary>", menu, re.S)
+    # and "Upload your data" from the end of the header (#475).
     assert re.findall(r'<a href="([^"]+)"', menu) == [
         *re.findall(r'href="([^"]+)"', nav),
         "/help/indices/",
+        "/add/",
     ]
     assert 'aria-label="Main"' in menu
 
@@ -256,8 +261,9 @@ def test_landing_page(client):
 @override_settings(IS_HOSTED=True, GRIDDED_ENABLED=False)
 def test_landing_page_hosted_hides_gridded(client):
     html = client.get("/").content.decode()
-    assert "Gridded" not in html and "Run it on your own computer" in html
+    assert "Gridded" not in html and "runs it on your own computer" in html
     assert "pip install climpact-web" in html
+    assert "Only this browser can open your workspace." in html
 
 
 def stub(name):
@@ -271,6 +277,7 @@ urlpatterns = [
     path("batch/", include("climpact_web.batch.urls")),
     path("help/", include(([stub("index")], "help"))),
     path("jobs/", include("climpact_web.jobs.urls")),
+    path("explore/", include("climpact_web.explore.urls")),  # the landing page leads there
     path("", include("climpact_web.core.urls")),
 ]
 
@@ -283,8 +290,9 @@ def test_destinations_link_once_their_urls_exist(client):
     assert page.status_code == 200
     items = navigation.nav_items(page.wsgi_request)
     # Help is the header's Help button since #197, not a link among the destinations.
-    # The header is Workspaces and Gridded since #227 (gridded is off here).
-    assert [i["label"] for i in items] == ["Workspaces"]
+    # The header is Explore (#469), Workspaces and Gridded since #227 (gridded is not
+    # among these addresses).
+    assert [i["label"] for i in items] == ["Explore", "Workspaces"]
     help_button = navigation.page_help(page.wsgi_request)
     assert help_button == {"url": "/help/index/", "title": None, "current": True}
 

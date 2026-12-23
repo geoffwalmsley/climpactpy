@@ -38,8 +38,8 @@ pages.
 - **Keyboard**: each page was gone through with the Tab key from top to bottom, checking
   that the "Skip to main content" link comes first and works, that every control can be
   reached in a sensible order, shows where the focus is, and that focus never gets stuck.
-  The tabs, dialogs, file drop zones, interactive charts, the tour, the help search and
-  the gridded map's controls were each worked with the keyboard.
+  The tabs, dialogs, file drop zones, interactive charts, the help search and the gridded
+  map's controls were each worked with the keyboard.
 - **Zoom and small screens**: each page at 200% zoom and 320 pixels wide.
 - **High contrast**: each page with forced colours on, checking that the focus outline
   stays visible.

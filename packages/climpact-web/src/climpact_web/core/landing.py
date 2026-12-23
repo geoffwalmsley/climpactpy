@@ -1,23 +1,28 @@
-"""What the landing page shows (#242, the Landing board): a preview of real output and the
-facts.
+"""What the landing page shows (#475): stations to start with, and the facts.
 
-The preview is the Sydney sample's own output (``charts/sample_outputs/sydney``, the files
-Climpact writes for it, text-identical to Climpact for R's): TXx Hottest day drawn as the
-Indices' detail pane draws a series (:func:`climpact_web.stations.index_detail.chart`:
-axes, the base period as a band, Sen's slope dashed), and four more indices as rows of
-the Indices table (slope per decade, its 95% interval, significant or not), all from the
-core's trend fit, as a station's own pages show them.
+The page leads into Explore (#469). The stations it offers are in ``data/landing.json``,
+made by ``scripts/build-landing.py`` from NOAA's records as Explore summarises them: where
+each is, how much warmer its last ten years were than 1961-1990, and its stripes, a colour
+for each year. They are bundled, so the page shows them on a computer that has never
+downloaded anything; Explore makes the station's own summary when someone opens it. The
+first ``CARDS`` are the cards under the search, and ``MARKS`` are marked on the hero's
+picture of the map (``static/climpact_web/landing/map-*.avif``, made by the same script):
+:func:`map_point` says where a place is on it.
 
 The facts are the R parity suite's (``.parity-summary.txt`` of the test run; TECHNICAL.md,
 "Parity testing"). Change them here when the reference runs change:
-``tests/test_landing.py`` checks the counts against ``reference/stations.csv`` when the
-repository is there.
+``tests/test_workspaces_list.py`` checks the counts against ``reference/stations.csv`` when
+the repository is there.
 """
 
 from __future__ import annotations
 
+import json
+import math
 from functools import lru_cache
+from pathlib import Path
 
+from django.urls import reverse
 from django.utils.translation import get_language
 
 from climpact_web.core import numbers
@@ -37,99 +42,118 @@ R_VERSION = "3.4.3"
 # Indices' "of 80".
 INDEX_COUNT = 80
 
-PREVIEW_STATION = "Sydney Observatory Hill"
-PREVIEW_FOLDER = "sydney"
-PREVIEW_YEARS = (1936, 2015)
-PREVIEW_BASE = (1971, 2000)
-PREVIEW_CHART = "txx_ANN"
-PREVIEW_ROWS = ("su_ANN", "tr_ANN", "tn10p_ANN", "prcptot_ANN")
+DATA = Path(__file__).resolve().parent / "data" / "landing.json"
+CARDS = 4
+# The stations marked on the picture of the map: near its sides, where the page's words
+# leave room, and far enough apart for their names.
+MARKS = ("USW00024233", "USW00023183", "ASN00014015", "ASN00015590", "ASN00009021", "ASN00066062")
+
+# Explore's stripes (js/explore.js, STRIPES): sixteen colours, from cold to warm.
+STRIPES = (
+    "#08306b", "#08519c", "#2171b5", "#4292c6", "#6baed6", "#9ecae1", "#c6dbef", "#deebf7",
+    "#fee0d2", "#fcbba1", "#fc9272", "#fb6a4a", "#ef3b2c", "#cb181d", "#a50f15", "#67000d",
+)  # fmt: skip
 
 
-# How it works: the miniatures' values, the reference runs' own (illustrations, hidden
-# from screen readers). Add stations: three reference files and their coordinates.
-MINI_FILES = (
-    ("sydney_observatory_hill.txt", "−33.86", "151.21"),
-    ("perth_airport.txt", "−31.93", "115.98"),
-    ("darwin.txt", "−12.42", "130.89"),
-)
-# Quality: the qc_stress file's verdict and three of its findings (date, variable).
-MINI_QC_DATES = (("1967-02-02", "TN"), ("1963-12-04", "PR"), ("1980-01-20", ""))
-# The trend grid: Sen's slope per decade, and whether its 95% interval excludes zero.
-MINI_GRID_CODES = ("TXx", "TN90p", "SU", "TR")
-MINI_GRID = (
-    ("Sydney", (("+0.03", False), ("+1.31", True), ("+5.15", True), ("+4.65", True))),
-    ("Perth", (("+0.15", False), ("+0.79", True), ("+6.00", True), ("+0.77", False))),
-    ("Darwin", (("+0.12", False), ("+0.40", False), ("0.00", False), ("−0.80", False))),
-)
+# ---- the picture of the map ----------------------------------------------------------------
+
+MAP_SIZE = (1400, 760)  # the picture's width and height
+_MAP_LON = 12  # the longitude at its centre, as Explore opens (js/explore.js)
+_MAP_NORTH, _MAP_SOUTH = 74, -58  # the world without the ice, which fills its height
 
 
-def miniatures() -> dict:
+def _lat_y(lat: float) -> float:
+    """Web Mercator, as js/explore.js: 0 at the north of the square world and 1 at the south."""
+    phi = math.radians(max(-85.0, min(85.0, lat)))
+    return 0.5 - math.log(math.tan(math.pi / 4 + phi / 2)) / (2 * math.pi)
+
+
+def map_point(lat: float, lon: float, wrap: bool = True) -> tuple[float, float]:
+    """Where a place is on the picture, as shares of its width and height. ``wrap`` takes
+    the copy of the world nearest the picture's centre."""
+    width, height = MAP_SIZE
+    top, bottom = _lat_y(_MAP_NORTH), _lat_y(_MAP_SOUTH)
+    scale = max(width, height / (bottom - top))  # pixels for one turn of the world
+    across = (lon - _MAP_LON) / 360
+    if wrap:
+        across -= round(across)
+    down = _lat_y(lat) - (top + bottom) / 2
+    return across * scale / width + 0.5, down * scale / height + 0.5
+
+
+# ---- the stations --------------------------------------------------------------------------
+
+
+def _stripes(digits: str) -> dict:
+    """A station's stripes as an SVG's paths: a line for each year, the years of a colour in
+    one path. The picture is as many units wide as the record has years, and one high."""
+    lines: dict[int, list[str]] = {}
+    for year, digit in enumerate(digits):
+        if digit != "-":  # a year without a value is left bare
+            lines.setdefault(int(digit, 16), []).append(f"M{year}.5 0v1")
     return {
-        "files": MINI_FILES,
-        "qc_dates": MINI_QC_DATES,
-        "grid_codes": MINI_GRID_CODES,
-        "grid": MINI_GRID,
-        "folders": "indices/ · trend/ · plots/ · report.pdf",
+        "years": len(digits),
+        "paths": [{"colour": STRIPES[k], "d": "".join(d)} for k, d in sorted(lines.items())],
     }
 
 
-def _card(plot):
-    from climpact_web.stations import results
-
-    card = results._new_card(results.card_key(plot.name), 0)
-    card.units = results._units(plot)
-    card.trend = results.trend_summary(plot)
-    return card
+@lru_cache(maxsize=1)
+def _bundled() -> tuple[dict, ...]:
+    return tuple(json.loads(DATA.read_text(encoding="utf-8"))["stations"])
 
 
-def _row(plot) -> dict:
-    card = _card(plot)
-    trend = card.trend or {}
-    return {
-        "code": card.code,
-        "name": card.title,
-        "slope": trend.get("slope_text", "–"),
-        "units": numbers.trend_units(card.units),
-        "pp": numbers.trend_units(card.units) != numbers.unit_label(card.units),
-        "interval": trend.get("interval_text", ""),
-        "significant": bool(trend.get("significant")),
-    }
+def _years(span: list[int]) -> str:
+    return f"{span[0]}–{span[1]}"
 
 
 @lru_cache(maxsize=8)
-def _preview(language: str | None) -> dict | None:
-    from climpact.config import IndexParams
-    from climpact_web.charts import data
-    from climpact_web.charts.views import SAMPLE_OUTPUTS
-    from climpact_web.stations import index_detail
-
-    source = data.IndexSource(SAMPLE_OUTPUTS, PREVIEW_FOLDER, IndexParams())
-    plots = {}
-    for name in (PREVIEW_CHART, *PREVIEW_ROWS):
-        found = data.index_plots(source, only=name)
-        if not found:
-            return None
-        plots[name] = found[0]
-    main = plots[PREVIEW_CHART]
-    card = _card(main)
-    trend = card.trend or {}
-    return {
-        "station": PREVIEW_STATION,
-        "years": f"{PREVIEW_YEARS[0]}–{PREVIEW_YEARS[1]}",
-        "code": card.code,
-        "name": card.title,
-        "slope": trend.get("per_decade_text", ""),
-        "interval": trend.get("interval_text", ""),
-        "significant": bool(trend.get("significant")),
-        "chart": index_detail.chart(main, PREVIEW_BASE),
-        "summary": index_detail.summary(card, main),
-        "rows": [_row(plots[name]) for name in PREVIEW_ROWS],
-    }
+def _stations(language: str | None) -> tuple[dict, ...]:
+    out = []
+    for station in _bundled():
+        x, y = map_point(station["lat"], station["lon"])
+        out.append(
+            {
+                "id": station["id"],
+                "name": station["name"],
+                "where": station["where"],
+                "url": f"{reverse('explore:page')}?station={station['id']}",
+                "first": station["first"],
+                "change": numbers.signed(station["change"], 1),
+                "recent": _years(station["recent"]),
+                "baseline": _years(station["baseline"]),
+                "stripes": _stripes(station["stripes"]),
+                # Its mark on the picture of the map, with its name over it.
+                "marked": station["id"] in MARKS,
+                "px": round(x * MAP_SIZE[0]),
+                "py": round(y * MAP_SIZE[1]),
+                "label_y": round(y * MAP_SIZE[1]) - 22,
+            }
+        )
+    return tuple(out)
 
 
-def preview() -> dict | None:
-    """The hero's preview, or None when the sample's output is not there."""
-    return _preview(get_language())
+def stations() -> tuple[dict, ...]:
+    """The stations the page offers, with their numbers written in the reader's language."""
+    return _stations(get_language())
+
+
+def cards() -> tuple[dict, ...]:
+    return stations()[:CARDS]
+
+
+def marks() -> tuple[dict, ...]:
+    """The stations marked on the picture of the map."""
+    return tuple(station for station in stations() if station["marked"])
+
+
+def picks() -> tuple[tuple[str, int, bool], ...]:
+    """Three stations as someone choosing public records would tick them, for the picture
+    on "Use public records": a name, the years of its record, and whether it is ticked."""
+    after = _bundled()[CARDS : CARDS + 3]
+    return tuple(
+        (station["name"], station["recent"][1] - station["first"] + 1, n < 2)
+        for n, station in enumerate(after)
+    )
 
 
 def facts() -> dict:

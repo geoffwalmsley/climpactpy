@@ -6,15 +6,20 @@ The page is one map (``js/explore.js``) that asks for three things: the stations
 :func:`make` starts work: it queues the job that gets the record from NOAA and calculates
 its indices, unless the summary is kept already. It has a URL of its own because the
 edge's rate limit counts by path (``deploy/cloudflare/rate-limit.txt``).
+
+The landing page (#475) sends its visitors here by :func:`go`, which chooses the station
+for what they typed or picked and opens the map on it, and lists what they type with
+:func:`suggest`. Neither starts work.
 """
 
 from __future__ import annotations
 
 import logging
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import Http404, HttpResponse, JsonResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils.translation import get_language
 from django.utils.translation import gettext as _
@@ -184,6 +189,119 @@ def _places_starting(text: str) -> list[dict]:
         own = lines[start:end].startswith(wanted)
         out.append({"name": place.full_name, "lat": place.lat, "lon": place.lon, "own": own})
     return sorted(out, key=lambda place: not place["own"])
+
+
+# ---- from the landing page (#475) ----------------------------------------------------------
+
+MOST_TEXT = 100  # characters of what is typed
+MOST_STATIONS = 4  # stations suggested for it
+
+
+def _open(station_id: str) -> str:
+    return f"{reverse('explore:page')}?station={station_id}"
+
+
+def _to_place(lat: float, lon: float) -> str:
+    return f"{reverse('explore:go')}?lat={lat:.3f}&lon={lon:.3f}"
+
+
+def _number(text: str | None, most: float) -> float | None:
+    try:
+        value = float(text or "")
+    except ValueError:
+        return None
+    return value if abs(value) <= most else None
+
+
+def _place_at(text: str) -> tuple[float, float] | None:
+    """Where the place of a name is: the largest of that name, or the first that starts
+    with what was typed."""
+    found = gazetteer.find(text)
+    if found:
+        return found[0].lat, found[0].lon
+    key = gazetteer.key(text)[:60]
+    starting = _places_starting(key) if len(key) >= 2 else []
+    return (starting[0]["lat"], starting[0]["lon"]) if starting else None
+
+
+def _station_for(text: str) -> str | None:
+    """The station for what someone typed: a station's id, a place (the station near it
+    that says most) or a station's name."""
+    if is_station_id(text.upper()) and service.on_map(text.upper()):
+        return text.upper()
+    place = _place_at(text)
+    if place is not None:
+        return service.near(*place)
+    stations = service.named(text, most=1)
+    return stations[0]["id"] if stations else None
+
+
+@never_cache
+@require_safe
+def go(request):
+    """Open the map on a station: the one for what was typed (``q``), the one near a place
+    (``lat`` and ``lon``), or one at random (``any``). What nothing is found for goes to
+    the map's own search, with the words in it. It works without JavaScript: the landing
+    page's search is a form that comes here."""
+    page_url = reverse("explore:page")
+    if service.map_stations() is None:
+        return redirect(page_url)  # the page says where the list is
+    text = " ".join(request.GET.get("q", "").split())[:MOST_TEXT]
+    lat, lon = _number(request.GET.get("lat"), 90), _number(request.GET.get("lon"), 180)
+    if lat is not None and lon is not None:
+        found = service.near(lat, lon)
+    elif text:
+        found = _station_for(text)
+    elif "any" in request.GET:
+        found = service.surprise()
+    else:
+        return redirect(page_url)
+    if found is None:
+        return redirect(f"{page_url}?{urlencode({'q': text})}" if text else page_url)
+    return redirect(_open(found))
+
+
+def _zone_place(zone: str):
+    """The town a time zone is named after: ``Australia/Sydney`` -> Sydney."""
+    if "/" not in zone or len(zone) > 64 or zone.startswith("Etc/"):
+        return None
+    found = gazetteer.find(zone.rsplit("/", 1)[1].replace("_", " "))
+    return found[0] if found else None
+
+
+@require_safe
+def suggest(request):
+    """What the landing page's search lists as someone types (``q``): towns, and stations
+    of that name, each with where it goes. With ``zone``, the browser's time zone, the
+    town it is named after: the page offers it as a place near the visitor, without
+    asking where they are."""
+    if service.map_stations() is None:
+        return JsonResponse({"places": [], "stations": []})
+    zone = request.GET.get("zone", "")
+    if zone:
+        place = _zone_place(zone)
+        near = {"name": place.name, "url": _to_place(place.lat, place.lon)} if place else None
+        return JsonResponse({"near": near})
+    text = " ".join(request.GET.get("q", "").split())[:MOST_TEXT]
+    key = gazetteer.key(text)[:60]
+    places = _places_starting(key) if len(key) >= 2 else []
+    return JsonResponse(
+        {
+            "places": [
+                {"name": place["name"], "url": _to_place(place["lat"], place["lon"])}
+                for place in places
+            ],
+            "stations": [
+                {
+                    "name": station["name"],
+                    "country": station["country"],
+                    "years": station["years"],
+                    "url": _open(station["id"]),
+                }
+                for station in service.named(text, most=MOST_STATIONS)
+            ],
+        }
+    )
 
 
 def _known(station_id: str) -> None:

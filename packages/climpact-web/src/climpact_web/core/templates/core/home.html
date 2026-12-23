@@ -1,185 +1,130 @@
 {% extends "base.html" %}
 {% load i18n l10n static ui %}{% comment %}
-The landing page (#242, the Landing board): bands across the window (bleed), each with
-its content up to 77.5rem. "Welcome back" for a returning visitor (the workspace changed
-last); the hero with Get started and See an example (the Sydney sample, opened on its
-Indices) beside a preview of the sample's real output (core/landing.py: TXx drawn as the
-Indices' detail pane draws a series, four indices as rows of the Indices table); the facts
-(the parity suite's); How it works with miniatures of the real screens (illustrations,
-hidden from screen readers; their values are the reference stations' own, and
-Quality's the qc_stress file's); What you get;
-What you need; and a closing Get started. Context from core.views.home.
+The landing page (#475): it leads into Explore. The hero asks one question over a picture
+of Explore's map, with one search (a form to explore:go, which opens the map on the station
+for what was typed; js/home.js lists towns and stations as they are typed) and three ways
+in beside it: a place near the visitor (filled in by js/home.js from the browser's time
+zone), a station at random, and the map. Then four stations to start with, each with its
+stripes and how much it has warmed (core/landing.py), which are marked on the hero's map
+too where the words leave room; then the second path, a workspace, from public records or
+from the visitor's own files; then the facts. Designed with Explore, apart from the
+workspaces: its stylesheet is css/home.css. Context from core.views.home.
 {% endcomment %}
 {% block title_suffix %}{% endblock %}
-{% block title %}{% translate "Climpact: indices of climate extremes" %}{% endblock %}
-{% block head %}<script src="{% static 'climpact_web/js/tour.js' %}" defer></script>{% endblock %}
-{% block header_action %}{% if start_url %}{% translate "Get started" as start_label %}{% include "components/button.html" with label=start_label href=start_url size="sm" extra_class="site-header__start" %}{% endif %}{% endblock %}
+{% block title %}{% translate "Climpact: how has the climate changed in your town?" %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'climpact_web/css/home.css' %}">
+<script src="{% static 'climpact_web/js/home.js' %}" defer></script>
+{% endblock %}
 {% block content %}
-{% include "help/_tour.html" %}
-{% translate "Get started" as start_label %}
-{% url 'stations:sample_file' as template_url %}{% url 'help:guide' 'batch' as metadata_guide %}
-<div>
-  {% if returning %}
-  <div class="landing__welcome" role="region" aria-label="{% translate 'Welcome back' %}">
-    <p>{% blocktranslate with url=returning.url name=returning.name trimmed %}Welcome back. Continue with <a href="{{ url }}">{{ name }}</a>{% endblocktranslate %}
-      <span class="landing__muted">{% blocktranslate count counter=returning.stations|default:0 with updated=returning.updated trimmed %}({{ counter }} station, updated {{ updated }}){% plural %}({{ counter }} stations, updated {{ updated }}){% endblocktranslate %}</span></p>
-    <a href="{% url 'stations:workspaces' %}">{% translate "All workspaces" %}</a>
-  </div>
-  {% endif %}
+<div class="home" data-home data-suggest="{{ urls.suggest }}">
+  {{ strings|json_script:"home-strings" }}
 
-  <section class="landing__band landing__band--hero" aria-labelledby="hero-title">
-    <div class="landing__inner landing-hero">
-      <div class="landing-hero__text">
-        <p class="landing-hero__eyebrow">{% translate "ET-SCI climate indices · free and open source" %}</p>
-        <h1 class="landing-hero__title" id="hero-title">{% translate "How have the extremes changed at your stations?" %}</h1>
-        <p class="landing-hero__lead">{% blocktranslate with n=facts.indices trimmed %}Climpact turns daily rainfall and temperature records into the {{ n }} ET-SCI indices: frost days, hottest day, heatwaves, wet spells, drought. It checks the data first, fits a trend to every index and writes the same files as Climpact for R.{% endblocktranslate %}</p>
-        <div class="landing-hero__actions" id="hero-actions">
-          {% if start_url %}{% include "components/button.html" with label=start_label href=start_url size="lg" %}{% endif %}
-          {% if sample_url %}
-          {# The sample opened on its Indices (#242): a POST, as loading it makes a workspace. #}
-          <form method="post" action="{{ sample_url }}">{% csrf_token %}<input type="hidden" name="show" value="indices">
-            {% blocktranslate with years=preview.years|default:"1936–2015" asvar example_label %}See an example: Sydney, {{ years }}{% endblocktranslate %}
-            {% include "components/button.html" with label=example_label type="submit" size="lg" variant="secondary" %}</form>
-          {% endif %}
-        </div>
-        <p class="landing__muted landing-hero__note">{% if is_hosted %}{% translate "Runs in your browser; nothing to install. Only this browser can open your workspaces." %}{% else %}{% translate "This copy runs on your own computer. Your data stays here, and no internet connection is needed." %}{% endif %}</p>
-      </div>
+  <section class="home-hero" aria-labelledby="home-title">
+    <div class="home-hero__layer"><div class="home-hero__map"></div></div>
+    <div class="home-hero__text">
+      <p class="home-eyebrow"><span class="home-eyebrow__dot" aria-hidden="true"></span>{% if station_count %}{% blocktranslate with count=station_count|count year=first_year trimmed %}{{ count }} weather stations · daily records back to {{ year }}{% endblocktranslate %}{% else %}{% translate "Weather stations around the world · 30 years or more of daily records" %}{% endif %}</p>
+      <h1 class="home-hero__title" id="home-title">{% translate "How has the climate changed in your town?" %}</h1>
+      <form class="home-search" method="get" action="{{ urls.go }}" role="search" data-search>
+        {% icon "search" %}
+        <input type="search" name="q" maxlength="100" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="home-results" aria-autocomplete="list" placeholder="{% translate 'Type a town, a city or a station' %}" aria-label="{% translate 'A town, a city or a station' %}">
+        <button type="submit" class="home-button home-button--accent">{% translate "Show me" %}</button>
+        <div class="home-results" id="home-results" data-results hidden></div>
+      </form>
+      <p class="home-ways">
+        <a class="home-chip" href="{{ urls.go }}" data-near hidden>{% icon "pin" %}<span></span></a>
+        <a class="home-chip" href="{{ urls.go }}?any=1" rel="nofollow">{% icon "shuffle" %}<span>{% translate "Surprise me" %}</span></a>
+        <a class="home-chip" href="{{ urls.explore }}">{% icon "globe" %}<span>{% translate "Open the world map" %}</span></a>
+      </p>
+    </div>
+    <div class="home-hero__layer home-hero__layer--marks"><div class="home-hero__marks">
+      {# The stations the page offers, on the picture of the map: a mark is a link. #}
+      {% localize off %}<svg class="home-marks" viewBox="0 0 {{ map.width }} {{ map.height }}" role="group" aria-label="{% translate 'Stations to start with, on the map' %}" focusable="false">
+        {% for station in marks %}
+        <a class="home-mark" href="{{ station.url }}" aria-label="{% blocktranslate with name=station.name change=station.change trimmed %}{{ name }}: {{ change }} °C{% endblocktranslate %}">
+          <circle class="home-mark__reach" cx="{{ station.px }}" cy="{{ station.py }}" r="18"/>
+          <circle class="home-mark__ring" cx="{{ station.px }}" cy="{{ station.py }}" r="13"/>
+          <circle class="home-mark__dot" cx="{{ station.px }}" cy="{{ station.py }}" r="6"/>
+          <text class="home-mark__label" x="{{ station.px }}" y="{{ station.label_y }}" text-anchor="middle" aria-hidden="true">{{ station.name }} <tspan class="home-mark__change">{{ station.change }} {% translate "°C" %}</tspan></text>
+        </a>
+        {% endfor %}
+      </svg>{% endlocalize %}
+    </div></div>
+  </section>
 
-      {% if preview %}
-      <figure class="landing-preview hue-heat" aria-labelledby="preview-caption">
-        <div class="landing-preview__head">
-          <p class="landing-preview__title"><span class="code">{{ preview.code }}</span> {{ preview.name }} <span class="landing__muted">{{ "·" }} {{ preview.station }}</span></p>
-          <p class="landing-preview__trend"><span class="code">{{ preview.slope }}</span> <span class="landing__muted code">{% blocktranslate with interval=preview.interval %}({{ interval }}){% endblocktranslate %}</span>{% if not preview.significant %} <span class="landing__muted">{% translate "not significant" %}</span>{% endif %}</p>
-        </div>
-        {% with chart=preview.chart %}
-        {% localize off %}<svg class="index-chart__plot landing-preview__chart" viewBox="{{ chart.box }}" role="img" aria-label="{{ preview.summary }}" focusable="false">
-          {% if chart.band %}<rect class="index-chart__band" x="{{ chart.band.x }}" y="{{ chart.top }}" width="{{ chart.band.width }}" height="{{ chart.height }}"/><text class="index-chart__band-label" x="{{ chart.band.label_x }}" y="{{ chart.band.label_y }}" text-anchor="middle">{% translate "base period" %}</text>{% endif %}
-          <line class="index-chart__grid" x1="{{ chart.left }}" y1="{{ chart.grid_y }}" x2="{{ chart.right }}" y2="{{ chart.grid_y }}"/>
-          <line class="index-chart__axis" x1="{{ chart.left }}" y1="{{ chart.top }}" x2="{{ chart.left }}" y2="{{ chart.bottom }}"/>
-          <line class="index-chart__axis" x1="{{ chart.left }}" y1="{{ chart.bottom }}" x2="{{ chart.right }}" y2="{{ chart.bottom }}"/>
-          {% for tick in chart.y_ticks %}<text class="index-chart__tick" x="{{ chart.tick_x }}" y="{{ tick.y }}" text-anchor="end" dominant-baseline="middle">{{ tick.text }}</text>{% endfor %}
-          {% for tick in chart.x_ticks %}<text class="index-chart__tick" x="{{ tick.x }}" y="{{ chart.label_y }}" text-anchor="{{ tick.anchor }}">{{ tick.text }}</text>{% endfor %}
-          {% if chart.line %}<path class="index-chart__line" d="{{ chart.line }}"/>{% endif %}
-          {% if chart.trend %}<line class="index-chart__trend" x1="{{ chart.left }}" y1="{{ chart.trend.y1 }}" x2="{{ chart.right }}" y2="{{ chart.trend.y2 }}"/>{% endif %}
-        </svg>{% endlocalize %}
-        {% endwith %}
-        <div class="landing-preview__rows" role="region" aria-label="{% translate 'Four more indices' %}" tabindex="0">
-        <table class="landing-preview__table">
-          <caption class="sr-only">{% blocktranslate with station=preview.station trimmed %}Four more indices at {{ station }}: Sen's slope per decade and its 95% interval{% endblocktranslate %}</caption>
-          <thead class="sr-only"><tr><th scope="col">{% translate "Code" %}</th><th scope="col">{% translate "Index" %}</th><th scope="col">{% translate "Slope per decade" %}</th><th scope="col">{% translate "95% interval" %}</th><th scope="col">{% translate "Significant" %}</th></tr></thead>
-          <tbody>
-            {% for row in preview.rows %}
-            <tr>
-              <th scope="row" class="code">{{ row.code }}</th>
-              <td class="landing-preview__name">{{ row.name }}</td>
-              <td class="code landing-preview__num">{{ row.slope }}&nbsp;<span class="landing-preview__unit">{% if row.pp %}<abbr title="{% translate 'percentage points' %}">{{ row.units }}</abbr>{% else %}{{ row.units }}{% endif %}</span></td>
-              <td class="code landing-preview__num landing__muted">{{ row.interval }}</td>
-              <td>{% if row.significant %}<span class="landing-preview__yes"><span class="landing-preview__dot" aria-hidden="true"></span>{% translate "yes" %}</span>{% else %}<span aria-hidden="true">{{ "–" }}</span><span class="sr-only">{% translate "no" %}</span>{% endif %}</td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        </div>
-        <figcaption id="preview-caption" class="landing-preview__caption">{% blocktranslate with station=preview.station years=preview.years trimmed %}The output of the sample station, {{ station }}, {{ years }}: Sen's slope per decade, with its 95% interval. Significant: the interval excludes zero.{% endblocktranslate %}</figcaption>
-      </figure>
+  <section class="home-start" aria-labelledby="start-title">
+    <h2 class="home-cap" id="start-title">{% translate "Or start with one of these" %}</h2>
+    <ul class="home-cards">
+      {% for station in cards %}
+      <li>
+        <a class="home-card" href="{{ station.url }}">
+          {% localize off %}<svg class="home-card__stripes" viewBox="0 0 {{ station.stripes.years }} 1" preserveAspectRatio="none" aria-hidden="true" focusable="false">{% for path in station.stripes.paths %}<path stroke="{{ path.colour }}" d="{{ path.d }}"/>{% endfor %}</svg>{% endlocalize %}
+          <div class="home-card__body">
+            <h3 class="home-card__name">{{ station.name }}</h3>
+            <span class="home-card__where">{{ station.where }}</span>
+            <span class="home-card__change">{{ station.change }}&nbsp;<small>{% translate "°C" %}</small></span>
+            <span class="home-card__note">{% blocktranslate with recent=station.recent baseline=station.baseline trimmed %}{{ recent }}, against {{ baseline }}{% endblocktranslate %}</span>
+            <span class="home-card__note">{% blocktranslate with year=station.first|unlocalize trimmed %}Daily records since {{ year }}{% endblocktranslate %}</span>
+            <span class="home-card__go">{% translate "See this station" %}{% icon "arrow-right" "" "icon--flip" %}</span>
+          </div>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="home-work" aria-labelledby="work-title">
+    <div class="home-work__head">
+      <h2 class="home-work__title" id="work-title">{% translate "Do your own analysis" %}</h2>
+      <p>{% blocktranslate with n=facts.indices trimmed %}A workspace is where the full tool lives: all {{ n }} indices, the quality checks, trends across stations and the files. Start with public records, or bring your own.{% endblocktranslate %}</p>
+      {% if returning %}
+      <p class="home-back" role="region" aria-label="{% translate 'Welcome back' %}">{% blocktranslate with url=returning.url name=returning.name trimmed %}Welcome back. Continue with <a href="{{ url }}">{{ name }}</a>{% endblocktranslate %}
+        <span class="home-muted">{% blocktranslate count counter=returning.stations|default:0 with updated=returning.updated trimmed %}({{ counter }} station, updated {{ updated }}){% plural %}({{ counter }} stations, updated {{ updated }}){% endblocktranslate %}</span>
+        <a href="{% url 'stations:workspaces' %}">{% translate "All workspaces" %}</a></p>
       {% endif %}
+      {% if urls.sample %}
+      {# The sample opened on its Indices (#242): a POST, as loading it makes a workspace. #}
+      <form method="post" action="{{ urls.sample }}">{% csrf_token %}<input type="hidden" name="show" value="indices">
+        <button type="submit" class="home-link">{% translate "Or open the example: Sydney, 1936–2015" %}</button></form>
+      {% endif %}
+      {% if urls.gridded %}<p><a href="{{ urls.gridded }}">{% translate "Gridded data: netCDF in, index fields out" %}</a></p>{% endif %}
+    </div>
+    <div class="home-paths">
+      <article class="home-path" aria-labelledby="public-title">
+        <p class="home-tag">{% translate "No data needed" %}</p>
+        <h3 id="public-title">{% translate "Use public records" %}</h3>
+        <p>{% if station_count %}{% blocktranslate with count=station_count|count trimmed %}Choose any of the {{ count }} stations. Climpact gets their daily records from NOAA and calculates every index, with the quality checks and the files to download.{% endblocktranslate %}{% else %}{% translate "Choose stations from NOAA's public archive. Climpact gets their daily records and calculates every index, with the quality checks and the files to download." %}{% endif %}</p>
+        <ul class="home-picks" aria-hidden="true">
+          {% for name, years, picked in picks %}
+          <li><span class="home-picks__box{% if picked %} home-picks__box--on{% endif %}">{% if picked %}{% icon "check" %}{% endif %}</span><span>{{ name }}</span><span class="home-picks__years">{% blocktranslate with n=years trimmed %}{{ n }} years{% endblocktranslate %}</span></li>
+          {% endfor %}
+        </ul>
+        <a class="home-button home-button--accent" href="{{ urls.find }}">{% icon "layers" %}<span>{% translate "Find stations" %}</span></a>
+      </article>
+      <article class="home-path" aria-labelledby="upload-title">
+        <p class="home-tag home-tag--quiet">{% translate "Your own stations" %}</p>
+        <h3 id="upload-title">{% translate "Upload your own data" %}</h3>
+        <p>{% translate "Daily rain and temperature, as text files, CSV exports or Excel workbooks: one station or a whole network." %} {% if is_hosted %}{% translate "Only this browser can open your workspace." %}{% else %}{% translate "Your files stay on this computer." %}{% endif %}</p>
+        <pre class="home-file" aria-hidden="true"><code>{% translate "year  month  day   rain   max   min" %}
+1936      1    1    0.0  24.3  15.1
+1936      1    2    3.2  22.8  16.0
+1936      1    3   12.6  21.0  16.8</code></pre>
+        <p class="home-path__links"><a class="home-button home-button--line" href="{{ urls.upload }}">{% icon "upload" %}<span>{% translate "Upload files" %}</span></a><a href="{{ urls.template }}" download>{% translate "Download a template" %}</a></p>
+      </article>
     </div>
   </section>
 
-  <section class="landing__band landing__band--facts" aria-label="{% translate 'Facts' %}">
-    <dl class="landing__inner landing-facts">
-      <div><dt class="landing-facts__value code">{{ facts.indices }}</dt><dd>{% translate "ET-SCI indices per station, with a trend for each" %}</dd></div>
-      <div><dt class="landing-facts__value code">{{ facts.runs }}</dt><dd>{% blocktranslate with stations=facts.stations cases=facts.test_cases trimmed %}reference datasets tested: {{ stations }} stations from Yakutsk to Darwin, and {{ cases }} test cases{% endblocktranslate %}</dd></div>
-      <div><dt class="landing-facts__value code">{{ "100%" }}</dt><dd>{% blocktranslate with files=facts.files version=facts.r_version trimmed %}of the {{ files }} files written for them identical to Climpact for R {{ version }}, character for character{% endblocktranslate %}</dd></div>
+  <section class="home-facts" aria-label="{% translate 'Facts' %}">
+    <dl>
+      <div><dt>{{ facts.indices }}</dt><dd>{% translate "climate indices for each station, each with its trend" %}{% if index_reference_url %} <a href="{{ index_reference_url }}">{% translate "Index reference" %}</a>{% endif %}</dd></div>
+      <div><dt>{{ "100%" }}</dt><dd>{% blocktranslate with files=facts.files version=facts.r_version trimmed %}of {{ files }} files identical to Climpact for R {{ version }}, character for character{% endblocktranslate %}</dd></div>
+      <div><dt>{% translate "Free" %}</dt><dd>{% translate "and open source: an independent Python port of Climpact for R" %}</dd></div>
       {% if is_hosted %}
-      <div><dt class="landing-facts__value code">{{ 0 }}</dt><dd>{% translate "things to install; or run it yourself with" %} <code>pip install climpact-web</code></dd></div>
+      <div><dt><code>pip install climpact-web</code></dt><dd>{% translate "runs it on your own computer" %}</dd></div>
       {% else %}
-      <div><dt class="landing-facts__value code">{{ 0 }}</dt><dd>{% translate "files sent anywhere: this copy runs on your own computer" %}</dd></div>
+      <div><dt>{{ 0 }}</dt><dd>{% translate "files sent anywhere: this copy runs on your own computer" %}</dd></div>
       {% endif %}
     </dl>
-  </section>
-
-  <section class="landing__band" aria-labelledby="how-title">
-    <div class="landing__inner stack stack--lg">
-      <h2 class="landing__heading" id="how-title">{% translate "How it works" %}</h2>
-      <ol class="landing-how">
-        <li>
-          <div class="landing-mini" aria-hidden="true">
-            <div class="landing-mini__row landing-mini__row--head"><span>{% translate "file" %}</span><span>{% translate "lat" %}</span><span>{% translate "lon" %}</span></div>
-            {% for name, lat, lon in mini.files %}<div class="landing-mini__row"><span>{{ name }}</span><span>{{ lat }}</span><span>{{ lon }}</span></div>{% endfor %}
-            <p class="landing-mini__ok">{% translate "3 files read" %}</p>
-          </div>
-          <p class="landing-how__step code" aria-hidden="true">{{ "01" }}</p>
-          <h3>{% translate "Add your stations" %}</h3>
-          <p>{% translate "Drop one daily file or a whole network. You check names and coordinates before anything runs." %}</p>
-        </li>
-        <li>
-          <div class="landing-mini landing-mini--qc" aria-hidden="true">
-            <p><span class="status-dot status-dot--usable">{% translate "Usable · 21 look wrong" %}</span></p>
-            {% with d=mini.qc_dates %}
-            <div class="landing-mini__row"><span>{{ d.0.0 }}</span><span>{{ d.0.1 }}</span><span>{% translate "21.3 above TX 9.2" %}</span></div>
-            <div class="landing-mini__row"><span>{{ d.1.0 }}</span><span>{{ d.1.1 }}</span><span>{% translate "350.5: too large" %}</span></div>
-            <div class="landing-mini__row"><span>{{ d.2.0 }}</span><span>{% translate "all" %}</span><span>{% translate "date given 3 times" %}</span></div>
-            {% endwith %}
-          </div>
-          <p class="landing-how__step code" aria-hidden="true">{{ "02" }}</p>
-          <h3>{% translate "Check the data" %}</h3>
-          <p>{% translate "Every value is checked: swapped columns, impossible values, repeated dates, jumps and flat runs. Each station gets a verdict." %}</p>
-        </li>
-        <li>
-          <div class="landing-mini" aria-hidden="true">
-            <div class="landing-mini__grid landing-mini__grid--head"><span></span>{% for code in mini.grid_codes %}<span>{{ code }}</span>{% endfor %}</div>
-            {% for name, cells in mini.grid %}<div class="landing-mini__grid"><span>{{ name }}</span>{% for value, significant in cells %}<span class="{% if significant %}landing-mini__up{% else %}landing-mini__ns{% endif %}">{{ value }}</span>{% endfor %}</div>{% endfor %}
-            <p class="landing-mini__files">{{ mini.folders }}</p>
-          </div>
-          <p class="landing-how__step code" aria-hidden="true">{{ "03" }}</p>
-          <h3>{% translate "Read the trends, take the files" %}</h3>
-          <p>{% translate "Every index with its slope and interval, compared across stations, then downloaded in Climpact for R's folder layout." %}</p>
-        </li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="landing__band landing__band--surface" aria-labelledby="what-title">
-    <div class="landing__inner landing-split">
-      <div class="landing-split__intro stack stack--sm">
-        <h2 class="landing__heading" id="what-title">{% translate "What you get" %}</h2>
-        <p>{% translate "The full ET-SCI set, defined by the WMO Expert Team on Sector-specific Climate Indices, calculated exactly as Climpact for R does." %}</p>
-        {% if index_reference_url %}<p><a href="{{ index_reference_url }}">{% translate "Browse the index reference" %}</a></p>{% endif %}
-      </div>
-      <dl class="landing-get">
-        <div><dt>{% translate "Temperature" %}</dt><dd>{% translate "Hottest day and coldest night, frost and summer days, warm and cold spells, percentile indices, degree days." %}</dd></div>
-        <div><dt>{% translate "Rain and drought" %}</dt><dd>{% translate "Wettest days, very wet days, dry and wet spells, SPI and SPEI." %}</dd></div>
-        <div><dt>{% translate "Heatwaves" %}</dt><dd>{% translate "Number, duration and intensity, from TX90, TN90 and the Excess Heat Factor." %}</dd></div>
-        <div><dt>{% translate "Outputs" %}</dt><dd>{% translate "Index CSVs, trends, thresholds, plots and a PDF report per station, and a sector comparison." %}</dd></div>
-        {% if gridded_url %}<div><dt><a href="{{ gridded_url }}">{% translate "Gridded data" %}</a></dt><dd>{% translate "NetCDF in, index fields out, with the same definitions." %}</dd></div>{% endif %}
-        <div><dt>{% translate "Open source" %}</dt><dd>{% if is_hosted %}{% translate "An independent Python port of Climpact for R, not made or endorsed by its authors. Run it on your own computer, where workspaces stay until you delete them, or from a script with the climpact command." %}{% else %}{% translate "An independent Python port of Climpact for R, not made or endorsed by its authors. Workspaces on this computer stay until you delete them; the climpact command runs the same calculations from a script." %}{% endif %}</dd></div>
-      </dl>
-    </div>
-  </section>
-
-  <section class="landing__band" aria-labelledby="need-title">
-    <div class="landing__inner landing-split landing-split--centre">
-      <div class="landing-split__intro stack stack--sm">
-        <h2 class="landing__heading" id="need-title">{% translate "What you need" %}</h2>
-        <p>{% translate "A text file of daily values per station: year, month, day, rainfall (mm), maximum and minimum temperature (°C). Missing values as −99.9. Thirty years or more gives the trends meaning." %}</p>
-        <p class="landing__links"><a href="{{ template_url }}" download>{% translate "Download a template" %}</a><a href="{{ metadata_guide }}#the-metadata-file">{% translate "About the metadata file" %}</a></p>
-      </div>
-      <pre class="landing-need__sample" tabindex="0" aria-label="{% translate 'The first lines of a station file' %}"><code>1936  1  1    0.0   24.3   15.1
-1936  1  2    3.2   22.8   16.0
-1936  1  3  -99.9   25.1   17.4
-1936  1  4   12.6   21.0   16.8</code></pre>
-    </div>
-  </section>
-
-  <section class="landing__band landing__band--close" aria-labelledby="close-title">
-    <div class="landing__inner landing-close">
-      <div class="stack stack--sm">
-        <h2 class="landing-close__title" id="close-title">{% translate "Try it with your own stations" %}</h2>
-        <p>{% if workspace_expiry %}{% blocktranslate count days=job_retention_days trimmed %}Only this browser can see your workspaces. They are deleted {{ days }} day after your last change.{% plural %}Only this browser can see your workspaces. They are deleted {{ days }} days after your last change.{% endblocktranslate %}{% else %}{% translate "Your workspaces stay on this computer until you delete them." %}{% endif %}</p>
-      </div>
-      {% if start_url %}{% include "components/button.html" with label=start_label href=start_url size="lg" %}{% endif %}
-    </div>
   </section>
 </div>
 {% endblock %}

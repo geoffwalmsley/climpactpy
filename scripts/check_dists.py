@@ -44,6 +44,8 @@ REQUIRED = {
         "climpact_web/settings.py",
         "climpact_web/core/templates/base.html",
         "climpact_web/core/static/climpact_web/css/climpact.css",
+        "climpact_web/core/data/landing.json",
+        "climpact_web/core/static/climpact_web/landing/map-light.avif",
         "climpact_web/help/guides/en/gridded.md",
         "climpact_web/stations/sample_data/",
         "climpact_web/gridded/sample_data/",

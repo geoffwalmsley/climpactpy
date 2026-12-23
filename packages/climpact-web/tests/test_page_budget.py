@@ -100,7 +100,9 @@ ASSET_BUDGETS = {
     "js/sheet.js": 1.5 * KB,  # the Inputs panel's side sheets (#198), old addresses (#199)
     "js/turnstile.js": 2.5 * KB,  # holds a form until Turnstile's token comes (#163)
     "js/theme.js": 0.5 * KB,  # the chosen theme before first paint, blocking in <head> (#137)
-    "js/tour.js": 3 * KB,  # the landing page only
+    # The landing page (#475), on that page only: its stylesheet and the search's list
+    "css/home.css": 4 * KB,
+    "js/home.js": 2 * KB,
     "js/gridded.js": 2 * KB,  # 1 KB before the header dialog and Copy (#293), Browse (#320)
     # The gridded map (#295): the rail's Find, swapping the map and the pane in place, the
     # cell under the pointer read out (by view, #296), the arrow keys; 4 KB before #296
@@ -422,6 +424,21 @@ def test_page_within_budget(client, deployed, name, record_property):
     )
     charts = [path for path in sizes["assets"] if path.startswith(CHART_ASSETS)]
     assert page.charts or not charts, f"{name} loads chart code but is not a chart page: {charts}"
+
+
+@pytest.mark.django_db
+def test_the_landing_page_fits_with_its_picture(client, deployed):
+    """The picture of the map behind the landing page's words (#475) is asked for by the
+    stylesheet, so ``measure`` does not count it. With the heavier of the two (one for each
+    theme; a browser gets one) the page is still within the first page's budget."""
+    sizes = measure(client, deployed, "/", 200)
+    pictures = sorted((STATIC / "landing").glob("map-*.avif"))
+    assert len(pictures) == 2
+    picture = max(p.stat().st_size for p in pictures)
+    assert sizes["gz"] + picture <= FIRST_PAGE_BUDGET, (
+        f"the landing page downloads {sizes['gz'] / KB:.1f} KB gzipped and a picture of "
+        f"{picture / KB:.1f} KB: over {FIRST_PAGE_BUDGET / KB:.0f} KB"
+    )
 
 
 def test_every_static_file_has_a_budget():

@@ -17,6 +17,13 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   default settings, and kept for every visitor for 30 days. On the hosted site it takes none of
   a visitor's daily calculations: it has limits of its own, and checks once a visit that a
   person is asking.
+- **A new first page** (#475) that leads into Explore. It asks one question, "How has the
+  climate changed in your town?", over the map, with one search: type a town, a city or a
+  station and the map opens on the station there whose record says most. A place near you
+  (from the browser's time zone; nothing is asked), a station at random and four stations to
+  start with are beside it. Below, "Do your own analysis" starts a workspace from public
+  records, which need no data of your own, or from your own files. "Upload your data" is at
+  the end of the header on every page. The page's first-run tour is gone.
 - **Indices over a season of your own** (#405, #406), such as November to March or a crop's
   growing season: what users of Climpact for R asked for most, and R does not have.
   `climpact run --season nov mar` and `climpact batch --season nov mar` write a file per

@@ -15,7 +15,10 @@ def test_static_files_in_package():
     for name in (
         "css/climpact.css",
         "js/ui.js",
-        "js/tour.js",
+        "css/home.css",
+        "js/home.js",
+        "landing/map-light.avif",
+        "landing/map-dark.avif",
         "icons/icons.svg",
         "icons/favicon.svg",
         "chart-palette.json",
@@ -64,16 +67,27 @@ def test_templates_use_logical_utilities(path):
     assert not PHYSICAL_UTILITIES.findall(classes)
 
 
-@pytest.mark.parametrize("name", ["ui.js", "tour.js"])
-def test_scripts_have_no_dependencies(name):
-    """ui.js and tour.js are plain scripts: no imports, no network requests."""
-    js = (STATIC / "js" / name).read_text()
+def test_scripts_have_no_dependencies():
+    """ui.js is a plain script: no imports, no network requests."""
+    js = (STATIC / "js" / "ui.js").read_text()
     assert not re.search(r"\bimport\b|\brequire\(|fetch\(|XMLHttpRequest|https?://", js)
 
 
-def test_tour_script_stays_small():
-    """tour.js loads on the landing page (#81)."""
-    assert (STATIC / "js" / "tour.js").stat().st_size < 8 * 1024
+def test_the_landing_script_asks_only_this_site():
+    """home.js (#475) asks the app for what is typed, by the address the page gives it, and
+    nothing else: no imports and no other site."""
+    js = (STATIC / "js" / "home.js").read_text()
+    assert not re.search(r"\bimport\b|\brequire\(|XMLHttpRequest|https?://", js)
+    assert "data-suggest" in js or "dataset.suggest" in js
+
+
+@pytest.mark.parametrize("name", ["home.css", "explore.css"])
+def test_hand_written_stylesheets_use_logical_properties(name):
+    """The stylesheets written by hand follow the rule of the Tailwind sources: nothing
+    physical on the inline axis, so a right-to-left page mirrors."""
+    css = re.sub(r"/\*.*?\*/", "", (STATIC / "css" / name).read_text(), flags=re.S)
+    css = css.replace("left: 50%", "")  # with translate(-50%): the centre, either way
+    assert not re.search(r"(margin|padding|border)-(left|right)\b|(?<![\w-])(left|right)\s*:", css)
 
 
 # Class names in the templates that no stylesheet rule needs: hooks for scripts and tests,
@@ -94,6 +108,7 @@ def test_every_template_class_is_styled():
     leaving an element unstyled. Rebuild with scripts/build-css.sh after adding classes."""
     css = (STATIC / "css" / "climpact.css").read_text()
     css += (STATIC / "css" / "explore.css").read_text()  # Explore's own stylesheet (#469)
+    css += (STATIC / "css" / "home.css").read_text()  # and the landing page's (#475)
     styled = {re.sub(r"\\(.)", r"\1", m) for m in re.findall(r"\.((?:\\.|[\w-])+)", css)}
     unstyled = set()
     for path in TEMPLATES:

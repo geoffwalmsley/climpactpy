@@ -1,6 +1,5 @@
-/* Help (#81): a help topic opening in place, the guide pages (their text is Markdown
-   rendered on the server, so it is styled through .help-article), and the first-run tour
-   (js/tour.js builds its elements). */
+/* Help (#81): a help topic opening in place, and the guide pages (their text is Markdown
+   rendered on the server, so it is styled through .help-article). */
 @layer components {
   /* == Help topic: a quiet link-style summary that opens in place == */
   .help-topic--compact {
@@ -843,73 +842,5 @@
     color: var(--color-text-muted);
     font-family: var(--font-mono);
     font-size: var(--text-xs);
-  }
-
-  /* == First-run tour (js/tour.js) == */
-  .tour-invite[hidden] {
-    display: none;
-  }
-
-  .tour-target {
-    outline: 3px solid var(--color-focus);
-    outline-offset: 6px;
-    border-radius: var(--radius-sm);
-  }
-
-  .tour {
-    position: absolute;
-    z-index: 40;
-    inline-size: min(22rem, calc(100vw - 2rem));
-    padding: --spacing(4) --spacing(5);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-lg);
-    background: var(--color-surface);
-    box-shadow: var(--shadow-overlay);
-  }
-
-  .tour--docked {
-    position: fixed;
-    inset-inline: --spacing(4);
-    inset-block-end: --spacing(4);
-    inline-size: auto;
-  }
-
-  .tour__title {
-    margin-block: 0 --spacing(2);
-    font-size: var(--text-md);
-  }
-
-  .tour__text {
-    margin-block: 0 --spacing(4);
-  }
-
-  .tour__footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: --spacing(2);
-  }
-
-  .tour__count {
-    margin-inline-end: auto;
-  }
-
-  @media (forced-colors: active) {
-    .tour-target {
-      outline-color: Highlight;
-    }
-  }
-
-  /* The title takes focus so screen readers start there; it is not a control. */
-  .tour__title:focus {
-    outline: none;
-  }
-
-  .tour-invite .alert__body {
-    align-items: center;
-  }
-
-  .tour-invite p {
-    margin: 0;
   }
 }

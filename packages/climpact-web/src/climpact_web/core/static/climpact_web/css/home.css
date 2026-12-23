@@ -1,0 +1,822 @@
+/*
+ * The landing page (#475): it leads into Explore, and is designed with it, apart from the
+ * workspaces (whose rules are in DESIGN.md). A stylesheet of its own, loaded only by that
+ * page, with Explore's colours (css/explore.css): the map's, the surfaces over it and the
+ * accent, light first and then dark.
+ */
+
+.home {
+  --hm-ocean: #dce7ef;
+  --hm-page: #fbfaf7;
+  --hm-page-rgb: 251 250 247;
+  --hm-band: #f1efe9;
+  --hm-card: #ffffff;
+  --hm-glass: rgb(255 255 255 / 0.9);
+  --hm-line: rgb(17 24 39 / 0.12);
+  --hm-text: #111827;
+  --hm-muted: #55616e;
+  --hm-accent: #111827;
+  --hm-accent-text: #ffffff;
+  --hm-warm: #b93c0c; /* how much a station has warmed */
+  --hm-gap: #e3e7eb; /* a year without a value, in the stripes */
+  --hm-shadow: 0 10px 40px rgb(15 30 50 / 0.16), 0 2px 6px rgb(15 30 50 / 0.08);
+  --hm-focus: #0b57d0;
+  --hm-map: url("../landing/map-light.avif");
+
+  background: var(--hm-page);
+  color: var(--hm-text);
+  font-size: 1rem;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .home {
+    --hm-ocean: #08121d;
+    --hm-page: #0b1622;
+    --hm-page-rgb: 11 22 34;
+    --hm-band: #0f1c2a;
+    --hm-card: #132130;
+    --hm-glass: rgb(17 27 38 / 0.88);
+    --hm-line: rgb(255 255 255 / 0.12);
+    --hm-text: #eef3f7;
+    --hm-muted: #a3b2c0;
+    --hm-accent: #ffd27a;
+    --hm-accent-text: #1a1305;
+    --hm-warm: #ff9a6b;
+    --hm-gap: #243240;
+    --hm-shadow: 0 12px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+    --hm-focus: #8ab4f8;
+    --hm-map: url("../landing/map-dark.avif");
+  }
+}
+:root[data-theme="dark"] .home {
+  --hm-ocean: #08121d;
+  --hm-page: #0b1622;
+  --hm-page-rgb: 11 22 34;
+  --hm-band: #0f1c2a;
+  --hm-card: #132130;
+  --hm-glass: rgb(17 27 38 / 0.88);
+  --hm-line: rgb(255 255 255 / 0.12);
+  --hm-text: #eef3f7;
+  --hm-muted: #a3b2c0;
+  --hm-accent: #ffd27a;
+  --hm-accent-text: #1a1305;
+  --hm-warm: #ff9a6b;
+  --hm-gap: #243240;
+  --hm-shadow: 0 12px 48px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.3);
+  --hm-focus: #8ab4f8;
+  --hm-map: url("../landing/map-dark.avif");
+}
+
+.home :where(h1, h2, h3, p, ul, dl, dd, pre) {
+  margin: 0;
+  padding: 0;
+}
+.home ul {
+  list-style: none;
+}
+.home a {
+  color: inherit;
+}
+.home .icon {
+  flex: none;
+  inline-size: 1.15em;
+  block-size: 1.15em;
+}
+.home :focus-visible {
+  outline: 3px solid var(--hm-focus);
+  outline-offset: 3px;
+}
+.home-muted {
+  color: var(--hm-muted);
+}
+
+/* ---- buttons, chips and links ------------------------------------------------------------ */
+
+.home-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.9rem;
+  padding: 0 1.25rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.home-button--accent {
+  background: var(--hm-accent);
+  color: var(--hm-accent-text) !important;
+}
+.home-button--line {
+  border-color: var(--hm-line);
+  background: var(--hm-card);
+}
+.home-button:hover {
+  filter: brightness(1.08);
+}
+.home-button--line:hover {
+  border-color: var(--hm-text);
+  filter: none;
+}
+
+.home-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-block-size: 2.4rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 999px;
+  background: var(--hm-glass);
+  font-size: 0.925rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.home-chip:hover {
+  border-color: var(--hm-text);
+}
+.home-chip[hidden] {
+  display: none;
+}
+
+.home-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.home-tag {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hm-warm) 14%, transparent);
+  color: var(--hm-warm);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.home-tag--quiet {
+  background: color-mix(in srgb, var(--hm-text) 8%, transparent);
+  color: var(--hm-muted);
+}
+
+.home-cap {
+  color: var(--hm-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- the hero: one question over the map ------------------------------------------------- */
+
+.home-hero {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-block-size: 36rem;
+  padding: 3rem 1rem 7.5rem;
+  background: var(--hm-ocean);
+}
+
+/* What is behind the words fills the hero and is cut at its edges. The hero itself cuts
+   nothing: the search's list hangs below it, over the cards. */
+.home-hero__layer {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  overflow: hidden;
+}
+.home-hero__layer--marks {
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* The picture of the map, never narrower than the window nor shorter than the hero, and
+   the stations' marks over it, in a box of the same size. Past the picture's sides the sea
+   goes on; it sits high, so that Australia shows above the cards. */
+.home-hero__map,
+.home-hero__marks {
+  position: absolute;
+  inset-block-start: 50%;
+  left: 50%;
+  inline-size: max(100%, 61rem);
+  max-inline-size: 90rem;
+  aspect-ratio: 1400 / 760;
+  transform: translate(-50%, -57%);
+}
+.home-hero__map {
+  background: var(--hm-map) center / 100% 100% no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+}
+
+/* The page's colour over the middle of the map, where the words are, and at its foot. */
+.home-hero::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 60% 72% at 50% 44%,
+      rgb(var(--hm-page-rgb) / 0.92) 0%,
+      rgb(var(--hm-page-rgb) / 0.72) 46%,
+      rgb(var(--hm-page-rgb) / 0) 100%
+    ),
+    linear-gradient(180deg, rgb(var(--hm-page-rgb) / 0) 68%, rgb(var(--hm-page-rgb) / 1) 100%);
+  pointer-events: none;
+}
+
+.home-hero__text {
+  position: relative;
+  z-index: 4; /* over the cards, for the search's list */
+  display: grid;
+  justify-items: center;
+  gap: 1.4rem;
+  inline-size: 100%;
+  max-inline-size: 52rem;
+  text-align: center;
+}
+
+.home-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.4rem 0.95rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 999px;
+  background: var(--hm-glass);
+  color: var(--hm-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.home-eyebrow__dot {
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--hm-warm);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--hm-warm) 22%, transparent);
+}
+
+.home-hero__title {
+  font-size: clamp(2.25rem, 4.6vw + 0.6rem, 3.9rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+
+.home-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  inline-size: min(100%, 40rem);
+  block-size: 4.25rem;
+  padding-inline: 1.35rem 0.55rem;
+  border: 1.5px solid var(--hm-text);
+  border-radius: 999px;
+  background: var(--hm-card);
+  box-shadow:
+    0 0 0 6px color-mix(in srgb, var(--hm-text) 9%, transparent),
+    var(--hm-shadow);
+}
+/* The search's focus is drawn round the whole field. */
+.home-search:has(input:focus-visible) {
+  outline: 3px solid var(--hm-focus);
+  outline-offset: 3px;
+}
+.home .home-search input:focus-visible {
+  outline: none;
+}
+.home-search > .icon {
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+}
+.home-search input {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  outline: none;
+}
+.home-search input::placeholder {
+  color: var(--hm-muted);
+  opacity: 1;
+}
+.home-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* What is typed, as towns and stations (js/home.js). */
+.home-results {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  inset-block-start: calc(100% + 0.6rem);
+  max-block-size: 22rem;
+  padding: 0.5rem;
+  overflow-y: auto;
+  border: 1px solid var(--hm-line);
+  border-radius: 1.1rem;
+  background: var(--hm-card);
+  box-shadow: var(--hm-shadow);
+  text-align: start;
+}
+.home-results[hidden] {
+  display: none;
+}
+.home-results__title,
+.home-results__empty {
+  padding: 0.5rem 0.75rem 0.25rem;
+  color: var(--hm-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.home-results__empty {
+  padding-block-end: 0.5rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.home-result {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+.home-result small {
+  color: var(--hm-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.home-result:hover,
+.home-result[aria-selected="true"] {
+  background: color-mix(in srgb, var(--hm-text) 8%, transparent);
+}
+
+.home-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* The stations the page offers, marked on the map: only on a wide window, where the map
+   shows beside the words. */
+.home-marks {
+  display: none;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+@media (min-width: 75rem) {
+  .home-marks {
+    display: block;
+  }
+}
+.home-mark {
+  cursor: pointer;
+  pointer-events: auto;
+}
+.home-mark__reach {
+  fill: transparent;
+}
+.home-mark__dot {
+  fill: var(--hm-accent);
+  stroke: var(--hm-page);
+  stroke-width: 2.5;
+}
+.home-mark__ring {
+  fill: none;
+  stroke: var(--hm-accent);
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: home-ping 2.6s ease-out infinite;
+}
+.home-mark:nth-of-type(2n) .home-mark__ring {
+  animation-delay: 0.9s;
+}
+.home-mark:nth-of-type(3n) .home-mark__ring {
+  animation-delay: 1.7s;
+}
+@keyframes home-ping {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+.home-mark__label {
+  fill: var(--hm-text);
+  stroke: var(--hm-page);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 15px;
+  font-weight: 650;
+}
+.home-mark__change {
+  fill: var(--hm-warm);
+}
+.home-mark:hover .home-mark__dot,
+.home-mark:focus-visible .home-mark__dot {
+  stroke: var(--hm-focus);
+  stroke-width: 3.5;
+}
+.home .home-mark:focus-visible {
+  outline-offset: 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-mark__ring {
+    animation: none;
+  }
+}
+
+/* ---- stations to start with -------------------------------------------------------------- */
+
+.home-start {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  gap: 0.9rem;
+  max-inline-size: 80rem;
+  margin: -5.5rem auto 0;
+  padding: 0 clamp(1rem, 3vw, 2.5rem) 3.5rem;
+}
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+/* The cards of a row are as tall as the tallest, with "See this station" at the foot. */
+.home-cards > li {
+  display: flex;
+}
+.home-card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow: hidden;
+  border: 1px solid var(--hm-line);
+  border-radius: 1.1rem;
+  background: var(--hm-card);
+  box-shadow: var(--hm-shadow);
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+.home-card:hover {
+  transform: translateY(-3px);
+}
+.home-card__stripes {
+  display: block;
+  flex: none;
+  inline-size: 100%;
+  block-size: 4.5rem;
+  background: var(--hm-gap);
+}
+.home-card__stripes path {
+  stroke-width: 1.1;
+}
+.home-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1rem 1.15rem;
+}
+.home-card__name {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.home-card__where,
+.home-card__note {
+  color: var(--hm-muted);
+  font-size: 0.825rem;
+}
+.home-card__change {
+  margin-block: 0.6rem 0.1rem;
+  color: var(--hm-warm);
+  font-size: 2.5rem;
+  font-weight: 780;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.home-card__change small {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.home-card__note:nth-last-child(2) {
+  margin-block-end: 0.9rem;
+}
+.home-card__go {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-block-start: auto;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--hm-line);
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-card {
+    transition: none;
+  }
+  .home-card:hover {
+    transform: none;
+  }
+}
+
+/* ---- a workspace: public records, or your own files -------------------------------------- */
+
+.home-work {
+  border-block: 1px solid var(--hm-line);
+  background: var(--hm-band);
+}
+.home-work,
+.home-facts {
+  padding: 3.5rem clamp(1rem, 3vw, 2.5rem);
+}
+.home-facts dl {
+  max-inline-size: 77.5rem;
+  margin-inline: auto;
+}
+.home-work {
+  display: grid;
+  grid-template-columns: minmax(0, 20rem) minmax(0, 55rem);
+  justify-content: center;
+  gap: 2.5rem;
+}
+.home-work__head {
+  display: grid;
+  align-content: start;
+  gap: 0.9rem;
+  margin: 0;
+}
+.home-work__head p {
+  color: var(--hm-muted);
+}
+.home-work__head a,
+.home-work__head .home-link {
+  color: var(--hm-text);
+}
+.home-work__title {
+  font-size: 1.9rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.home-back {
+  padding: 0.8rem 0.95rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 0.8rem;
+  background: var(--hm-card);
+}
+.home-back a {
+  font-weight: 650;
+}
+.home-paths {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+.home-path {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.5rem;
+  border: 1px solid var(--hm-line);
+  border-radius: 1.1rem;
+  background: var(--hm-card);
+}
+.home-path h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.home-path > p:not(.home-tag) {
+  color: var(--hm-muted);
+}
+.home-path > .home-button,
+.home-path__links {
+  margin-block-start: auto;
+}
+.home-path__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+}
+.home-path__links a:not(.home-button) {
+  color: var(--hm-muted);
+  font-size: 0.9rem;
+  text-underline-offset: 0.2em;
+}
+.home-picks,
+.home-file {
+  inline-size: 100%;
+  margin-block: 0.15rem 0.5rem;
+}
+.home-picks {
+  display: grid;
+  gap: 0.35rem;
+}
+.home-picks li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-block-size: 2.25rem;
+  padding: 0 0.75rem;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--hm-text) 5%, transparent);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.home-picks__box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  inline-size: 1.1rem;
+  block-size: 1.1rem;
+  border: 1.5px solid var(--hm-muted);
+  border-radius: 0.3rem;
+}
+.home-picks__box--on {
+  border-color: var(--hm-accent);
+  background: var(--hm-accent);
+  color: var(--hm-accent-text);
+}
+.home-picks__box .icon {
+  inline-size: 0.8rem;
+  block-size: 0.8rem;
+  stroke-width: 3;
+}
+.home-picks__years {
+  margin-inline-start: auto;
+  color: var(--hm-muted);
+  font-size: 0.825rem;
+  font-weight: 500;
+}
+.home-file {
+  padding: 0.85rem 1rem;
+  overflow-x: auto;
+  border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--hm-text) 5%, transparent);
+  color: var(--hm-muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  line-height: 1.75;
+}
+.home-file code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+/* ---- the facts ---------------------------------------------------------------------------- */
+
+.home-facts {
+  padding-block: 1.75rem;
+}
+.home-facts dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem 2rem;
+}
+.home-facts div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+}
+.home-facts dt {
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.home-facts dt code {
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--hm-text) 7%, transparent);
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.home-facts dd {
+  color: var(--hm-muted);
+  font-size: 0.875rem;
+}
+
+/* ---- narrower windows --------------------------------------------------------------------- */
+
+@media (max-width: 62rem) {
+  .home-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .home-work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.75rem;
+  }
+  .home-facts dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 40rem) {
+  .home-hero {
+    min-block-size: 0;
+    padding-block: 2.25rem 6.5rem;
+  }
+  .home-search {
+    block-size: 3.5rem;
+    padding-inline: 1rem 0.4rem;
+  }
+  .home-search input {
+    font-size: 1rem;
+  }
+  .home-search .home-button {
+    min-block-size: 2.6rem;
+    padding: 0 1rem;
+  }
+  .home-paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 30rem) {
+  .home-cards {
+    gap: 0.6rem;
+  }
+  .home-card__stripes {
+    block-size: 3.25rem;
+  }
+  .home-card__body {
+    padding: 0.75rem 0.8rem;
+  }
+  .home-card__name {
+    font-size: 1.05rem;
+  }
+  .home-card__change {
+    font-size: 2rem;
+  }
+  .home-facts dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (forced-colors: active) {
+  .home-hero::before {
+    display: none;
+  }
+  .home-search,
+  .home-card,
+  .home-path,
+  .home-chip,
+  .home-button {
+    border: 1px solid CanvasText;
+  }
+  .home-card__stripes,
+  .home-mark__dot {
+    forced-color-adjust: none;
+  }
+}

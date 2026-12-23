@@ -7,6 +7,11 @@
     oxford.trends               # Sen's slope per decade of every annual index
     oxford.write("outputs")     # the files R's Climpact writes
 
+    winters = climpact.calculate(
+        "oxford.txt", latitude=51.77, params=climpact.IndexParams(season=climpact.Season(11, 3))
+    )
+    winters.seasonal["txx"]     # the hottest day of each November to March, by "1961/62"
+
 :func:`calculate` takes a station file or a pandas DataFrame, and returns
 :class:`Results`. The names in ``climpact.__all__`` are the public API: they keep working
 from one minor version to the next, and a change to one is announced in the changelog.
@@ -70,6 +75,17 @@ class Results:
         frame = self._frame(_MONTHLY)
         frame.index = pd.DatetimeIndex(pd.to_datetime(frame.index), name="month")
         return frame
+
+    @cached_property
+    def seasonal(self) -> pd.DataFrame:
+        """The indices over the user-defined season (``IndexParams(season=Season(11, 3))``):
+        a row per season, a column per index. A season is named by the year it starts in,
+        with both years when it crosses the new year (``"2000/01"``). Empty without a
+        season; Climpact for R has none."""
+        season = self.station.params.season
+        if season is None:
+            return pd.DataFrame()
+        return self._frame(f"_{season.code}").rename_axis("season")
 
     def _frame(self, suffix: str) -> pd.DataFrame:
         columns = {}
@@ -155,10 +171,10 @@ class Results:
 
 
 def _series(table: pd.DataFrame) -> pd.Series:
-    """An index's values by year, or by month ("1961-01")."""
+    """An index's values by year, by month ("1961-01") or by season ("1961/62")."""
     from climpact.products.trends import _value_column
 
-    return pd.Series(np.asarray(_value_column(table)), index=pd.Index(table["time"]))
+    return pd.Series(np.asarray(_value_column(table)), index=pd.Index(table.iloc[:, 0]))
 
 
 def calculate(

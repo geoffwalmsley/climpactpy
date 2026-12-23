@@ -29,7 +29,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from climpact.config import CustomIndex, IndexParams, StationMetadata
+from climpact.config import CustomIndex, IndexParams, Season, StationMetadata
 from climpact.io.output_files import software_credit
 from climpact.modules import (
     DEFAULT_HOMOGENEITY,
@@ -362,6 +362,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="custom index: VAR is TX, TN, TM, PR or DTR; OP is >, >=, < or <= (default: TN > 0)",
     )
     custom.add_argument("--no-custom", action="store_true", help="skip the custom index")
+    _season_argument(params)
     _module_arguments(run)
     _output_arguments(
         run,
@@ -417,6 +418,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="custom index for every station: VAR is TX, TN, TM, PR or DTR; OP is >, >=, < "
         "or <= (default: none, as in R's batch mode)",
     )
+    _season_argument(batch)
     _module_arguments(batch)
     _output_arguments(
         batch,
@@ -628,6 +630,29 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _season_argument(parser) -> None:
+    parser.add_argument(
+        "--season",
+        nargs=2,
+        metavar=("FIRST", "LAST"),
+        default=None,
+        help="also calculate the indices over a season of 2 to 11 whole months, from the "
+        "month FIRST to the month LAST (numbers or names: 11 3, nov mar), and write them "
+        "as NAME_<index>_<months' initials>.csv (txx_NDJFM) with their trends; a season "
+        "that crosses the new year is named by both years, 2000/01 (default: none; "
+        "Climpact for R has no such seasons)",
+    )
+
+
+def _season(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Season | None:
+    if args.season is None:
+        return None
+    try:
+        return Season.parse(*args.season)
+    except ValueError as exc:
+        parser.error(f"--season: {exc}")
+
+
 def _custom(args: argparse.Namespace, parser: argparse.ArgumentParser) -> CustomIndex | None:
     if getattr(args, "no_custom", False) or args.custom is None:
         return None
@@ -672,6 +697,7 @@ def run_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
         rnnmm=args.rnnmm,
         spei_months=args.spei_months,
         custom=_custom(args, parser),
+        season=_season(args, parser),
     )
     modules = _modules(args, parser)
     _plots_available(args, parser)
@@ -731,6 +757,7 @@ def batch_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
     if args.workers is not None and args.workers < 1:
         parser.error("--workers must be at least 1")
     custom = _custom(args, parser)
+    season = _season(args, parser)
     modules = _modules(args, parser)
     _plots_available(args, parser)
     try:
@@ -765,6 +792,7 @@ def batch_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         base_start=args.base_start,
         base_end=args.base_end,
         custom=custom,
+        season=season,
         workers=args.workers,
         on_result=report,
         modules=modules,

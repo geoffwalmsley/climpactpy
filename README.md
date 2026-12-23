@@ -109,6 +109,9 @@ climpact run station.txt --out outputs --lat -33.86 --lon 151.21
 # ...with R-style plots, a zip of the results and a PDF report
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --plots --zip --report
 
+# ...and the indices over a season of your own as well, here November to March
+climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --season nov mar
+
 # A spreadsheet or CSV export turned into a station file (.xlsx: pip install 'climpact[excel]')
 climpact convert station.xlsx --out station_files/
 

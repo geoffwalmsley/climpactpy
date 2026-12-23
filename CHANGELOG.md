@@ -154,6 +154,12 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 
 ### climpact-web
 
+- **Gridded runs without all three variables** (#447). A grid of precipitation alone, or of
+  temperatures alone, can now be calculated on the Gridded pages. On Set-up, choose "Not in my
+  data" for the variable you do not have; Climpact chooses it for you when nothing in the files
+  could be that variable. The page says which indices are left out and why, and offers only the
+  others. A thresholds file needs only the thresholds of the variables you have, and is now
+  checked before the run starts. `run.json` lists the indices left out (`indices_left_out`).
 - **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
   them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
 - Possible breaks (#365, #367): each station's checks also look for breaks in its series, and

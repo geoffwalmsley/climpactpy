@@ -8,11 +8,12 @@ from django.middleware import csp
 from django.middleware.gzip import GZipMiddleware
 from django.middleware.locale import LocaleMiddleware as DjangoLocaleMiddleware
 from django.shortcuts import render
-from django.utils import translation
+from django.utils import timezone, translation
 from django.utils.cache import patch_cache_control
 from whitenoise.middleware import WhiteNoiseMiddleware
 
 from climpact_web.core.limits import Refused, client_ip
+from climpact_web.stations import usage
 
 limits_logger = logging.getLogger("climpact_web.limits")
 
@@ -160,4 +161,25 @@ class RefusalMiddleware:
         )
         if exception.retry_after:
             response["Retry-After"] = str(exception.retry_after)
+        return response
+
+
+class UsageMiddleware:
+    """Tell the weekly totals (#379, :mod:`climpact_web.stations.usage`) of a form that
+    changed the workspace in its address. Here rather than in each view, so that every change
+    counts and what isn't one doesn't: a batch's results recorded when its page is opened (no
+    form was sent), and "Keep 7 more days", which only moves the date."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.method != "POST" or not usage.enabled():
+            return self.get_response(request)
+        started = timezone.now()
+        response = self.get_response(request)
+        match = request.resolver_match
+        if match and response.status_code < 400 and match.url_name != "workspace_keep":
+            if workspace_id := match.kwargs.get("workspace_id"):
+                usage.changed(workspace_id, since=started)
         return response

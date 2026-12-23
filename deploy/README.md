@@ -787,6 +787,29 @@ reach another server, which it can't. To see how the list stands:
 docker compose exec worker ls -l /var/lib/climpact/media/ghcn
 ```
 
+**Usage totals** (#379): the site can keep five totals a week, to see whether it is useful:
+the workspaces with their first calculated indices, the workspaces changed on two or more days,
+the stations added from people's own files, the files that could not be read (by kind of
+problem), and the workspaces whose results were downloaded. They say nothing about who or which
+station. They are off until you turn them on:
+
+1. Read the paragraph that the help will show, in `[[usage-counts]]` under "Where is my data
+   kept?" (`packages/climpact-web/src/climpact_web/help/guides/en/faq.md`). It appears when
+   counting starts and goes when it stops, so agree to it first.
+2. Open SSH as in step 2, set `CLIMPACT_WEB_USAGE_COUNTS=true` in `/opt/climpact/.env` (add the
+   line if the file predates #379), then `cd /opt/climpact && docker compose up -d --wait`.
+3. Check that `https://climpact.app/help/faq/#data-kept` says "This site counts a few things".
+
+To read them, and to keep a copy (there are no backups, so rebuilding the Droplet loses them):
+
+```sh
+docker compose exec web climpact-web manage usage         # a table
+docker compose exec -T web climpact-web manage usage --csv > usage.csv
+```
+
+A count under 5 is printed as `< 5`. The totals are not published. Set the line back to `false`
+the same way to stop; the totals so far stay in the database.
+
 **Automatic updates:** Ubuntu's security updates and Docker's packages install every day
 (`unattended-upgrades`). When an update needs a reboot, the Droplet reboots at 03:30 UTC,
 and the stack comes back by itself (`restart: unless-stopped`). Docker's `live-restore`

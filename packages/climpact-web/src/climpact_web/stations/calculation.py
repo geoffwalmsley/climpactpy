@@ -39,7 +39,7 @@ from django.utils.translation import gettext as _
 from climpact_web.core.limits import Refused
 from climpact_web.jobs.models import Job, Status
 from climpact_web.jobs.views import create_job, promote
-from climpact_web.stations import breaks, workspace
+from climpact_web.stations import breaks, usage, workspace
 from climpact_web.stations.forms_indices import IndexParamsForm, initial_from_params
 from climpact_web.stations.models import STATION_FILE, Station, Step, Workspace
 from climpact_web.stations.workspace import REPLACES
@@ -236,6 +236,7 @@ def commit(request, analysis: Station) -> Job | None:
     job = analysis.indices_job
     if job is not None and job.kind == "station" and job.status != Status.CANCELLED:
         promote(request, job)
+        usage.calculated(job)  # if it has finished already: the worker left it out (#379)
         return job
     if workspace.batch_results(analysis) and job is None:
         return None  # the batch's results are the results until recalculated here
@@ -283,6 +284,7 @@ def recalculate(request, analysis: Station) -> Job | None:
         and not workspace.pending_changes(analysis, job, "station")
     ):
         promote(request, job)
+        usage.calculated(job)
         return job
     form = bound_settings(analysis)
     if not form.is_valid():

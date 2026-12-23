@@ -3670,7 +3670,8 @@ packages/climpact-web/src/climpact_web/
                      (GRIDDED_MAX_UPLOAD_MB under /gridded/); StaticFilesMiddleware
                      (WhiteNoise); CompressionMiddleware (gzip for text answers, #82);
                      PrivateCacheMiddleware; RefusalMiddleware (the page and log line for
-                     a request the hosted limits refuse, #125)
+                     a request the hosted limits refuse, #125); UsageMiddleware (a form
+                     that changed a workspace, for the weekly totals, #379)
   cli.py, __main__.py  the `climpact-web` command (also `python -m climpact_web`); starts
                      the background worker as a child process in local mode
   core/              the UI shell app (label `core`): landing page, /patterns/, /healthz,
@@ -3763,7 +3764,8 @@ packages/climpact-web/src/climpact_web/
     models.py        Job (the queue and its progress), JobStart (the daily quota's
                      records, #125), Worker (running workers)
     registry.py      runner registry, JobContext, JobError, JobCancelled, JobTimedOut,
-                     JobInterrupted
+                     JobInterrupted; what other apps do when a job has finished (FINISHED)
+                     or a file of one is downloaded (DOWNLOADED), #379
     runners.py       the built-in runners: station, qc, batch, sector, gridded-thresholds,
                      gridded-indices (thin wrappers of the core functions); qc also runs
                      the homogeneity module detect when given its options (#365)
@@ -3798,7 +3800,10 @@ packages/climpact-web/src/climpact_web/
   stations/          the single-station workspace (label `stations`, see
                      [A station's pages](#a-stations-pages))
     models.py        Workspace (stations and their shared settings, #231, #254), Station
-                     (one station of a workspace, with its slug); slug_for, file_digest
+                     (one station of a workspace, with its slug), UsageCount (the weekly
+                     totals, #379); slug_for, file_digest
+    usage.py         what the hosted site counts, and when it doesn't (#379, see
+                     [Usage totals](#usage-totals)); management/commands/usage.py prints it
     workspace.py     the sections each job shows, a station's settings (the workspace's
                      with its own values, station_settings), staleness from the jobs'
                      recorded inputs, settle, undo_available, the tabs' states (#179),
@@ -4180,6 +4185,7 @@ the variable.
 | `CLIMPACT_WEB_HSTS_SECONDS` | `0` | hosted mode: `Strict-Transport-Security` max-age, sent with `includeSubDomains` when above 0; `deploy/.env.example` sets `31536000` (#124) |
 | `CLIMPACT_WEB_CSP_REPORT_ONLY` | `false` | send the Content Security Policy as `Content-Security-Policy-Report-Only` (violations are reported in the browser console, nothing is blocked) instead of enforcing it; for a first deployment (#137) |
 | `CLIMPACT_WEB_CF_WEB_ANALYTICS` | `true` | hosted mode: the Content Security Policy allows Cloudflare Web Analytics' beacon (`WEB_ANALYTICS`); ignored in local mode (#164) |
+| `CLIMPACT_WEB_USAGE_COUNTS` | `false` | hosted mode: keep the weekly totals (`USAGE_COUNTS`, #379, see [Usage totals](#usage-totals)); ignored in local mode |
 | `CLIMPACT_WEB_LOG_LEVEL` | `INFO` | level for the `climpact_web` and `climpact` loggers; other libraries log warnings and errors |
 | `CLIMPACT_WEB_TURNSTILE_SITE_KEY` | none | hosted mode: Cloudflare Turnstile's site key; Turnstile is on only when both keys are set, and one without the other is an error (#125) |
 | `CLIMPACT_WEB_TURNSTILE_SECRET_KEY` | none | hosted mode: Turnstile's secret key, for the siteverify check |
@@ -4908,7 +4914,8 @@ nothing account-side is automated, and everything used is free except the Drople
 
 **Backups (decision, #127): none.** No DigitalOcean Backups or Snapshots and no scheduled
 `pg_dump`. The database and the `media` volume hold only jobs, which expire after 7 days
-and belong to one browser session; there are no accounts. A dump on the Droplet would not
+and belong to one browser session; there are no accounts. (The weekly totals of #379, when
+they are on, stay; the runbook says how to keep a copy.) A dump on the Droplet would not
 survive the Droplet's loss, a dump elsewhere needs paid storage and another credential,
 and a dump without `media` restores jobs whose files are gone. A lost Droplet is created
 again from the runbook (*Operating the server* › *Rebuild from nothing*), losing only open
@@ -5772,7 +5779,9 @@ before the stale time), a retry runs it on another worker (`attempts` 2, one mar
 attempt), and 8 more jobs queued meanwhile run once each. The survivors stop cleanly on
 SIGTERM. A second test runs the workspace migration (#231) back and forward on its own
 Postgres database (`migration_workspaces.py`, which `test_workspace.py` also runs on
-SQLite).
+SQLite). A third has four processes count for the weekly totals (#379) at the same time:
+none is lost, one workspace is counted once, and a failed query while counting leaves the
+caller's transaction usable.
 
 ### Background jobs
 
@@ -7566,6 +7575,58 @@ nothing else is left in it (`test_workspace.py`: `test_retention_keeps_the_jobs_
 `test_retention_deletes_the_workspace_once_idle`,
 `test_without_expiry_nothing_a_workspace_shows_is_deleted`).
 
+### Usage totals
+
+The hosted site can count how far people get, without following anybody (#379;
+`stations/usage.py`). It is off by default. `CLIMPACT_WEB_USAGE_COUNTS` turns it on, in hosted
+mode only (`usage.enabled`). Otherwise every function of the module returns before it reads or
+writes the database, whatever the mode.
+
+**The table.** `UsageCount` has `week` (the Monday of an ISO week), `measure`, `problem` and
+`count`, the first three being its key. There is no id, address, name or place in it. It is
+never purged.
+
+| Measure | Counts | When |
+| --- | --- | --- |
+| `calculated` | workspaces | a run the user asked for has succeeded: when the worker finishes it, or when the user asks for a speculative run (#178) that has finished already. In a batch, a station that failed doesn't count |
+| `returned` | workspaces | a form changes the workspace on a later day than the first one it was changed on |
+| `stations` | stations | a file of the user's own becomes a station on Add stations, or from a workspace file. A copy of a station is not counted again |
+| `unread` | files | Add stations can't read an uploaded file. Counted each time it is sent, under the kind of its first problem |
+| `downloaded` | workspaces | a file of results is sent: a job's file, the station zip, the workspace files, the CSV of Compare an index and its overlay, Quality's flagged values |
+
+- **Once for each workspace.** `Workspace.usage_calculated`, `usage_returned` and
+  `usage_downloaded` say that it was counted, and `usage_first_day` is the first day it was
+  changed. They are deleted with the workspace. Only `usage.py` writes them: `Workspace.save`
+  leaves them out, as a page saves a workspace it read before the worker set a mark. They have a
+  default in the database (or may be null), so the previous release can add workspaces (#452).
+- **Whose data** (`usage.own`). The sample data never count. They are known by the hash of the
+  station's file, so a copy of the sample, the sample batch and the sample file uploaded again
+  don't count either. A station from NOAA's archive (#399) does bring its workspace into
+  `calculated`, `returned` and `downloaded`, as the analysis is the user's, but it is not in
+  `stations`. Explore's summaries (#469) belong to no workspace and are never counted.
+- **Changed** (`middleware.UsageMiddleware`) is a POST to an address of the workspace, answered
+  without an error, after which `updated_at` has moved. "Keep 7 more days" is left out, and
+  recording a batch's results when its page is opened is no POST. Copy to workspace and Open a
+  workspace file change a workspace that is not in the address, so they say so themselves.
+- **Kinds of problem.** `Problem.kind` (`station_file.py`): `empty`, `not_text`, `no_data`,
+  `semicolons`, `date` (in one column), `columns`, `not_number`, `bad_dates`; for files in
+  other formats, the core's `TableError.kind` and `MappingError.kind` (`old_excel`,
+  `too_large`, `web_page`, ...); `damaged` for a zip that can't be opened; `other` for the rest.
+  A file whose columns are not set yet, a metadata file with mistakes and a file refused for its
+  size before it reaches the page are not counted.
+- **Never in the way.** The work waits for the caller's transaction (`transaction.on_commit`)
+  and has one of its own; an error is logged ("Usage was not counted") and forgotten. A count
+  goes up in the database (`F("count") + n`), so the web server and the worker can count at once.
+- **Limits.** Days and weeks are in UTC, so someone who works past midnight UTC (late morning in
+  eastern Australia) has changed a workspace on two days. A chart saved as an image or CSV by
+  the browser itself is not seen. A workspace opened from a workspace file is a new one.
+
+`climpact-web manage usage` prints a line for each week, measure and kind of problem; `--csv`
+prints CSV. A count under 5 is printed as `< 5`. The help's "Where is my data kept?" has a
+paragraph on what is counted, between `[[usage-counts]]` and `[[/usage-counts]]` in the Markdown,
+which `guides.py` leaves out while counting is off. How to turn it on is in `deploy/README.md`,
+"Usage totals". Tests: `test_usage.py`, and `test_queue_postgres.py` on Postgres.
+
 ### Add stations
 
 Add stations (#233, boards `AddStations.dc.html` and the drop zone of `Start.dc.html`) is
@@ -7586,7 +7647,8 @@ page lead to it. `stations/views_add.py`, `stations/add_stations.py`,
   repeated dates and short summary, in the order they came), `metadata` (the metadata
   file's stations by file, read with `batch.check.check_metadata`, and its problems),
   `upload_problems` (`batch.check.unpack`: a zip that cannot be opened, two files of one
-  name) and `edits` (what was typed in the table). A file of the same name replaces the
+  name), `damaged` (how many zips could not be opened, for [Usage totals](#usage-totals))
+  and `edits` (what was typed in the table). A file of the same name replaces the
   one before; a later metadata file replaces the earlier one. Loose files and zips are
   taken alike; a metadata file is recognised by its first line (`looks_like_metadata`).
 - **The review table** (`add_stations.review`), a row per station file and one per
@@ -8531,7 +8593,9 @@ pure-Python dependency added for #81) with `toc`, `tables`, `fenced_code`, `attr
 `def_list` and `sane_lists`. Headings get ids from their text or an explicit `{#id}`;
 the page shows them in the help frame's On this page (above), and links to the previous
 and next guide.
-Rendered guides are cached per file version, file language and interface language. The
+Rendered guides are cached per file version, file language and interface language, and by
+whether the site counts its use: what is between `[[usage-counts]]` and `[[/usage-counts]]`
+is shown only then (#379, [Usage totals](#usage-totals)). The
 Markdown is the app's own text, so it is rendered as trusted HTML. Links use three schemes
 resolved at render time, so guides do not depend on where the app is mounted:
 `guide:<slug>#<anchor>`, `url:<url name>#<anchor>` (the anchor optional; a page that

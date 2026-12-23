@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from climpact_web.stations import usage
 from climpact_web.stations import workspace_files as model
 from climpact_web.stations.downloads import zip_path
 from climpact_web.stations.views import get_analysis
@@ -34,6 +35,12 @@ def items_of(request, space) -> list[model.Entry]:
     if run is not None:
         fill_workspace(run)
     return model.entries(space, owner)
+
+
+def count_download(request, items: list[model.Entry]) -> None:
+    """A file of these stations' results was downloaded, for the weekly totals (#379)."""
+    if request.method == "GET":
+        usage.downloaded([e.station for e in items if e.source is not None])
 
 
 def labels() -> dict:
@@ -89,9 +96,11 @@ def download(request, workspace_id, what):
     """Everything (``everything.zip``), or the Trends or Indices of all stations. While a
     station is still being calculated, Files, which says so."""
     space = get_workspace(request, workspace_id)
-    built = model.build(space, items_of(request, space))
+    items = items_of(request, space)
+    built = model.build(space, items)
     if built is None:
         return redirect("stations:workspace_files", space.pk)
+    count_download(request, items)
     path = {"everything": built.everything, "trends": built.trends, "indices": built.indices}
     return FileResponse(
         path[what].open("rb"),
@@ -113,6 +122,8 @@ def station_zip(request, workspace_id, slug):
     built = model.build(analysis.workspace, items_of(request, analysis.workspace))
     path = built.stations.get(analysis.slug) if built is not None else None
     if path is not None and path.is_file():
+        if request.method == "GET":
+            usage.downloaded([analysis])
         return FileResponse(path.open("rb"), as_attachment=True, filename=f"{source.station}.zip")
     made = zip_path(source)
     if made is None or not made.is_file():

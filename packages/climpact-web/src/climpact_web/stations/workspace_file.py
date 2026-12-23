@@ -65,7 +65,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from climpact_web.batch import check
-from climpact_web.stations import archive_files, workspace
+from climpact_web.stations import archive_files, usage, workspace
 from climpact_web.stations.models import Station, Workspace
 
 FILE_NAME = "climpact_workspace.zip"
@@ -791,6 +791,7 @@ def open_into(request, opened: Opened) -> Workspace:
                 station.advance_to(Step.INDICES)
                 station.touch()
                 station.save()
+            usage.changed(space.pk)  # a new workspace, with stations at once (#379)
             return space
         change = add_many(request, run, rows)
         if space.qc_params:
@@ -806,6 +807,7 @@ def open_into(request, opened: Opened) -> Workspace:
             space.delete_files()
             space.delete()
         raise
+    usage.changed(space.pk)
     return space
 
 

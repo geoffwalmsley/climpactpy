@@ -124,6 +124,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "climpact_web.middleware.RefusalMiddleware",  # the hosted limits' refusals (#125)
+    "climpact_web.middleware.UsageMiddleware",  # the hosted site's weekly totals (#379)
 ]
 
 ROOT_URLCONF = "climpact_web.urls"
@@ -247,6 +248,10 @@ JOB_RETENTION_DAYS = int(env("RETENTION_DAYS", "7"))
 # deleted JOB_RETENTION_DAYS after their last change. On when hosted; off locally, where a
 # workspace stays on the computer until the user deletes it.
 WORKSPACE_EXPIRY = env_bool("WORKSPACE_EXPIRY", IS_HOSTED)
+# Whether the hosted site counts, for each week, how many workspaces were used and how far
+# they got (#379, stations/usage.py): totals only, off unless set, and never in local mode.
+# The help says what is counted while it is on ("Where is my data kept?").
+USAGE_COUNTS = IS_HOSTED and env_bool("USAGE_COUNTS", False)
 # Seconds between worker heartbeats, and without one before a running job counts as dead.
 JOB_HEARTBEAT_SECONDS = float(env("JOB_HEARTBEAT_SECONDS", "10"))
 JOB_STALE_SECONDS = float(env("JOB_STALE_SECONDS", "60"))

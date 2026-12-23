@@ -50,7 +50,14 @@ from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Job
 from climpact_web.jobs.views import OWNER_KEY, create_job, owner_token, progress_context
 from climpact_web.stations import add_stations as review_module
-from climpact_web.stations import archive_files, calculation, imports, imports_page, workspace
+from climpact_web.stations import (
+    archive_files,
+    calculation,
+    imports,
+    imports_page,
+    usage,
+    workspace,
+)
 from climpact_web.stations.models import Source, Station, Step, Workspace
 from climpact_web.stations.station_file import decode, inspect_station_bytes
 
@@ -284,6 +291,7 @@ def take(run: BatchRun, uploads, sample: bool = False) -> None:
     run.save_files({name: others[name] for name in refused})
     run.touch()
     run.save()
+    usage.not_read(review_module.unread_kinds(run.report, [*files, *refused]))
 
 
 def after_files(run: BatchRun) -> str:
@@ -603,6 +611,7 @@ def add_one(request, run: BatchRun, row) -> Station:
     run.delete()
     if several:
         calculation.commit_workspace(request, space)  # the first station, if not yet
+    usage.stations_added([station])
     return station
 
 
@@ -715,8 +724,10 @@ def add_many(request, run: BatchRun, rows) -> str:
     ) % {"name": space.display_name, "count": len(stations)}
     queue_batch(request, run, title, change, names={s["name"]: s["station_name"] for s in stations})
     imports.delete_originals(run)
-    for station in Station.objects.filter(workspace=space, origin__batch=str(run.pk)):
+    added = list(Station.objects.filter(workspace=space, origin__batch=str(run.pk)))
+    for station in added:
         if workspace.set_up(station):
             calculation.queue_qc(request, station, change)
     calculation.commit_workspace(request, space)  # a station there before, if not yet (#277)
+    usage.stations_added(added)
     return change

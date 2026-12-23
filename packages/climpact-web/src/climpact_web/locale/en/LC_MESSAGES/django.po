@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 16:28+0000\n"
+"POT-Creation-Date: 2026-12-23 22:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -118,50 +118,50 @@ msgstr ""
 msgid "SPEI (months for the custom SPEI and SPI)"
 msgstr ""
 
-#: batch/check.py:168
+#: batch/check.py:169
 #, python-format
 msgid "Two files are named %(name)s; the last one is used."
 msgstr ""
 
-#: batch/check.py:173
+#: batch/check.py:174
 #, python-format
 msgid "Only the first %(count)d files are used."
 msgstr ""
 
-#: batch/check.py:185
+#: batch/check.py:187
 #, python-format
 msgid "%(name)s is not a zip file that can be opened."
 msgstr ""
 
-#: batch/check.py:196
+#: batch/check.py:198
 #, python-format
 msgid ""
 "%(name)s holds more data than a batch can use; the rest of it is left out."
 msgstr ""
 
-#: batch/check.py:206
+#: batch/check.py:209
 #, python-format
 msgid "%(file)s in %(name)s could not be read (damaged or encrypted)."
 msgstr ""
 
-#: batch/check.py:222
+#: batch/check.py:225
 #, python-format
 msgid ""
 "The zip holds more than one metadata file (%(names)s). Choose the one to use "
 "in the metadata box."
 msgstr ""
 
-#: batch/check.py:245 batch/check.py:262
+#: batch/check.py:248 batch/check.py:265
 msgid "The metadata file is empty."
 msgstr ""
 
-#: batch/check.py:251
+#: batch/check.py:254
 msgid ""
 "The metadata file is not a text file. If it is a spreadsheet, save it as "
 "text (tab-delimited) with the 12 columns of the template."
 msgstr ""
 
-#: batch/check.py:268
+#: batch/check.py:271
 #, python-format
 msgid ""
 "Line %(line)d looks like a station, not the line of column names. The first "
@@ -169,11 +169,11 @@ msgid ""
 "Climpact for R. Add the column names as the first line to include it."
 msgstr ""
 
-#: batch/check.py:275 batch/check.py:350
+#: batch/check.py:278 batch/check.py:353
 msgid "The metadata file has the line of column names but no stations."
 msgstr ""
 
-#: batch/check.py:282
+#: batch/check.py:285
 #, python-format
 msgid ""
 "Line %(line)d has %(count)d value; each line needs 12: the station file, "
@@ -186,21 +186,21 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: batch/check.py:291
+#: batch/check.py:294
 msgid "Separate the values with spaces or tabs, not commas."
 msgstr ""
 
-#: batch/check.py:299 stations/station_file.py:281
+#: batch/check.py:302 stations/station_file.py:286
 #, python-format
 msgid "Line %(line)d: “%(value)s” in the %(column)s column is not a number."
 msgstr ""
 
-#: batch/check.py:307
+#: batch/check.py:310
 #, python-format
 msgid "Line %(line)d: %(column)s must be a whole number, not %(value)s."
 msgstr ""
 
-#: batch/check.py:334
+#: batch/check.py:337
 #, python-format
 msgid ""
 "Lines %(first)d and %(line)d both give the station name “%(name)s” "
@@ -208,22 +208,22 @@ msgid ""
 "it, so each needs its own name."
 msgstr ""
 
-#: batch/check.py:361 batch/check.py:362
+#: batch/check.py:364 batch/check.py:365
 #, python-format
 msgid "%(column)s must be between 1 and 10."
 msgstr ""
 
-#: batch/check.py:363 batch/check.py:364 batch/check.py:366
+#: batch/check.py:366 batch/check.py:367 batch/check.py:369
 #, python-format
 msgid "%(column)s must be 1 or more."
 msgstr ""
 
-#: batch/check.py:365
+#: batch/check.py:368
 #, python-format
 msgid "%(column)s must be 0 or more."
 msgstr ""
 
-#: batch/check.py:375
+#: batch/check.py:378
 #, python-format
 msgid "It is %(value)s."
 msgstr ""
@@ -926,7 +926,7 @@ msgid "Main"
 msgstr ""
 
 #: core/templates/base.html:46 core/templates/base.html:67
-#: core/templates/core/home.html:119 help/contents.py:55 help/guides.py:372
+#: core/templates/core/home.html:119 help/contents.py:55 help/guides.py:380
 #: help/templates/help/index_reference.html:11 help/views.py:242
 msgid "Index reference"
 msgstr ""
@@ -2763,7 +2763,7 @@ msgstr ""
 
 #: core/views.py:207 core/views.py:781 core/views.py:782 core/views.py:783
 #: core/views.py:784 stations/templates/stations/_inputs_bar.html:13
-#: stations/views_workspace.py:446 stations/workspace.py:1073
+#: stations/views_workspace.py:448 stations/workspace.py:1073
 msgid "Edit"
 msgstr ""
 
@@ -2774,30 +2774,30 @@ msgstr ""
 #: gridded/templates/gridded/setup.html:106 help/reference.py:428
 #: help/templates/help/index_reference.html:39
 #: stations/templates/stations/_unit.html:18
-#: stations/templates/stations/_workspaces_table.html:17 stations/views.py:832
-#: stations/views_add.py:107 stations/workspace.py:878
+#: stations/templates/stations/_workspaces_table.html:17 stations/views.py:834
+#: stations/views_add.py:114 stations/workspace.py:878
 msgid "Base period"
 msgstr ""
 
-#: core/views.py:211 core/views.py:783 stations/views.py:836
-#: stations/views_add.py:111 stations/workspace.py:879
+#: core/views.py:211 core/views.py:783 stations/views.py:838
+#: stations/views_add.py:118 stations/workspace.py:879
 msgid "Quality thresholds"
 msgstr ""
 
-#: core/views.py:211 core/views.py:212 stations/add_stations.py:314
-#: stations/add_stations.py:322 stations/views_add.py:111
+#: core/views.py:211 core/views.py:212 stations/add_stations.py:336
+#: stations/add_stations.py:344 stations/views_add.py:118
 #: stations/workspace.py:1010
 msgid "Defaults"
 msgstr ""
 
 #: core/views.py:212 core/views.py:784 core/views.py:809 help/topics.py:74
-#: stations/templates/stations/_add_table.html:20 stations/views.py:842
-#: stations/views_add.py:112 stations/workspace.py:880
+#: stations/templates/stations/_add_table.html:20 stations/views.py:844
+#: stations/views_add.py:119 stations/workspace.py:880
 msgid "Index settings"
 msgstr ""
 
 #: core/views.py:213 stations/templates/stations/workspace_breaks.html:19
-#: stations/views_workspace.py:438
+#: stations/views_workspace.py:440
 msgid "Break detection"
 msgstr ""
 
@@ -3006,7 +3006,7 @@ msgstr ""
 msgid "base %(start)s–%(end)s"
 msgstr ""
 
-#: core/views.py:429 stations/views_add.py:112 stations/workspace.py:792
+#: core/views.py:429 stations/views_add.py:119 stations/workspace.py:792
 #: stations/workspace_files.py:244
 msgid "ET-SCI defaults"
 msgstr ""
@@ -3021,12 +3021,12 @@ msgstr ""
 
 #: core/views.py:443 gridded/stages.py:341
 #: gridded/templates/gridded/_runs_table.html:18 help/sections.py:199
-#: stations/downloads.py:104 stations/views_files.py:45
+#: stations/downloads.py:104 stations/views_files.py:52
 msgid "Thresholds"
 msgstr ""
 
 #: core/views.py:445 help/topics.py:76 stations/downloads.py:103
-#: stations/views_files.py:44
+#: stations/views_files.py:51
 msgid "Trends"
 msgstr ""
 
@@ -3059,7 +3059,7 @@ msgstr ""
 #: stations/templates/stations/_import_body.html:105
 #: stations/templates/stations/_overview.html:42
 #: stations/templates/stations/_trends.html:66
-#: stations/templates/stations/workspace_files.html:65 stations/views.py:825
+#: stations/templates/stations/workspace_files.html:65 stations/views.py:827
 #: stations/workspace.py:877
 msgid "Station"
 msgstr ""
@@ -3214,11 +3214,11 @@ msgstr ""
 msgid "Replace"
 msgstr ""
 
-#: core/views.py:803 stations/views.py:833
+#: core/views.py:803 stations/views.py:835
 msgid "The years the percentile indices are compared with."
 msgstr ""
 
-#: core/views.py:810 stations/views.py:843
+#: core/views.py:810 stations/views.py:845
 msgid "The choices some indices depend on, and the files a run writes."
 msgstr ""
 
@@ -4516,7 +4516,7 @@ msgstr ""
 msgid "Sample grid"
 msgstr ""
 
-#: gridded/runs.py:133 jobs/views.py:125
+#: gridded/runs.py:133 jobs/views.py:126
 #, python-format
 msgid "%(s)d s"
 msgstr ""
@@ -4526,7 +4526,7 @@ msgstr ""
 msgid "%(m)d min"
 msgstr ""
 
-#: gridded/runs.py:137 jobs/views.py:130
+#: gridded/runs.py:137 jobs/views.py:131
 #, python-format
 msgid "%(h)d h %(m)d min"
 msgstr ""
@@ -6683,37 +6683,37 @@ msgid ""
 "sector data file, with examples."
 msgstr ""
 
-#: help/guides.py:304
+#: help/guides.py:312
 #, python-format
 msgid "Units: %(units)s"
 msgstr ""
 
-#: help/guides.py:306
+#: help/guides.py:314
 msgid "yearly and monthly values"
 msgstr ""
 
-#: help/guides.py:308
+#: help/guides.py:316
 msgid "monthly values"
 msgstr ""
 
-#: help/guides.py:310
+#: help/guides.py:318
 msgid "yearly values"
 msgstr ""
 
-#: help/guides.py:312
+#: help/guides.py:320
 msgid "uses the base period"
 msgstr ""
 
-#: help/guides.py:319
+#: help/guides.py:327
 msgid "an extra time scale"
 msgstr ""
 
-#: help/guides.py:320
+#: help/guides.py:328
 #, python-format
 msgid "You choose %(what)s in the index settings, in Your inputs."
 msgstr ""
 
-#: help/guides.py:379
+#: help/guides.py:387
 msgid "Help topic"
 msgstr ""
 
@@ -9501,149 +9501,149 @@ msgstr ""
 msgid "Calculations you start appear here while they are kept."
 msgstr ""
 
-#: jobs/views.py:128
+#: jobs/views.py:129
 #, python-format
 msgid "%(m)d min %(s)d s"
 msgstr ""
 
-#: settings.py:183
+#: settings.py:184
 msgid "English"
 msgstr ""
 
-#: stations/add_stations.py:170
+#: stations/add_stations.py:176
 #, python-format
 msgid "%(count)d metadata files were added (%(names)s); the last one is used."
 msgstr ""
 
-#: stations/add_stations.py:270
+#: stations/add_stations.py:292
 #, python-format
 msgid "%(count)d station read"
 msgid_plural "%(count)d stations read"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:275
+#: stations/add_stations.py:297
 #, python-format
 msgid "%(read)s, %(waiting)s"
 msgstr ""
 
-#: stations/add_stations.py:277
+#: stations/add_stations.py:299
 #, python-format
 msgid "%(count)d file waiting"
 msgid_plural "%(count)d files waiting"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:286
+#: stations/add_stations.py:308
 #, python-format
 msgid "%(count)d file is left out until its columns are set."
 msgid_plural "%(count)d files are left out until their columns are set."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:324
+#: stations/add_stations.py:346
 #, python-format
 msgid "Custom (%(values)s)"
 msgstr ""
 
-#: stations/add_stations.py:325
+#: stations/add_stations.py:347
 #, python-format
 msgid "Custom (%(count)d value)"
 msgid_plural "Custom (%(count)d values)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:341
+#: stations/add_stations.py:363
 #, python-format
 msgid "Read · %(count)d repeated date; checks will list it"
 msgid_plural "Read · %(count)d repeated dates; checks will list them"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:346
+#: stations/add_stations.py:368
 msgid "Read · under a year in the base period"
 msgstr ""
 
-#: stations/add_stations.py:351
+#: stations/add_stations.py:373
 #, python-format
 msgid "Read · %(variables)s only · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:357
+#: stations/add_stations.py:379
 #, python-format
 msgid "Read · %(percent)s%% missing"
 msgstr ""
 
-#: stations/add_stations.py:364
+#: stations/add_stations.py:386
 #, python-format
 msgid "%(count)d thing to check"
 msgid_plural "%(count)d things to check"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:398
+#: stations/add_stations.py:420
 msgid "Columns needed"
 msgstr ""
 
-#: stations/add_stations.py:453
+#: stations/add_stations.py:475
 #, python-format
 msgid "Not read: %(problem)s"
 msgstr ""
 
-#: stations/add_stations.py:458
+#: stations/add_stations.py:480
 #, python-format
 msgid "(and %(count)d more)"
 msgid_plural "(and %(count)d more)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:517
+#: stations/add_stations.py:539
 #, python-format
 msgid "Not added: the metadata names this file, but %(similar)s came"
 msgstr ""
 
-#: stations/add_stations.py:521
+#: stations/add_stations.py:543
 msgid "Not added: the metadata names this file, and it did not come"
 msgstr ""
 
-#: stations/add_stations.py:542
+#: stations/add_stations.py:564
 msgid "Station name needed"
 msgstr ""
 
-#: stations/add_stations.py:544
+#: stations/add_stations.py:566
 msgid "Latitude and longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:546
+#: stations/add_stations.py:568
 msgid "Latitude needed"
 msgstr ""
 
-#: stations/add_stations.py:548
+#: stations/add_stations.py:570
 msgid "Longitude needed"
 msgstr ""
 
-#: stations/add_stations.py:570
+#: stations/add_stations.py:592
 msgid "Another file has this station name."
 msgstr ""
 
-#: stations/add_stations.py:571
+#: stations/add_stations.py:593
 msgid "Two files have this station name"
 msgstr ""
 
-#: stations/add_stations.py:584
+#: stations/add_stations.py:606
 #, python-format
 msgid "%(count)d station is ready to add."
 msgid_plural "%(count)d stations are ready to add."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:593 stations/imports_page.py:31
+#: stations/add_stations.py:615 stations/imports_page.py:31
 #: stations/qc_review.py:1529
 #, python-format
 msgid "%(first)s and %(last)s"
 msgstr ""
 
-#: stations/add_stations.py:597
+#: stations/add_stations.py:619
 #, python-format
 msgid ""
 "%(count)d problem to fix before these stations can be added: %(list)s. The "
@@ -9654,7 +9654,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:604
+#: stations/add_stations.py:626
 #, python-format
 msgid "%(count)d problem to fix before these stations can be added: %(list)s."
 msgid_plural ""
@@ -9662,84 +9662,84 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:612
+#: stations/add_stations.py:634
 #, python-format
 msgid "an unreadable file"
 msgid_plural "%(count)d unreadable files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:613
+#: stations/add_stations.py:635
 #, python-format
 msgid "a missing file"
 msgid_plural "%(count)d missing files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:614
+#: stations/add_stations.py:636
 #, python-format
 msgid "a missing latitude"
 msgid_plural "%(count)d missing latitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:615
+#: stations/add_stations.py:637
 #, python-format
 msgid "a missing longitude"
 msgid_plural "%(count)d missing longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:617
+#: stations/add_stations.py:639
 #, python-format
 msgid "a missing latitude and longitude"
 msgid_plural "%(count)d missing latitudes and longitudes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:619
+#: stations/add_stations.py:641
 #, python-format
 msgid "a coordinate out of range"
 msgid_plural "%(count)d coordinates out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:620
+#: stations/add_stations.py:642
 #, python-format
 msgid "a missing station name"
 msgid_plural "%(count)d missing station names"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:622
+#: stations/add_stations.py:644
 #, python-format
 msgid "a station name given twice"
 msgid_plural "%(count)d station names given twice"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:625
+#: stations/add_stations.py:647
 #, python-format
 msgid "a metadata value out of range"
 msgid_plural "%(count)d metadata values out of range"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:628
+#: stations/add_stations.py:650
 #, python-format
 msgid "a file outside the base period"
 msgid_plural "%(count)d files outside the base period"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:631
+#: stations/add_stations.py:653
 #, python-format
 msgid "a problem"
 msgid_plural "%(count)d problems"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/add_stations.py:636
+#: stations/add_stations.py:658
 #, python-format
 msgid "Add %(count)d station and check it"
 msgid_plural "Add %(count)d stations and check them"
@@ -9877,7 +9877,7 @@ msgstr[1] ""
 msgid "Off."
 msgstr ""
 
-#: stations/break_settings.py:306 stations/views_add.py:115
+#: stations/break_settings.py:306 stations/views_add.py:122
 msgid "On"
 msgstr ""
 
@@ -10393,7 +10393,7 @@ msgstr ""
 msgid "Flat runs in TN"
 msgstr ""
 
-#: stations/downloads.py:117 stations/views_files.py:46
+#: stations/downloads.py:117 stations/views_files.py:53
 msgid "Missing values"
 msgstr ""
 
@@ -10692,7 +10692,7 @@ msgstr ""
 
 #: stations/forms.py:43 stations/imports_page.py:913 stations/sector_file.py:68
 #: stations/sector_file.py:84 stations/sector_file.py:277
-#: stations/station_file.py:164
+#: stations/station_file.py:167
 msgid "The file is empty."
 msgstr ""
 
@@ -12486,7 +12486,7 @@ msgstr ""
 msgid "Results and downloads"
 msgstr ""
 
-#: stations/models.py:135
+#: stations/models.py:144
 #, python-format
 msgid "%(count)d station, %(date)s"
 msgid_plural "%(count)d stations, %(date)s"
@@ -12616,7 +12616,7 @@ msgid "No indices"
 msgstr ""
 
 #: stations/overview.py:219 stations/templates/stations/results.html:55
-#: stations/views.py:821
+#: stations/views.py:823
 msgid "Replace the file"
 msgstr ""
 
@@ -13642,46 +13642,46 @@ msgstr ""
 msgid "%(first)s or %(last)s"
 msgstr ""
 
-#: stations/station_file.py:171
+#: stations/station_file.py:174
 msgid ""
 "This is not a text file. If it is a spreadsheet, add it with Add stations, "
 "which reads spreadsheets, or save it as text (tab-delimited or CSV) with the "
 "six columns year, month, day, precipitation, maximum and minimum temperature."
 msgstr ""
 
-#: stations/station_file.py:185
+#: stations/station_file.py:189
 msgid "The file has no data rows, only a header."
 msgstr ""
 
-#: stations/station_file.py:205
+#: stations/station_file.py:209
 #, python-format
 msgid ""
 "Line %(line)d has semicolons between its values. Separate them with spaces, "
 "tabs or commas, and write decimals with a point (.)."
 msgstr ""
 
-#: stations/station_file.py:208
+#: stations/station_file.py:212
 #, python-format
 msgid "line %(line)d: semicolons between the values"
 msgstr ""
 
-#: stations/station_file.py:211
+#: stations/station_file.py:215
 #, python-format
 msgid ""
 "Line %(line)d has the date in one column. Write year, month and day in three "
 "columns."
 msgstr ""
 
-#: stations/station_file.py:213
+#: stations/station_file.py:217
 #, python-format
 msgid "line %(line)d: the date is in one column"
 msgstr ""
 
-#: stations/station_file.py:216
+#: stations/station_file.py:220
 msgid "Or add it with Add stations, which reads files with other columns."
 msgstr ""
 
-#: stations/station_file.py:241
+#: stations/station_file.py:245
 #, python-format
 msgid ""
 "Line %(line)d has %(count)d value; each line needs 6: year, month, day, "
@@ -13692,11 +13692,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:249
+#: stations/station_file.py:253
 msgid "Commas separate values, so write decimals with a point (.)."
 msgstr ""
 
-#: stations/station_file.py:256
+#: stations/station_file.py:260
 #, python-format
 msgid "line %(line)d has %(count)d value, expected 6 (year month day PR TX TN)"
 msgid_plural ""
@@ -13704,37 +13704,37 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:276
+#: stations/station_file.py:281
 #, python-format
 msgid ""
 "Line %(line)d: “%(value)s” in the %(column)s column is not a number. Write "
 "missing values as -99.9 (or NA, in capitals)."
 msgstr ""
 
-#: stations/station_file.py:289
+#: stations/station_file.py:294
 #, python-format
 msgid "line %(line)d: “%(value)s” is not a number"
 msgstr ""
 
-#: stations/station_file.py:321
+#: stations/station_file.py:328
 msgid ""
 "None of the rows has a valid date. Check that the first three columns are "
 "year, month and day."
 msgstr ""
 
-#: stations/station_file.py:328
+#: stations/station_file.py:335
 #, python-format
 msgid ""
 "The rows are not in date order: the last row (%(last)s) is dated before the "
 "first (%(first)s). Sort the file by date."
 msgstr ""
 
-#: stations/station_file.py:331
+#: stations/station_file.py:338
 #, python-format
 msgid "The file could not be read: %(error)s"
 msgstr ""
 
-#: stations/station_file.py:358
+#: stations/station_file.py:365
 #, python-format
 msgid ""
 "%(count)d row has a date that does not exist (line %(line)d: %(date)s). It "
@@ -13745,7 +13745,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:374
+#: stations/station_file.py:381
 #, python-format
 msgid ""
 "%(count)d row is dated outside the range from the first row (%(first)s) to "
@@ -13758,11 +13758,11 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:385
+#: stations/station_file.py:392
 msgid "The rows are not in date order. They are sorted by date."
 msgstr ""
 
-#: stations/station_file.py:395
+#: stations/station_file.py:402
 #, python-format
 msgid ""
 "%(count)d date appears more than once (%(date)s, lines %(lines)s). The "
@@ -13774,7 +13774,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:413
+#: stations/station_file.py:420
 #, python-format
 msgid ""
 "%(variable)s is %(value)s on %(count)d day, and is used as data. If that "
@@ -13785,14 +13785,14 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/station_file.py:426
+#: stations/station_file.py:433
 #, python-format
 msgid ""
 "The file has no %(variables)s values. The indices that need them are left "
 "out."
 msgstr ""
 
-#: stations/station_file.py:430
+#: stations/station_file.py:437
 msgid "The file has no values: every one is missing."
 msgstr ""
 
@@ -16930,114 +16930,114 @@ msgstr ""
 msgid "The station data were deleted."
 msgstr ""
 
-#: stations/views.py:822
+#: stations/views.py:824
 msgid "Load a corrected or longer file of this station."
 msgstr ""
 
-#: stations/views.py:827
+#: stations/views.py:829
 msgid ""
 "The name titles the results and names their files. The latitude decides the "
 "seasons of the growing season length and heatwaves."
 msgstr ""
 
-#: stations/views.py:838
+#: stations/views.py:840
 msgid ""
 "The limits the quality checks flag values beyond. R's defaults suit most "
 "data."
 msgstr ""
 
-#: stations/views.py:903
+#: stations/views.py:905
 msgid ""
 "Load a corrected or longer file of this station. A spreadsheet or CSV export "
 "with the same columns as before is read the same way."
 msgstr ""
 
-#: stations/views.py:971
+#: stations/views.py:973
 msgid ""
 "The new file is loaded, but the station details need a change before the "
 "checks can run."
 msgstr ""
 
-#: stations/views.py:977
+#: stations/views.py:979
 msgid "The new file is loaded. The checks and results are updated."
 msgstr ""
 
-#: stations/views.py:1045 stations/views_workspace.py:619
+#: stations/views.py:1047 stations/views_workspace.py:621
 msgid "The change was undone. The earlier settings and results are back."
 msgstr ""
 
-#: stations/views.py:1051 stations/views_workspace.py:625
+#: stations/views.py:1053 stations/views_workspace.py:627
 msgid ""
 "The recalculation has finished, so the change can no longer be undone. "
 "Change the settings back instead."
 msgstr ""
 
-#: stations/views_add.py:103
+#: stations/views_add.py:110
 #, python-format
 msgid "%(count)d changed"
 msgid_plural "%(count)d changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/views_add.py:114
+#: stations/views_add.py:121
 msgid "Plots and PDF reports"
 msgstr ""
 
-#: stations/views_add.py:115
+#: stations/views_add.py:122
 msgid "Off"
 msgstr ""
 
-#: stations/views_add.py:220
+#: stations/views_add.py:227
 #, python-format
 msgid "%(count)d file needs its columns."
 msgid_plural "%(count)d files need their columns."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/views_add.py:223
+#: stations/views_add.py:230
 msgid "It is not in Climpact's own format, so say which column is which."
 msgid_plural ""
 "They are not in Climpact's own format, so say which column is which."
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/views_add.py:229
+#: stations/views_add.py:236
 #, python-format
 msgid "%(count)d of them have the same columns."
 msgstr ""
 
-#: stations/views_add.py:231
+#: stations/views_add.py:238
 msgid "You say it once for all of them."
 msgstr ""
 
-#: stations/views_add.py:307 stations/views_add.py:391
+#: stations/views_add.py:315 stations/views_add.py:399
 msgid "Choose the station files."
 msgstr ""
 
-#: stations/views_add.py:451
+#: stations/views_add.py:459
 msgid "The settings are changed for every station."
 msgstr ""
 
-#: stations/views_add.py:468
+#: stations/views_add.py:476
 msgid "Wait for the records from NOAA, then add the stations."
 msgstr ""
 
-#: stations/views_add.py:478
+#: stations/views_add.py:486
 msgid "Nothing can be added yet. Fix the problems in the table first."
 msgstr ""
 
-#: stations/views_add.py:492
+#: stations/views_add.py:500
 #, python-format
 msgid "%(name)s was added and is being checked."
 msgstr ""
 
-#: stations/views_add.py:508
+#: stations/views_add.py:516
 msgid ""
 "The stations that were ready are added and being checked. These files are "
 "left."
 msgstr ""
 
-#: stations/views_add.py:712
+#: stations/views_add.py:721
 #, python-format
 msgid "Add stations: %(name)s (%(count)d station)"
 msgid_plural "Add stations: %(name)s (%(count)d stations)"
@@ -17056,19 +17056,19 @@ msgid ""
 "settings."
 msgstr ""
 
-#: stations/views_files.py:41
+#: stations/views_files.py:48
 msgid "Folder (zip)"
 msgstr ""
 
-#: stations/views_files.py:42
+#: stations/views_files.py:49
 msgid "Report (PDF)"
 msgstr ""
 
-#: stations/views_files.py:43
+#: stations/views_files.py:50
 msgid "All plots (PDF)"
 msgstr ""
 
-#: stations/views_files.py:47
+#: stations/views_files.py:54
 msgid "Quality flags"
 msgstr ""
 
@@ -17147,39 +17147,39 @@ msgstr ""
 msgid "Overview"
 msgstr ""
 
-#: stations/views_workspace.py:365
+#: stations/views_workspace.py:367
 msgid "Workspace name"
 msgstr ""
 
-#: stations/views_workspace.py:368
+#: stations/views_workspace.py:370
 msgid "Leave it empty for the default name."
 msgstr ""
 
-#: stations/views_workspace.py:385
+#: stations/views_workspace.py:387
 #, python-format
 msgid "The workspace is now called %(name)s."
 msgstr ""
 
-#: stations/views_workspace.py:527
+#: stations/views_workspace.py:529
 msgid "The settings are changed. Every station is being recalculated."
 msgstr ""
 
-#: stations/views_workspace.py:564
+#: stations/views_workspace.py:566
 msgid "Break detection is unchanged."
 msgstr ""
 
-#: stations/views_workspace.py:569
+#: stations/views_workspace.py:571
 msgid ""
 "Break detection changed. Each station has its breaks for these settings "
 "already: they are shown again."
 msgstr ""
 
-#: stations/views_workspace.py:691
+#: stations/views_workspace.py:693
 #, python-format
 msgid "%(name)s was deleted."
 msgstr ""
 
-#: stations/views_workspace.py:723
+#: stations/views_workspace.py:725
 #, python-format
 msgid "%(name)s is now kept until %(date)s."
 msgstr ""
@@ -17386,7 +17386,7 @@ msgid ""
 "most). It may be a zip bomb, or not a workspace file."
 msgstr ""
 
-#: stations/workspace_file.py:323 stations/workspace_file.py:820
+#: stations/workspace_file.py:323 stations/workspace_file.py:822
 msgid ""
 "This is not a zip file. A workspace file is the climpact_workspace.zip that "
 "Save file downloads."
@@ -17562,7 +17562,7 @@ msgstr ""
 msgid "%(name)s cannot be opened: %(problem)s"
 msgstr ""
 
-#: stations/workspace_file.py:826
+#: stations/workspace_file.py:828
 #, python-format
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""

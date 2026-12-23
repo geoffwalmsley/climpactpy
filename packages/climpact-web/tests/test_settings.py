@@ -82,6 +82,13 @@ def test_hosted(load_settings):
     assert s.SECURE_HSTS_SECONDS == 0  # off unless the deployment sets it
 
 
+def test_usage_counts(load_settings):
+    """The weekly totals (#379) are off unless a hosted site turns them on."""
+    assert load_settings(**HOSTED).USAGE_COUNTS is False
+    assert load_settings(**HOSTED, CLIMPACT_WEB_USAGE_COUNTS="true").USAGE_COUNTS is True
+    assert load_settings(CLIMPACT_WEB_USAGE_COUNTS="true").USAGE_COUNTS is False
+
+
 def test_hosted_hsts(load_settings):
     """deploy/.env.example sets a year (#124); Django then sends includeSubDomains too."""
     s = load_settings(**HOSTED, CLIMPACT_WEB_HSTS_SECONDS="31536000")

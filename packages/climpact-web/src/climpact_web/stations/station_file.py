@@ -114,6 +114,9 @@ class Problem:
     line: int | None = None
     text: str = ""
     short: str = ""  # the problem in a few words, for a table cell (Add stations, #233)
+    # What kind of problem it is, for the weekly totals (#379): the core's words for the
+    # files in other formats too (``climpact.tabular.TableError.kind``) where they fit.
+    kind: str = ""
 
 
 @dataclass
@@ -161,7 +164,7 @@ def inspect_station_bytes(raw: bytes) -> Inspection:
     """Check a station file's contents and summarise its data."""
     result = Inspection()
     if not raw.strip():
-        result.add(Problem(_("The file is empty.")))
+        result.add(Problem(_("The file is empty."), kind="empty"))
         return result
     text = decode(raw)
     if text is None:
@@ -172,7 +175,8 @@ def inspect_station_bytes(raw: bytes) -> Inspection:
                     "stations, which reads spreadsheets, or save it as text (tab-delimited or "
                     "CSV) with the six columns year, month, day, precipitation, maximum and "
                     "minimum temperature."
-                )
+                ),
+                kind="not_text",
             )
         )
         return result
@@ -182,7 +186,7 @@ def inspect_station_bytes(raw: bytes) -> Inspection:
     if not result.ok:
         return result
     if not rows:
-        result.add(Problem(_("The file has no data rows, only a header.")))
+        result.add(Problem(_("The file has no data rows, only a header."), kind="no_data"))
         return result
 
     df = _read_with_core(text, result)
@@ -215,7 +219,7 @@ def _layout_problem(line: str, number: int) -> Problem | None:
         return None
     convert = _("Or add it with Add stations, which reads files with other columns.")
     where = {"line": number}
-    return Problem(f"{message % where} {convert}", number, shorten(line), short % where)
+    return Problem(f"{message % where} {convert}", number, shorten(line), short % where, found)
 
 
 def _check_lines(text: str, result: Inspection) -> list[tuple[int, list[float]]]:
@@ -258,6 +262,7 @@ def _check_lines(text: str, result: Inspection) -> list[tuple[int, list[float]]]
                         len(fields),
                     )
                     % {"line": number, "count": len(fields)},
+                    "columns",
                 )
             )
             continue
@@ -288,6 +293,7 @@ def _check_lines(text: str, result: Inspection) -> list[tuple[int, list[float]]]
                         shorten(line),
                         _("line %(line)d: “%(value)s” is not a number")
                         % {"line": number, "value": value[:20]},
+                        "not_number",
                     )
                 )
                 break
@@ -309,7 +315,8 @@ def _read_with_core(text: str, result: Inspection):
             df = read_station_file(path)
             merged_rows(df)
         except ValueError as exc:
-            result.add(Problem(core_error_message(str(exc))))
+            kind = "bad_dates" if "date" in str(exc) else "other"
+            result.add(Problem(core_error_message(str(exc)), kind=kind))
             return None
     return df
 

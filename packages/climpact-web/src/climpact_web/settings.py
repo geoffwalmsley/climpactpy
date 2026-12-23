@@ -102,6 +102,7 @@ INSTALLED_APPS = [
     "climpact_web.core",
     "climpact_web.jobs",
     "climpact_web.archive",
+    "climpact_web.explore",
     "climpact_web.stations",
     "climpact_web.batch",
     "climpact_web.gridded",
@@ -283,6 +284,13 @@ MAX_QUEUED_JOBS = int(env("MAX_QUEUED_JOBS", "20"))
 # at the quality checks) is queued only while fewer than this many jobs wait; 0 turns it
 # off. Local mode always queues it.
 SPECULATIVE_MAX_QUEUED = int(env("SPECULATIVE_MAX_QUEUED", "3"))
+# Hosted mode: Explore's summaries (#469) are left out of the limits above and have these
+# (explore/limits.py): being made for one client address at once, and new ones for it in an
+# hour; waiting for everyone, and new ones for everyone in 24 hours. 0 turns a limit off.
+EXPLORE_MAX_ACTIVE_PER_IP = int(env("EXPLORE_MAX_ACTIVE_PER_IP", "3"))
+EXPLORE_MAX_HOURLY_PER_IP = int(env("EXPLORE_MAX_HOURLY_PER_IP", "60"))
+EXPLORE_MAX_QUEUED = int(env("EXPLORE_MAX_QUEUED", "8"))
+EXPLORE_MAX_DAILY = int(env("EXPLORE_MAX_DAILY", "2000"))
 MIN_FREE_DISK_GB = float(env("MIN_FREE_DISK_GB", "2"))
 # Wall-clock limit on one job: the worker stops it at its next progress step, and fails it
 # outright (exiting, to be restarted) if it is still running a grace period later.

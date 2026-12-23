@@ -17,6 +17,16 @@ place, station or country, shows a record's gaps, and adds the stations you choo
 [Stations from NOAA](guide:station-file#stations-from-noaa). Some countries have few public
 records: ask your national weather service for theirs.
 
+## I only want to see how a place has changed {#explore}
+
+Open [Explore](url:explore:page). It is a map of every station in NOAA's archive with at
+least 30 years of daily rain and temperature. Choose one to see how its heat, cold and rain
+have changed, with a chart and the trend behind each number. "Open in a workspace" takes the
+station on to the quality checks, every index and the files. Explore uses the default
+settings, and nobody has checked the record for you: read
+[Stations from NOAA](guide:station-file#stations-from-noaa) before you publish a number
+from it.
+
 ## Some years have no index value {#years-missing}
 
 A year needs at least 350 days of data (no more than 15 missing) and every month at least

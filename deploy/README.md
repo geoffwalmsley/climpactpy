@@ -387,14 +387,16 @@ that take an upload or start a job: Add stations (`/add/`, `/add/sample`,
 check as it is typed, `/w/*/add/*/check`), Open a workspace file (`/w/open/`), a
 station's setup page, the Inputs sheets, a workspace's settings
 (`/w/*/settings/<key>`, which recalculate every station), Copy station, *continue*,
-*recalculate*, *sector*, job retry, and gridded upload, sample and setup, which are off in
+*recalculate*, *sector*, job retry, Explore's first visit to a station
+(`/explore/station/*/make`, but not `/explore/station/<id>`, which the page asks every
+second while the summary is made), and gridded upload, sample and setup, which are off in
 hosted mode. Their GETs are page loads. A person filling in the forms makes 2–4 of
 these requests in 10 seconds, and at most about 5 while adding stations (the Add stations
 page, a drop and the review page it leads to, then a second drop and the review page
 again); a script making a burst makes many more. Tune the number from
 **Security › Analytics** once there is traffic.
 
-### E7. Caching `/static/` at the edge (5 min)
+### E7. Caching `/static/` and the station list at the edge (5 min)
 
 **Caching › Cache Rules › Create rule**, twice:
 
@@ -408,6 +410,13 @@ doesn't matter. Static files have content hashes in their names
 (`climpact.36cde401c4f6.css`), and WhiteNoise sends them with `Cache-Control: public,
 max-age=315360000, immutable`, so caching them for as long as the origin says is safe. A
 new release has new names.
+
+The first rule also keeps `/explore/stations.json`, the stations of Explore's map: about
+1.5 MB that is the same for every visitor, sent with `Cache-Control: public,
+max-age=3600`. The edge answers for it and asks the origin about once an hour, so nobody
+can make the server write it out again and again. It is the only answer of the app that
+a shared cache may keep (tested), and the bypass rule leaves it out. If a release changes
+either expression, paste both again.
 
 The bypass rule matters because, by default, Cloudflare caches answers by file extension
 alone (`.csv`, `.png`, `.pdf`, `.zip`, ...) when the origin sends no `Cache-Control`, and

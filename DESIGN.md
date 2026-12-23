@@ -14,6 +14,8 @@ in line; the text around it describes the code as it is. The rules come from thr
 2. **The expert workspace direction (#230), decided on 17 November 2026.** Its Targets
    carry the ticket that builds them. Where it changed an earlier rule, the rule below
    says the new thing and marks it Target.
+3. **Explore (#469), agreed on 23 December 2026.** One page that is not built to the
+   rules below: see [Explore](#explore-469).
 
 ### The expert workspace direction (#230)
 
@@ -53,6 +55,37 @@ Kept from phase 2: **primary buttons are ink** (near-black, near-white in the da
 theme), and **a station's title is the station name** the user gives, not the file name.
 The Inputs panel is replaced by workspace settings and the station's provenance line
 (Target: #231; Workspace settings are on the workspace's own pages since #234).
+
+### Explore (#469)
+
+The workspace is for people doing the work. Explore is for people looking: someone who
+wants to see how a place has changed, and may never have heard of ET-SCI. It was designed
+afresh, because the rules below made a tool for experts, and they do not bind it. What it
+keeps to instead:
+
+- **Keep them exploring.** Every screen offers the next place: the map behind the panel,
+  nearby stations, a search, "Surprise me", the stations seen before. A station has its
+  own address, so Back and a shared link work.
+- **Plain words first.** "Hottest day of the year", not TXx; a headline sentence ("The
+  last 10 years were 1.0 °C warmer than 1961–1990") before any chart. The code and the
+  statistics are one click in: a card opens to its chart, Sen's slope, the 95% interval
+  and the index's reference page.
+- **The expert's door is always there.** "Open in a workspace" is fixed to the bottom of
+  the panel and takes the station to the pages built to the rules below.
+- **Only what the record can say.** A card is shown when its index says something at the
+  station (no frost days in Darwin); a broken record gets "No clear trend" or the average
+  of the record, and one too broken for any card says so.
+- **The map is the page.** Full window, no page header or footer; controls float on it as
+  glass. Dots are one hue, light to dark by length of record. Warming stripes are blue to
+  red through a neutral middle. Text is never a data colour.
+- **Its own tokens** (`--ex-*` in `css/explore.css`, light and dark), not the app's. The
+  stylesheet is written by hand and loaded by this page only.
+- **Phones are first-class**: the panel is a sheet over the map.
+
+It still keeps the rules that are not about looks: the number rules (#226), the
+accessibility tests, the Content Security Policy (no map tiles, no web fonts: the map is
+drawn from Natural Earth data in the package and works offline), the catalogue and the
+size budgets. Whether its look spreads to the rest of the app is not decided.
 
 ## The design canvas
 
@@ -128,6 +161,10 @@ four questions:
 4. Where are the files, and the settings that made them?
 
 Screens are organised around these questions, not around the stages of the calculation.
+
+**People who are looking** ([Explore](#explore-469), #469): anyone curious about a place.
+They bring no file and no vocabulary. Their question is "how has it changed here?", and
+then "and there?". Explore is theirs; nothing else is changed to suit them.
 
 **Later, people who act on a threshold** (epic #374): heat-health and flood planners, and
 designers of parametric insurance. They bring one place and an event ("three days above

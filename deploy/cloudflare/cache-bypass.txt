@@ -1,1 +1,2 @@
 (not http.request.uri.path wildcard "/static/*")
+and (not http.request.uri.path eq "/explore/stations.json")

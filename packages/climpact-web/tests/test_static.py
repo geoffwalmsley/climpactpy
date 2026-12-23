@@ -93,6 +93,7 @@ def test_every_template_class_is_styled():
     generated, or a component; so a mistyped or unscanned utility fails here rather than
     leaving an element unstyled. Rebuild with scripts/build-css.sh after adding classes."""
     css = (STATIC / "css" / "climpact.css").read_text()
+    css += (STATIC / "css" / "explore.css").read_text()  # Explore's own stylesheet (#469)
     styled = {re.sub(r"\\(.)", r"\1", m) for m in re.findall(r"\.((?:\\.|[\w-])+)", css)}
     unstyled = set()
     for path in TEMPLATES:

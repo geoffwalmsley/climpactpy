@@ -11,6 +11,8 @@ urlpatterns = [
     path("sitemap.xml", seo.sitemap, name="sitemap"),
     path("i18n/", include("django.conf.urls.i18n")),
     path("jobs/", include("climpact_web.jobs.urls")),
+    # Explore (#469): the map of the world's stations.
+    path("explore/", include("climpact_web.explore.urls")),
     # Stations and batches (``/station/…``, ``/batch/…``) and the workspaces they belong to
     # (``/w/<id>/…``, #256). The batch's routes come first: ``/w/<id>/batch/`` is not a
     # station (stations.models.RESERVED_SLUGS).

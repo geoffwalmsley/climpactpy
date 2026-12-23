@@ -238,8 +238,8 @@ def test_landing_page(client):
     # One stylesheet carries both themes (#118): data-theme on <html> picks one.
     assert "/static/climpact_web/css/climpact.css" in html and "theme-dark" not in html
     nav = re.findall(r'<nav class="site-nav".*?</nav>', html, re.S)[0]
-    # The app shell (#227): Workspaces (#242) and Gridded.
-    assert re.findall(r'href="([^"]+)"', nav) == ["/w/", "/gridded/"]
+    # The app shell (#227): Explore (#469), Workspaces (#242) and Gridded.
+    assert re.findall(r'href="([^"]+)"', nav) == ["/explore/", "/w/", "/gridded/"]
     # Help is at the end of the header since #197, leading to the help or the page's guide.
     assert re.search(r'<a class="site-header__link" id="app-help" href="/help/"', html)
     # Below 600px a <details> menu (no JavaScript) holds the same links (#115), and Index

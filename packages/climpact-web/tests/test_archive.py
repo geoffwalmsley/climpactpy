@@ -391,7 +391,8 @@ def test_fetches_count_in_the_daily_limit_but_not_in_the_calculations_queue(host
 
 @pytest.mark.django_db
 def test_each_lane_takes_its_own_jobs(noaa, visitor):
-    assert {service.FETCH_KIND, service.LIST_KIND} == DOWNLOADS
+    # Explore's job (#469) is mostly a download too.
+    assert {service.FETCH_KIND, service.LIST_KIND, "explore-station"} == DOWNLOADS
     fetch = service.start_fetch(visitor(), IDS[:1])
     calculation = Job.objects.create(kind="station", owner="o")
     assert claim("w", downloads=False) == calculation

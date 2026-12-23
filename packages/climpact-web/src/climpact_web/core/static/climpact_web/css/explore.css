@@ -291,7 +291,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ex-faint);
+  color: var(--ex-muted);
 }
 .explore__result {
   display: flex;
@@ -683,7 +683,7 @@
   color: var(--ex-muted);
 }
 .explore__section small {
-  color: var(--ex-faint);
+  color: var(--ex-muted);
   font-size: 12.5px;
 }
 
@@ -1004,7 +1004,7 @@
 .explore__source {
   margin: 26px 0 0;
   font-size: 12px;
-  color: var(--ex-faint);
+  color: var(--ex-muted);
 }
 .explore__source a {
   color: var(--ex-muted);

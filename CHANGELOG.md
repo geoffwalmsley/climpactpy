@@ -34,6 +34,14 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
   the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
   `trends.nc`. Not yet in the web app (#408, #472).
+- **Trends that allow for one year resembling the next** (#410). Sen's slope and its 95%
+  interval, as in Climpact for R, find too many significant trends in a series where one year
+  resembles the next. `climpact run --trend-method zhang`, `climpact batch --trend-method
+  zhang` and `IndexParams(trend_method="zhang")` also write
+  `<station>_trend_prewhitened.csv`: each yearly trend with the lag-1 autocorrelation removed
+  first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
+  whether the series was pre-whitened, and the number of years the test used. Off by
+  default; the trend file and every other file are unchanged. Not yet in the web app (#474).
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

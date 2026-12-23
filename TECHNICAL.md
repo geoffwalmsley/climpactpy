@@ -41,7 +41,7 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Heatwaves | Tx90/Tn90 (HWM, HWA, HWN, HWD, HWF each), EHF (HWN, HWF, HWD, HWMD, HWPI, HWLI, HWPS, HWLS), daily EHF and ECF | |
 | Drought | SPI, SPEI (3, 6, 12 months and the custom scale `spei_months`) | |
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
-| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
+| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
 | Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
 | Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page (#475: it leads into Explore, with one search that opens the map on a station, stations to start with, then a workspace from public records or the visitor's own files, and the parity suite's facts), Get started and Workspaces (#242: every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics and search (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
@@ -56,6 +56,10 @@ With `--report` it writes a PDF report of each station beside the zip (see [PDF 
 With `--season FIRST LAST` it also calculates the indices over a season of the user's, such as
 November to March (#405, #406), which Climpact for R cannot do: extra files, and no change
 to the others (see [User-defined seasons](#user-defined-seasons)).
+With `--trend-method zhang` it also writes the trends of the yearly series with their lag-1
+autocorrelation removed (#410, zyp's `zyp.trend.vector`, which Climpact for R does not call):
+one more file, and no change to the trend file (see
+[Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)).
 
 ## Repository layout
 
@@ -207,16 +211,18 @@ src/climpact/
     thresholds.py    thresholds file and tx95t products
     qc.py            QC files: QC_REPORTS, the one list of QC files, qc/nastatistics and the
                      built-in QC module (CLIMPACT_QC)
-    trends.py        trend file (trend/trend), built from the other products' tables
+    trends.py        trend file (trend/trend), built from the other products' tables, and
+                     the trends of pre-whitened series (trend/trend_prewhitened, not in R)
     seasons.py       indices over a user-defined season and their trend file (not in R)
   compare.py         tiered comparison of tables against the R reference
-  rnumerics.py       exact emulation of R's extended-precision sum, cumsum, mean and var,
+  rnumerics.py       exact emulation of R's extended-precision sum, cumsum, mean, colMeans and var,
                      the sums of moving windows (r_window_sums), and of R's round()
   rdist.py           exact ports of R's qnorm, pnorm, dnorm, pgamma (and glibc's lgamma)
   rrandom.py         R's random normal numbers: set.seed, Mersenne-Twister, inversion
                      (rnorm, RNormal), with a vectorised qnorm, for the SNHT p-value
   trends.py          Sen's slope and its 95% bounds (zyp.sen, confint.zyp, Kendall's Var(S)),
-                     and the plots' trend: zyp.sen's intercept, Mann-Kendall p-value
+                     the plots' trend: zyp.sen's intercept, Mann-Kendall p-value; and the
+                     trends of pre-whitened series (zyp.trend.vector: zyp_zhang, zyp_yuepilon)
 tests/
   conftest.py        running in parallel: thread limits per worker, xdist groups of the
                      modules with module-scoped fixtures, and the R parity summary hook
@@ -264,7 +270,7 @@ station text file
        homogeneity module           built-in "none" (default): no tables, data unchanged;
                                     "detect": the homogeneity/ tables, data unchanged
        index modules                built-in "climpact": the products below, then the
-                                    derived products (the trend file), on the data
+                                    derived products (the trend files), on the data
                                     the homogeneity module returned
   -> io.output_files.write_outputs  <out>/<station>/indices/<station>_fd_ANN.csv, ...
 ```
@@ -355,6 +361,7 @@ index products take any leading dimensions.
 | `spei_months` | 24 | custom SPI/SPEI scale (outputs named `24month_spi_MON`, `24month_spei_MON`) |
 | `custom` | TN > 0 | custom threshold index (output named `TNgt0`) |
 | `season` | none | a `Season(first, last)`: the indices over those months as well (outputs named `txx_NDJFM`; see [User-defined seasons](#user-defined-seasons)) |
+| `trend_method` | none | `"zhang"` (the one name in `config.TREND_METHODS`; any other is a `ValueError`): the trends of the pre-whitened yearly series as well (`trend/trend_prewhitened`; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)) |
 
 Parameter values in output names are formatted as R's `paste` does (`30`, not `30.0`).
 
@@ -368,7 +375,8 @@ reference runs use (`reference/r/run_reference.R`):
 | `flatline_days` | 5 | qc/tx_flatline, qc/tn_flatline |
 | `jump` | 20 °C | qc/tx_jumps, qc/tn_jumps |
 
-The command line and batch mode use the defaults, as R's batch mode does.
+The command line and batch mode use the defaults, as R's batch mode does. `custom`, `season`
+and `trend_method` have options there (`--custom`, `--season`, `--trend-method`).
 
 `Season(first, last)` is 2 to 11 whole months in a row, by month number; it checks itself
 (`ValueError`). `Season.parse` also takes English names (`"nov"`). `months` are its months in
@@ -381,7 +389,7 @@ order, `code` their initials (`NDJFM`, the files' suffix; no two seasons share o
 Every index, threshold and trend file is built by a *product*: a function registered with `@outputs.product`
 that takes a `StationRun` and returns `{output key: DataFrame}`. A *derived* product
 (`@outputs.derived`) takes the run and the tables of all other products and runs after
-them: the trend file, and the trend file of a season. Keys follow the R output
+them: the trend file, the trends of pre-whitened series, and the trend file of a season. Keys follow the R output
 paths, for example `indices/fd_ANN` or `thres/thres`. Products return several tables
 because names can depend on parameters (`r30mm`, `rx3day`, `hddheat18`). The registered
 products make up the built-in index module, `CLIMPACT_INDICES`. The QC files are not
@@ -406,6 +414,7 @@ Table layouts follow R's `write.index.csv`:
 | QC jumps (`qc/tx_jumps`, `qc/tn_jumps`) | `Date`, `TX` (the change) or `TN` (the value) |
 | QC flatline (`qc/tx_flatline`, `qc/tn_flatline`) | `Date`, `TX` or `TN`, `Number of duplicates` |
 | Trend file (`trend/trend`) | `Index`, `Frequency`, `StartYear`, `EndYear`, `Lower bound`, `Slope`, `Upper bound`; one row per trend R writes (see [Trend file](#trend-file)); fields joined by `","`, missing as `NA` |
+| Trends of pre-whitened series (`trend/trend_prewhitened`, not in R) | the trend file's columns, then `P-value`, `Pre-whitened` (`yes` or `no`), `Autocorrelation`, `Values used`, `Method`; one row per row of the trend file whose series has a value a year (see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)); fields joined by `","`, missing as `NA` |
 | Index over a season (`txx_NDJFM` ..., not in R) | as the annual table of the index, with `season` (`2000/01`, or `2000` for a season inside one year) in place of `time` |
 | Trend file of a season (`trend/trend_NDJFM`, not in R) | as the trend file, `Frequency` the season's code; one row per index of the season with a value |
 
@@ -437,12 +446,14 @@ tables returned by `build_all` the way R does:
   `calculate.spi` and `calculate.spei` pass, `Standardised Precipitation Index` and
   `Standardised Precipitation-Evapotranspiration Index` (`_PRECINDEX_DESCRIPTIONS`).
   `qc/nastatistics` has an empty description, and the trend file
-  `Linear trend statistics` (`index.calc`). The files of a season, which R does not have,
+  `Linear trend statistics` (`index.calc`). The trends of pre-whitened series, which R does
+  not have, have `Linear trend statistics of pre-whitened series (zyp, method zhang)`.
+  The files of a season, which R does not have,
   use the annual definition with `Annual` read as `Seasonal` and the months added
   (`season_definition`): `Seasonal warmest daily TX (November to March)`.
 - **Body:** a header row and data rows, unquoted, joined by `", "` (`write.index.csv`) or
-  `","` (`write.NA.statistics`, the daily EHF/ECF files and the trend file). Missing values
-  (NaN or None) are written as `-99.9`, except in the trend file (`NA`, from `paste`).
+  `","` (`write.NA.statistics`, the daily EHF/ECF files and the trend files). Missing values
+  (NaN or None) are written as `-99.9`, except in the trend files (`NA`, from `paste`).
   Numbers are formatted by `format_r_number`, a port of R's `formatReal`/`scientific`
   (`src/main/format.c`) with 15 significant digits.
 - **All-missing indices:** an index table whose values are missing in every period is not
@@ -813,7 +824,8 @@ takes about 8 s.
 `--base-end` (default 1971-2000, applied to every station, as R's command-line
 arguments), `--workers` (processes; R's `cores_to_use`), `--custom VAR OP VALUE`,
 `--season FIRST LAST` (the same season for every station; see
-[User-defined seasons](#user-defined-seasons)), and
+[User-defined seasons](#user-defined-seasons)), `--trend-method zhang` (for every station; see
+[Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), and
 `--qc`, `--homogeneity`, `--indices`, `--module-option`, `--module-options` (see
 [Modules and plugins](#modules-and-plugins)),
 `--plots` (each station's plots, as `climpact run --plots`) and `--zip` (the whole output
@@ -881,8 +893,8 @@ stops calling it.
 
 | Function | Stages, in order |
 | --- | --- |
-| `modules.run_pipeline(run, modules, progress)`, `outputs.build_all(run, modules, progress)` | `qc:<module>` for each QC module, `homogeneity:<module>`, then `indices:<module>` for each index module. A module with a `progress_steps()` method reports its own steps instead (`<kind>:<module>:<step>`); the built-in index module reports each product (`indices:climpact:spi`, ..., `indices:climpact:trend_file`, `indices:climpact:season_trends`; the two season products report a stage with or without a season). `modules.pipeline_stages(modules)` lists them. The built-in modules give 22 stages. |
-| `batch.run_station(..., progress=)` | `read` (`load_station`), the pipeline's stages, `write` (`write_outputs`): 24 for the built-in modules (5 with no index modules, `ModuleSelection(indices=())`, as the web app's QC job runs it: `read`, `qc:climpact`, `homogeneity:none`, `write`, `zip`). With `plots=True`, then one stage per row of `climate.indices.csv` and per custom-index frequency (`plots:fd_ANN`, ..., `plots:hw`, `plots:spei`, ...; `plots.plot_steps(params)`, 90 for the defaults), with `report=True` a `report` (`climpact.report`), and with `zip=True` a last `zip`: 113 in all (114 with the report) |
+| `modules.run_pipeline(run, modules, progress)`, `outputs.build_all(run, modules, progress)` | `qc:<module>` for each QC module, `homogeneity:<module>`, then `indices:<module>` for each index module. A module with a `progress_steps()` method reports its own steps instead (`<kind>:<module>:<step>`); the built-in index module reports each product (`indices:climpact:spi`, ..., `indices:climpact:trend_file`, `indices:climpact:prewhitened_trend_file`, `indices:climpact:season_trends`; the two season products and the pre-whitened trends report a stage whether or not they are asked for). `modules.pipeline_stages(modules)` lists them. The built-in modules give 23 stages. |
+| `batch.run_station(..., progress=)` | `read` (`load_station`), the pipeline's stages, `write` (`write_outputs`): 25 for the built-in modules (5 with no index modules, `ModuleSelection(indices=())`, as the web app's QC job runs it: `read`, `qc:climpact`, `homogeneity:none`, `write`, `zip`). With `plots=True`, then one stage per row of `climate.indices.csv` and per custom-index frequency (`plots:fd_ANN`, ..., `plots:hw`, `plots:spei`, ...; `plots.plot_steps(params)`, 90 for the defaults), with `report=True` a `report` (`climpact.report`), and with `zip=True` a last `zip`: 116 in all (117 with the report) |
 | `batch.run_batch(..., progress=)` | a `BatchProgress`, `progress(station, stage, step, total)`: each station's `run_station` stages, with its name |
 | `gridded.write_grid_thresholds(..., progress=)` | `rechunk` once per time slab if the input is rechunked first (see [Rechunking](#rechunking-inputs-chunked-by-time-step)), then `thresholds` once per block (this replaces the earlier `progress(done, total)`) |
 | `gridded.write_grid_indices(..., progress=)` | `rechunk` once per time slab if rechunked, then `indices` once per block |
@@ -3127,6 +3139,110 @@ to the lines of the trend file that start with `spi` or `spei`
 (`LIBM_SENSITIVE_LINES`), and only on those platforms; on glibc x86_64 (CI) the whole
 file must be text-identical.
 
+### Trends of pre-whitened series (not in R)
+
+Climpact for R tests each trend on the series as it is: `zyp.sen` and `confint.zyp` (see
+[Trend file](#trend-file)), which take the years to be independent. Where one year
+resembles the next, that finds too many significant trends. zyp, the package R's Climpact
+already uses, has `zyp.trend.vector`, which removes the lag-1 autocorrelation first
+("pre-whitening"); Climpact never calls it.
+
+With `IndexParams(trend_method="zhang")` (`climpact run --trend-method zhang`, `climpact
+batch --trend-method zhang`; #410) Python also writes
+`trend/<station>_trend_prewhitened.csv` (`trend/trend_prewhitened`;
+`prewhitened_trend_file` in `products/trends.py`, a derived product). It is off by
+default. With it or without it the trend file and every other table are the same
+(`tests/test_prewhitening.py::test_the_method_adds_a_file_and_changes_none`), and the
+web app, the plots and the report still use the trend file's trends.
+
+**The method** is `zyp.trend.vector(y, method = "zhang")` of zyp 0.11-1 (`zyp.zhang`:
+Zhang's iterative pre-whitening, as in Wang and Swail, 2001), ported as
+`climpact.trends.zyp_zhang`:
+
+- `c` is the lag-1 autocorrelation of the series, R's `acf(y, lag.max = 1, na.action =
+  na.pass)` (`lag1_autocorrelation`). If it is below 0.05 the series is left as it is.
+- Otherwise the trend is the Sen's slope of `(y[t+1] - c y[t]) / (1 - c)`, and `c` is
+  calculated again on the series without that trend. The two are repeated, at most 500
+  times, until `c` changes by at most 0.0001 and either the trend changes by at most 0.1%
+  or `c` is below 0.05.
+- The slope, its 95% bounds (`sen_slope`, `confint_zyp`, as the trend file) and the
+  Mann-Kendall p-value (`mann_kendall_p`) are those of the last such series, with `x` the
+  position in the series (`1, 2, ...`, zyp's default), so the slope is per year as in
+  the trend file.
+- Pre-whitening pairs each value with the one before it, so it loses the first value and
+  the value after each gap: `Values used` is the number of pairs of neighbouring years
+  that both have a value.
+- zyp gives no trend (`NA`) for a constant series, a series with at most 3 values, with
+  fewer than 3 values that are not zero, or with values in less than 10% of its years.
+  Climpact's own rule comes first, as for the trend file (`min_trend_data`: at least 10
+  values and 70% of the series; `prewhitened_trend`).
+
+`zyp_yuepilon` ports zyp's other method (`method = "yuepilon"`, trend-free pre-whitening)
+and is tested the same way, but `IndexParams` does not accept it (`TREND_METHODS` is
+`("zhang",)`): on the annual series of the 14 reference stations it made 13 trends
+significant that are not so without it, `zhang` 2 (#410).
+
+**The rows** are those of the trend file whose series has a value a year, in the trend
+file's order and with its `Index`, `Frequency`, `StartYear` and `EndYear`: the annual
+indices, the `DJF`, `MAM`, `JJA` and `SON` rows of the monthly ones, and the month rows of
+SPI and SPEI (`_TrendWriter(..., yearly=True)`, the trend file's own row sequence). The
+`monthly` rows are left out, because the lag-1 autocorrelation of a monthly series is
+mostly the seasonal cycle, and so is `tx95t`, which is not a series in time. For the
+default parameters that is 203 rows where the trend file has 238. The trend file of a
+season (`trend/trend_NDJFM`) has no pre-whitened counterpart.
+
+| Column | Value |
+| --- | --- |
+| `Lower bound`, `Slope`, `Upper bound` | Sen's slope and its 95% bounds of the pre-whitened series, per year (zyp's `lbound`, `trend`, `ubound`) |
+| `P-value` | the Mann-Kendall p-value of the pre-whitened series (zyp's `sig`, Kendall's `sl`) |
+| `Pre-whitened` | `no` when the series' own autocorrelation was below 0.05, so the slope and bounds are the trend file's; `yes` otherwise |
+| `Autocorrelation` | zyp's `autocor`: for `no`, the autocorrelation of the series; for `yes`, the one removed at the last step, that of the series without its trend. That one can be below 0.05, or negative (at Sydney, in 30 and 14 of the 105 pre-whitened rows) |
+| `Values used` | the number of values the trend was calculated on |
+| `Method` | `zhang` |
+
+**Differences from the trend file's rows**, other than the pre-whitening:
+
+| Trend file (R) | Pre-whitened trends |
+| --- | --- |
+| A series of zeros, or any constant series with enough values, has a slope and bounds of 0 | `NA`: zyp gives no trend. At Sydney 35 of the 203 rows (frost days and other counts that are 0 in every year), at Dublin 28, at Potsdam 19; every one has a slope of 0 in the trend file |
+| No p-value | `P-value`. The interval and the p-value can disagree: a count of whole days has many equal pairs of years, and then a bound can be exactly 0 with p < 0.05 (at Dublin, 8 of the 164 rows with a trend). "Significant" in Climpact means the interval excludes zero |
+| `x` is `0, 1, ...` | `x` is `1, 2, ...`, as zyp's default; the slope and bounds do not depend on it |
+
+**Checked against zyp.** `tests/data/r_prewhitening.R` runs `zyp.trend.vector` with both
+methods, in the reference image (zyp 0.11.1, Kendall 2.2.2), on the annual index series of
+the reference runs `sydney`, `dublin` and `potsdam` (R's own index files) and on seven
+synthetic series: autocorrelated, autocorrelated with gaps, noise, negative
+autocorrelation, counts with ties, constant, and zeros. Its output is
+`tests/data/r_prewhitening.txt`: 189 series, 378 results.
+`tests/test_prewhitening.py::test_each_series_has_zyps_result` requires the lower bound,
+slope, upper bound and autocorrelation to be identical bit for bit, the number of
+iterations and of values used to be equal, and the p-value to agree to 1e-6, for both
+methods; all 378 do. Two details of R needed for that:
+
+- **`acf` arithmetic.** The series is centred on `colMeans`, whose sum is in extended
+  precision without the second pass of `mean` (`rnumerics.r_col_mean`); the sums of squares
+  and of lagged products are plain double sums in order; the lag-1 sum is divided by the
+  number of pairs plus one, the variance by the number of values; and the correlation is
+  the covariance over `sqrt(variance)` squared (`filter.c`, `acf`).
+- **The p-value is single precision.** Kendall's Fortran returns `sl` as a `REAL`, so R's
+  value has about 7 digits; `mann_kendall_p` calculates it in double precision. The file's
+  p-value therefore agrees with R's to 1e-6, not to the last digit.
+
+The probe prints the exact doubles it tested (a `y` line per series, in hexadecimal) and
+the test takes them from there instead of reading the index files itself: R's `read.csv`
+does not round every 15-digit decimal to the same double as Python (one value of
+`potsdam`'s `EHF-HWLS` differs by one unit in the last place), which changes the last bits
+of a slope.
+
+**Effect on Sydney** (203 rows): 37 have no trend (2 of them none in the trend file
+either), 61 are not pre-whitened and equal the trend file's, and 105 are pre-whitened, 94
+of them with a different slope or bound. By the interval, 65 trends are significant in the
+trend file and 67 pre-whitened: none is lost, and the 2 gained have a bound of exactly 0
+in the trend file. At Dublin 73 and 69 (8 lost, 4 gained); at Potsdam 88 and 88 (4 lost, 4
+gained). The correction changes little at these three stations, as their annual series
+have little autocorrelation; on all 14 reference stations' annual series, with zyp's
+p-value, 40 of 430 significant trends were lost and 2 gained (#410).
+
 ### Station input
 
 | R behaviour | Python |
@@ -3378,6 +3494,9 @@ Measured on an Apple M-series laptop (one process), before and after #23:
 | `climpact run` for Sydney (including about 2 s of imports) | 16.6 s | 5.2 s |
 | `climpact batch`, Climpact's two sample stations, `--workers 2` | 19.1 s | 8-9 s |
 | Full test suite (15 runs, text comparison, batch test) | 202 s | 55 s |
+
+With `trend_method="zhang"` the build of Sydney takes about 1 s longer (2.0 s to 3.0 s, #410):
+zyp's method calculates Sen's slope again at each of its iterations.
 
 The build is `build_all`, after `load_station`. Profiling (cProfile) on Sydney before #23
 showed three causes, fixed without changing any output (all 1,662 files written for the 15
@@ -5770,7 +5889,7 @@ stop and crash together. `runworker --once` runs every kind in one lane.
 - *Progress* from the core is kept in memory and written at most every
   `JOB_PROGRESS_INTERVAL` (0.5 s) and at the last step, with
   `UPDATE ... WHERE status='running' AND cancel_requested=false`: a station run with plots
-  has 113 stages in a few seconds, which costs a handful of writes. The update changing no
+  has 116 stages in a few seconds, which costs a handful of writes. The update changing no
   row means the job was cancelled.
 - *Heartbeat*: a thread updates the running job's `heartbeat_at` and the worker's
   `seen_at` every `JOB_HEARTBEAT_SECONDS` (10), and picks up a cancel request, so it is

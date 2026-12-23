@@ -12,7 +12,8 @@ R has no EHF definition on this screen: station runs always use Nairn and Fawcet
 ("NF13", the only definition ``climdex.hwEHF`` accepts); the page says so.
 
 Additions over R, all optional: the custom index can be left out (R always calculates
-it), and the plots and the zip file can be skipped (both on by default, as in R).
+it), the plots and the zip file can be skipped (both on by default, as in R), and the
+trends can allow for autocorrelation (off by default, #474).
 """
 
 from __future__ import annotations
@@ -55,6 +56,8 @@ PARAM_FIELDS = (
     "rnnmm",
     "spei_months",
 )
+
+TREND_METHOD = "zhang"  # climpact.config.TREND_METHODS's one method, without importing it
 
 
 def _days(label, help_text, initial, minimum=1, maximum=None, required_message=""):
@@ -110,6 +113,7 @@ class IndexParamsForm(forms.Form):
         "rnnmm": ("rnnmm",),
         "spei_months": ("spei_months",),
         "custom": ("custom_enabled", "custom_variable", "custom_operator", "custom_threshold"),
+        "trends": ("prewhiten",),
     }
 
     plot_title = forms.CharField(
@@ -185,6 +189,13 @@ class IndexParamsForm(forms.Form):
         required=False,
         error_messages={"invalid": _("Enter the threshold as a number, e.g. 40.")},
         widget=forms.NumberInput(attrs={"step": "any", "inputmode": "decimal"}),
+    )
+
+    prewhiten = forms.BooleanField(
+        label=_("Allow for autocorrelation"),
+        required=False,
+        initial=False,
+        help_text=_("Off in Climpact for R. Fewer trends are significant by chance."),
     )
 
     plots = forms.BooleanField(
@@ -295,7 +306,11 @@ class IndexParamsForm(forms.Form):
                 operator=data.get("custom_operator") or ">",
                 threshold=float(data.get("custom_threshold") or 0.0),
             )
-        return IndexParams(**{name: data[name] for name in PARAM_FIELDS}, custom=custom)
+        return IndexParams(
+            **{name: data[name] for name in PARAM_FIELDS},
+            custom=custom,
+            trend_method=TREND_METHOD if data.get("prewhiten") else None,
+        )
 
     def job_params(self) -> dict:
         """The ``params`` of the ``station`` runner (``jobs.runners.index_params``)."""
@@ -310,6 +325,9 @@ class IndexParamsForm(forms.Form):
             if data.get("custom_enabled")
             else None
         )
+        # Only when it is on, so that the settings saved before #474 stay the same ones.
+        if data.get("prewhiten"):
+            params["trend_method"] = TREND_METHOD
         return params
 
 
@@ -326,6 +344,7 @@ def initial_from_params(
             initial["custom_variable"] = custom.get("variable", "TN")
             initial["custom_operator"] = custom.get("operator", ">")
             initial["custom_threshold"] = custom.get("threshold", 0.0)
+    initial["prewhiten"] = bool(params.get("trend_method"))
     initial["plot_title"] = plot_title
     initial["plots"] = plots
     initial["zip"] = zip

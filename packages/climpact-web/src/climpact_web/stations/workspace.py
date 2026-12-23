@@ -1000,6 +1000,7 @@ def settings_count(settings: dict) -> int:
     }
     if "custom" in params and params["custom"] != default_custom:
         count += 1
+    count += bool(params.get("trend_method"))
     count += bool(plot_title) + (not plots) + (not zip_) + (not report)
     return count
 

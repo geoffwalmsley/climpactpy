@@ -17,7 +17,7 @@ trend_grid.Grid, trends_page, trends_csv, trends_waiting).
   <div class="trends__head">
     <div>
       <h2 id="trends-title" class="m-0">{% translate "Trends across stations" %}</h2>
-      <p class="m-0 mt-1 text-sm text-text-muted">{% translate "Sen's slope per decade. Filled cells: the 95% interval excludes zero. Select a column to see it on the right." %}</p>
+      <p class="m-0 mt-1 text-sm text-text-muted">{% translate "Sen's slope per decade. Filled cells: the 95% interval excludes zero. Select a column to see it on the right." %}{% if trends.allows %} {% translate "Trends of yearly values allow for autocorrelation." %}{% endif %}</p>
     </div>
     <div class="trend-legend text-xs" role="group" aria-label="{% translate 'Key' %}">
       <span>{% translate "Decrease" %}</span>

@@ -665,7 +665,8 @@ def _trend_method_argument(parser) -> None:
         default=None,
         help="also write NAME_trend_prewhitened.csv: the trends of the yearly series with "
         "their lag-1 autocorrelation removed (zhang: the iterative pre-whitening of the R "
-        "package zyp), with their p-values; the trend file itself stays as R writes it "
+        "package zyp), with their p-values, and use them in the plots and the PDF report; the "
+        "trend file itself stays as R writes it "
         "(default: none)",
     )
 

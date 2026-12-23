@@ -245,6 +245,7 @@ SECTIONS = (
         ],
     ),
     S("calculate.custom", _("Your own index"), ["param.custom"]),
+    S("calculate.trends", _("Trends"), ["param.trend_method", "trend.significance"]),
     S(
         "calculate.ehf",
         _("Heatwave definition"),

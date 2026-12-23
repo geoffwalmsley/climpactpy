@@ -40,8 +40,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   zhang` and `IndexParams(trend_method="zhang")` also write
   `<station>_trend_prewhitened.csv`: each yearly trend with the lag-1 autocorrelation removed
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
-  whether the series was pre-whitened, and the number of years the test used. Off by
-  default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+  whether the series was pre-whitened, and the number of years the test used. The plots, the
+  PDF report and `Results.trends` then use these trends and say so. Off by default; the trend
+  file and every other table are unchanged. In the web app (#474) it is "Allow for
+  autocorrelation" in a workspace's index settings: every page that calls a trend significant
+  names the method, and the trends of all stations have a new last column, `autocorrelation`.
 - **A methods text and its references** (#414), on the Files of a workspace and of each
   station: paragraphs for a paper that say what was calculated (the stations, their years and
   variables, the quality thresholds, the break tests, the base period, the settings that are

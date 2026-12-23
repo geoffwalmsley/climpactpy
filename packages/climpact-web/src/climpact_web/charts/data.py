@@ -428,6 +428,8 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
             "p_value": trend.p_value,
             "label": _("Sen's slope trend"),
         }
+        if trend.prewhitened:
+            payload["trend"]["method"] = trend.method
     payload["summary"] = index_summary(payload, plot.units)
     return payload
 
@@ -496,6 +498,8 @@ def index_summary(payload: dict, core_units: str) -> str:
             text += " " + _("The interval excludes zero: significant at the 5% level.")
         else:
             text += " " + _("The interval includes zero: not significant at the 5% level.")
+        if method := trend.get("method"):
+            text += " " + _("Autocorrelation removed (%(method)s).") % {"method": method}
         parts.append(text)
     elif (
         payload.get("trend_note", True)

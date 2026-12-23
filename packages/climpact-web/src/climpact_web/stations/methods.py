@@ -15,6 +15,7 @@ details are Crossref's and DataCite's (checked on 24 December 2026).
 from __future__ import annotations
 
 from dataclasses import dataclass
+from urllib.parse import quote
 
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
@@ -50,7 +51,8 @@ class Reference:
 
     @property
     def url(self) -> str:
-        return f"https://doi.org/{self.doi}" if self.doi else self.link
+        # An old Journal of Climate DOI has angle brackets in it.
+        return f"https://doi.org/{quote(self.doi, safe='/():;')}" if self.doi else self.link
 
     @property
     def short_authors(self) -> str:
@@ -153,6 +155,19 @@ ZYP = Reference(
     "zyp: Zhang + Yue-Pilon trends package",
     "Comprehensive R Archive Network",
     doi="10.32614/CRAN.package.zyp",
+)
+WANG_SWAIL = Reference(
+    "wang2001changes",
+    "article",
+    (("Wang", "Xiaolan L."), ("Swail", "Val R.")),
+    2001,
+    "Changes of extreme wave heights in Northern Hemisphere oceans and related atmospheric "
+    "circulation regimes",
+    "Journal of Climate",
+    "14",
+    "10",
+    "2204–2221",
+    "10.1175/1520-0442(2001)014<2204:COEWHI>2.0.CO;2",
 )
 PERKINS = Reference(
     "perkins2013measurement",
@@ -363,6 +378,8 @@ def references(record: dict) -> list[Reference]:
     """The works the text cites, by author."""
     stations = calculated(record)
     found = [software_reference(record), climpact_r_reference(), ZHANG_2011, SEN, ZYP]
+    if record["settings"]["indices"].get("trend_method"):
+        found.append(WANG_SWAIL)
     if _have(stations, "TX") or _have(stations, "TN"):
         found.append(ZHANG_2005)
     if _have(stations, "TX", "TN"):
@@ -680,11 +697,17 @@ def _indices(record: dict, stations: list[dict]) -> str:
 
 
 def _trends(record: dict) -> str:
-    return _(
+    text = _(
         "Trends are Sen's slopes (%(sen)s) with 95%% confidence intervals, as the R package "
         "zyp calculates them (%(zyp)s), for series with at least 10 values and 70%% of their "
         "years. A trend is called significant when its interval excludes zero."
     ) % {"sen": SEN.cited, "zyp": ZYP.cited}
+    if method := record["settings"]["indices"].get("trend_method"):
+        text += " " + _(
+            "The lag-1 autocorrelation of the yearly series was removed first, by iterative "
+            "pre-whitening (%(wang)s; zyp's method %(method)s)."
+        ) % {"wang": WANG_SWAIL.cited, "method": method}
+    return text
 
 
 def paragraphs(record: dict) -> list[str]:

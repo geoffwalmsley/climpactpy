@@ -70,7 +70,9 @@ from climpact_web.stations.models import Station, Workspace
 
 FILE_NAME = "climpact_workspace.zip"
 FORMAT = "climpact-workspace"
-FORMAT_VERSION = 2  # 2: break detection's settings and station history file (#367)
+# 2: break detection's settings and station history file (#367). 3: trends that allow for
+# autocorrelation (#474), written only when they do, so an older version opens the others.
+FORMAT_VERSION = 3
 MANIFEST = "workspace.json"
 HISTORY = "station_history.csv"
 METADATA = "metadata.txt"
@@ -174,15 +176,16 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
                 **_source(station),
             }
         )
+    chosen = settings_record(space)
     return {
         "format": FORMAT,
-        "format_version": FORMAT_VERSION,
+        "format_version": 3 if "trend_method" in chosen["indices"]["params"] else 2,
         "software": (
             f"climpact {workspace.core_version()} (Python port of Climpact {CLIMPACT_VERSION})"
         ),
         "created": created.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "name": space.name,
-        "settings": settings_record(space),
+        "settings": chosen,
         "stations": records,
     }
 
@@ -421,7 +424,11 @@ def check_settings(record) -> tuple[int, int, dict, dict]:
     from django import forms
 
     from climpact_web.stations.forms import QCParamsForm
-    from climpact_web.stations.forms_indices import IndexParamsForm, initial_from_params
+    from climpact_web.stations.forms_indices import (
+        TREND_METHOD,
+        IndexParamsForm,
+        initial_from_params,
+    )
 
     if not isinstance(record, dict):
         raise _damaged(_("its settings are missing."))
@@ -447,6 +454,8 @@ def check_settings(record) -> tuple[int, int, dict, dict]:
     custom = chosen["params"].get("custom")
     if custom is not None and not isinstance(custom, dict):
         raise _damaged(_("its custom index is not one."))
+    if chosen["params"].get("trend_method") not in (None, TREND_METHOD):
+        raise _damaged(_("its trend method is not known."))
     title = chosen.get("plot_title", "")
     if not isinstance(title, str) or not all(
         isinstance(chosen.get(k, True), bool) for k in ("plots", "zip", "report")

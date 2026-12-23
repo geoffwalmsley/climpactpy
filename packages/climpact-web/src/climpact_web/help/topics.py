@@ -490,6 +490,18 @@ HAND_WRITTEN = (
         "indices",
         "your-own-index",
     ),
+    T(
+        "param.trend_method",
+        _("Allow for autocorrelation"),
+        _(
+            "When one year resembles the next, the years are not independent and too many "
+            "trends look significant. This removes the resemblance first (the zyp package's "
+            "zhang pre-whitening), from yearly values only. It also gives a trend file with "
+            "p-values."
+        ),
+        "trends",
+        "autocorrelation",
+    ),
     # ---- Trends -----------------------------------------------------------------------
     T(
         "trend.sen_slope",

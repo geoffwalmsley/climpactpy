@@ -304,6 +304,9 @@ def params_summary(params) -> list[dict]:
             return _("none")
         return f"{custom.variable} {custom.operator} {custom.threshold:g} ({custom.name})"
 
+    def trend_text(method):
+        return _("removed (%(method)s)") % {"method": method} if method else _("not removed")
+
     default = IndexParams()
     rows = [
         ("wsdi_days", _("Days for WSDId"), days),
@@ -316,6 +319,7 @@ def params_summary(params) -> list[dict]:
         ("rnnmm", _("Precipitation amount for Rnnmm"), lambda v: unit(v, _("mm"))),
         ("spei_months", _("Extra SPI and SPEI time scale"), months),
         ("custom", _("Custom threshold index"), custom_text),
+        ("trend_method", _("Autocorrelation in trends"), trend_text),
     ]
     return [
         {
@@ -599,6 +603,7 @@ def dashboard_context(request, analysis, source, run) -> dict:
         "total": len(run.cards),
         "significant_count": sum(1 for c in run.cards if c.significant),
         "mean_trend": mean_trend,
+        "trend_method": source.params.trend_method,
         "settings_line": settings_line(source.params),
         "downloads": downloads(source),
         "from_batch": source.from_batch,
@@ -751,7 +756,7 @@ def result(request, workspace_id, slug, key):
         r["selected"] = r["when"] == at
     low = index_page.low_is_record(card.key)
     context.update(
-        trend=results_model.trend_summary(plot),
+        trend=results_model.trend_summary(plot, source.params.trend_method),
         series_name=index_detail.series_name(card, plot),
         charts=charts,
         views=views,

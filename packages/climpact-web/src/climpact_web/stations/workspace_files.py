@@ -61,9 +61,15 @@ METHODS_FILE = "methods.txt"
 BIBTEX_FILE = "references.bib"
 RIS_FILE = "references.ris"
 TREND_METHOD = "Sen's slope per decade, 95% interval (zyp); significant when it excludes zero"
+# With the workspace's trends that allow for autocorrelation (#474).
+TREND_METHOD_REMOVED = (
+    "Sen's slope per decade, 95% interval (zyp), yearly series without their lag-1 "
+    "autocorrelation (zyp.trend.vector, method {method}); significant when it excludes zero"
+)
 TRENDS_COLUMNS = ("station", "index", "slope", "lower", "upper", "significant", "years_used")
 TRENDS_UNITS = "units"  # after the board's columns: what the slope is in, "°C/decade"
 TRENDS_OUT_OF_DATE = "out_of_date"  # yes: the station's results are from before a change
+TRENDS_METHOD = "autocorrelation"  # what allowed for it in this trend ("zhang"), or nothing
 INDICES_COLUMNS = ("station", "index", "year", "month", "value")
 # The station's R files, the columns of the by-station table, in the board's order.
 COLUMNS = ("folder", "report", "all_plots", "trends", "thresholds", "missing", "quality")
@@ -182,7 +188,10 @@ def _results(entry: Entry):
 
 
 def _years_used(plot) -> int:
-    """The years with a value in a series (monthly: the years with any month)."""
+    """The years with a value in a series (monthly: the years with any month), or those a
+    trend without autocorrelation was calculated on (#474)."""
+    if plot.trend is not None and plot.trend.valid and plot.trend.prewhitened:
+        return plot.trend.used
     return len({math.floor(x) for x, v in zip(plot.x, plot.values, strict=False) if v == v})
 
 
@@ -190,7 +199,7 @@ def trends_csv(items: list[Entry]) -> str:
     """The trend of every station's every index, as the Indices show it: per decade."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE))
+    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE, TRENDS_METHOD))
     for entry in items:
         if entry.source is None:
             continue
@@ -211,7 +220,8 @@ def trends_csv(items: list[Entry]) -> str:
                 values = ("", "", "", "")
             units = numbers.trend_unit_key(card.units)
             units = f"{units}/decade" if units else "per decade"
-            row = (entry.name, card.code, *values, _years_used(plot), units, out_of_date)
+            method = trend.get("method", "")
+            row = (entry.name, card.code, *values, _years_used(plot), units, out_of_date, method)
             writer.writerow(row)
     return out.getvalue()
 
@@ -273,6 +283,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
             record["results"] = f"none ({entry.why})"
         stations.append(record)
     index_settings = workspace.workspace_settings(space)
+    method = index_settings["params"].get("trend_method")
     return {
         "software": f"climpact {version} (Python port of Climpact {CLIMPACT_VERSION})",
         "created": created.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -284,7 +295,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
             "indices": index_settings["params"],
             "break_detection": breaks.provenance(space),
         },
-        "trend": TREND_METHOD,
+        "trend": TREND_METHOD_REMOVED.format(method=method) if method else TREND_METHOD,
         "stations": stations,
     }
 

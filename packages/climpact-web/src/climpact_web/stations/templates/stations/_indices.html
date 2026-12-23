@@ -32,7 +32,7 @@ page only).
       {% endfor %}
     </fieldset>
     <label class="filter-rail__check"><input type="checkbox" name="significant" value="1"{% if significant %} checked{% endif %}>{% translate "Significant only" %}</label>
-    <p class="filter-rail__note">{% translate "Significant: the 95% interval of Sen's slope excludes zero." %}</p>
+    <p class="filter-rail__note">{% translate "Significant: the 95% interval of Sen's slope excludes zero." %}{% if trend_method %} {% translate "Trends of yearly values allow for autocorrelation." %}{% endif %}</p>
     {% translate "How to read the table" as read_label %}{% section_help "results.catalogue" label=read_label quiet=True %}
     {% if sort and sort != default_sort %}<input type="hidden" name="sort" value="{{ sort }}"><input type="hidden" name="dir" value="{{ direction }}">{% endif %}<input type="hidden" name="show" value="{{ selected }}">
     <div class="filters__submit" data-results-submit>

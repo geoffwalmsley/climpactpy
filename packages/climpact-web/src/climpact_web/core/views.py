@@ -677,12 +677,15 @@ def indices_demo() -> dict:
             x=[float(y) for y in years],
             step="year",
             bars=False,
-            trend=SimpleNamespace(valid=True, intercept=mean - slope * 3.95, slope=slope / 10),
+            trend=SimpleNamespace(
+                valid=True, intercept=mean - slope * 3.95, slope=slope / 10, prewhitened=False
+            ),
         )
         trend = {
             "valid": True,
             "per_decade_text": numbers.per_decade(slope, units),
             "interval_text": numbers.interval(lower, upper, units),
+            "method_text": _("Sen's slope (zyp)"),
         }
         card = {
             "key": key,

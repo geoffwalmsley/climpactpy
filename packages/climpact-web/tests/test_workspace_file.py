@@ -344,9 +344,9 @@ def test_malformed_json_is_refused(client, good):
 def test_a_file_of_another_format_or_a_newer_version_is_refused(client, good):
     other = with_manifest(good, lambda r: r.update(format="something-else"))
     assert "names no workspace format" in refused(client, other)
-    newer = with_manifest(good, lambda r: r.update(format_version=3))
+    newer = with_manifest(good, lambda r: r.update(format_version=4))
     message = refused(client, newer)
-    assert "saved by a newer version of Climpact (format 3; this one reads format 2)" in message
+    assert "saved by a newer version of Climpact (format 4; this one reads format 3)" in message
     missing = with_manifest(good, lambda r: r.pop("format_version"))
     assert "has no format version" in refused(client, missing)
 

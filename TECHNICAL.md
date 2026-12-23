@@ -361,7 +361,7 @@ index products take any leading dimensions.
 | `spei_months` | 24 | custom SPI/SPEI scale (outputs named `24month_spi_MON`, `24month_spei_MON`) |
 | `custom` | TN > 0 | custom threshold index (output named `TNgt0`) |
 | `season` | none | a `Season(first, last)`: the indices over those months as well (outputs named `txx_NDJFM`; see [User-defined seasons](#user-defined-seasons)) |
-| `trend_method` | none | `"zhang"` (the one name in `config.TREND_METHODS`; any other is a `ValueError`): the trends of the pre-whitened yearly series as well (`trend/trend_prewhitened`; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)) |
+| `trend_method` | none | `"zhang"` (the one name in `config.TREND_METHODS`; any other is a `ValueError`): the trends of the pre-whitened yearly series as well (`trend/trend_prewhitened`), which the plots, the PDF report and `Results.trends` then use (see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)) |
 
 Parameter values in output names are formatted as R's `paste` does (`30`, not `30.0`).
 
@@ -417,6 +417,7 @@ Table layouts follow R's `write.index.csv`:
 | Trends of pre-whitened series (`trend/trend_prewhitened`, not in R) | the trend file's columns, then `P-value`, `Pre-whitened` (`yes` or `no`), `Autocorrelation`, `Values used`, `Method`; one row per row of the trend file whose series has a value a year (see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)); fields joined by `","`, missing as `NA` |
 | Index over a season (`txx_NDJFM` ..., not in R) | as the annual table of the index, with `season` (`2000/01`, or `2000` for a season inside one year) in place of `time` |
 | Trend file of a season (`trend/trend_NDJFM`, not in R) | as the trend file, `Frequency` the season's code; one row per index of the season with a value |
+| Trends of a season's pre-whitened series (`trend/trend_NDJFM_prewhitened`, not in R) | the columns of `trend/trend_prewhitened`, the rows of the season's trend file |
 
 `time` is the year (as a number) for annual tables and `"YYYY-MM"` for monthly tables.
 The standardised column is `(x - mean) / sd` over all non-missing periods, using the sample
@@ -3152,8 +3153,24 @@ batch --trend-method zhang`; #410) Python also writes
 `trend/<station>_trend_prewhitened.csv` (`trend/trend_prewhitened`;
 `prewhitened_trend_file` in `products/trends.py`, a derived product). It is off by
 default. With it or without it the trend file and every other table are the same
-(`tests/test_prewhitening.py::test_the_method_adds_a_file_and_changes_none`), and the
-web app, the plots and the report still use the trend file's trends.
+(`tests/test_prewhitening.py::test_the_method_adds_a_file_and_changes_none`).
+
+**What uses it (#474).** With the method, "significant" everywhere means the pre-whitened
+interval excludes zero. `climpact.plots.index_plots` gives every plotted series with a value
+a year the trend of `climpact.trends.plot_trend(values, method)`, so the plots, the PDF
+report and the web app's screens and files have the same numbers as this file
+(`test_the_plots_and_the_results_use_the_methods_trends`); `climpact.Results.trends` too.
+`PlotTrend.method` says that the method was applied, `prewhitened` whether there was any
+autocorrelation to remove, and `used` how many values were left. Three rules for series the
+file does not settle:
+
+- Monthly series, SPI and SPEI among them, keep their own trend, and the screens say so.
+- The heatwave aspects, which the trend file leaves out, are treated as any yearly series.
+- Where zyp gives no trend (a constant series, or fewer than three values that are not
+  zero) the series keeps its own: a slope of 0 with a bound of 0, so never significant.
+
+The plots name the method in the legend, and the report in its settings and under each table,
+where the seasonal rows come from `trend/trend_prewhitened` and have a p-value.
 
 **The method** is `zyp.trend.vector(y, method = "zhang")` of zyp 0.11-1 (`zyp.zhang`:
 Zhang's iterative pre-whitening, as in Wang and Swail, 2001), ported as
@@ -3188,8 +3205,9 @@ indices, the `DJF`, `MAM`, `JJA` and `SON` rows of the monthly ones, and the mon
 SPI and SPEI (`_TrendWriter(..., yearly=True)`, the trend file's own row sequence). The
 `monthly` rows are left out, because the lag-1 autocorrelation of a monthly series is
 mostly the seasonal cycle, and so is `tx95t`, which is not a series in time. For the
-default parameters that is 203 rows where the trend file has 238. The trend file of a
-season (`trend/trend_NDJFM`) has no pre-whitened counterpart.
+default parameters that is 203 rows where the trend file has 238. A
+season's trends have a file of their own, `trend/trend_NDJFM_prewhitened`
+(`products/seasons.py::season_trends`), with the same columns.
 
 | Column | Value |
 | --- | --- |
@@ -7098,7 +7116,7 @@ and `clean()` then runs the core's `climpact.batch.validate_params` (R's
 `validate_climdexInputParams`) on the `IndexParams` built from them, so the form accepts
 exactly what the core accepts (a test checks every boundary). Each field has its unit, a
 short hint with R's default. The fields are grouped (plots, spell lengths, degree days,
-precipitation and drought, your own index, the heatwave note, files), each group with its
+precipitation and drought, your own index, trends, the heatwave note, files), each group with its
 help in place (a disclosure: the sheet is modal, so the drawer would be behind it), which
 has the groups' `param.*` topics and how the index is named (with 3 days, WSDId
 is written as `wsdi3`; #177). Each group is checked by htmx as it changes
@@ -7106,6 +7124,18 @@ is written as `wsdi3`; #177). Each group is checked by htmx as it changes
 WSDId or CSDId, Rx1day/Rx5day, R10mm/R20mm and the 3, 6 and 12-month scales duplicate
 indices always calculated. R's station screen has no EHF definition (station runs always
 use Nairn and Fawcett 2013, the only one `climdex.hwEHF` accepts); the form says so.
+
+**Trends that allow for autocorrelation (#474)** are one checkbox of the sheet
+(`prewhiten`), off by default. On, the settings' `params` have `trend_method: "zhang"`
+(`IndexParams.trend_method`, see
+[Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)); off, they have no
+such key, so nothing calculated or saved before it is out of date. A batch job has it beside
+its custom index. `results.trend_summary` carries the method to the cards, and each screen
+that calls a trend significant says so: the Indices (a sentence in the rail, "Method" in the
+detail pane), an index's page (its method, the years used and the citation), the trend grid on
+the overview and Compare an index, and Overlay the series. A results page goes by the run it
+shows, not by the setting, so an out-of-date one stays described by its own method. The files
+are below ([Workspace files](#workspace-files)); tests in `tests/test_trend_method.py`.
 
 The form (`_settings_fields.html` in the sheet's `_input_form.html`) was "Adjust and
 recalculate", a disclosure after the catalogue on Results, until #199; it is now the Inputs
@@ -8127,8 +8157,10 @@ and belong to one browser; the file keeps one, or moves it to another computer.
 
 - **Save file** (`/w/<id>/workspace.zip`, `stations:workspace_file`, on each row of
   Workspaces) downloads `climpact_workspace.zip`, made in a temporary file and streamed:
-  - `workspace.json`: `format` `climpact-workspace`, `format_version` 2 (`FORMAT_VERSION`;
-    2 since #367, which added break detection), the software, when it was saved, the
+  - `workspace.json`: `format` `climpact-workspace`, `format_version` 2
+    (since #367, which added break detection), or 3 (`FORMAT_VERSION`) for a workspace whose
+    trends allow for autocorrelation (#474), which an older version would calculate without
+    saying so; the software, when it was saved, the
     workspace's name, its settings with every value filled in (`base_period`,
     `quality_thresholds`, `indices` in `workspace_settings` form, and `break_detection`:
     `on`, `methods`, `variables`, `series`, `level`, `min_years` and `station_history`,
@@ -8179,8 +8211,8 @@ and belong to one browser; the file keeps one, or moves it to another computer.
   compressed size past its first megabyte refused as a zip bomb (a header that understates
   a size fails zipfile's CRC check, "cannot be read"); `workspace.json` not UTF-8 JSON
   (`NaN` and `Infinity` refused) or not an object; another `format`, a missing
-  `format_version` or a newer one ("saved by a newer version of Climpact (format 3; this
-  one reads format 2)"); settings the settings pages would refuse (the base period's two
+  `format_version` or a newer one ("saved by a newer version of Climpact (format 4; this
+  one reads format 3)"); settings the settings pages would refuse (the base period's two
   years in order, `QCParamsForm`, `IndexParamsForm`, booleans for the output options,
   `BreakDetectionForm` for break detection, `workspace_file.check_breaks`); a station
   history file missing, changed since it was saved (its SHA-256), unreadable
@@ -8215,7 +8247,7 @@ A workspace of one station has none: the address leads to its station's Files.
   `<workspace name>_trends.csv` and `<workspace name>_indices.csv`. "What is in the zip"
   (from the batch results page until #234) is under them.
 - **Trends, all stations** (`workspace_files.trends_csv`): `station, index, slope, lower,
-  upper, significant, years_used, units, out_of_date`, one row per station and index: the trend the
+  upper, significant, years_used, units, out_of_date, autocorrelation`, one row per station and index: the trend the
   Indices show (`results.Card.trend` of the index's main series, the annual one where
   there is one), Sen's slope and its 95% bounds **per decade** (R's trend file's annual
   values times 10, monthly times 120), `significant` yes or no (the interval excludes
@@ -8224,7 +8256,9 @@ A workspace of one station has none: the address leads to its station's Files.
   the year and the daily EHF and ECF tables have no row. `units` is a column the board does
   not draw, so the slope's unit is in the file. `out_of_date` (#279) is yes for every row
   of a station whose results are from before a change (`workspace_files.Entry.out_of_date`:
-  its recalculation failed, was not run or was cancelled), no otherwise. A station
+  its recalculation failed, was not run or was cancelled), no otherwise. `autocorrelation`
+  (#474) is `zhang` for a trend calculated with it, whose `years_used` are those left to test,
+  and empty otherwise. A station
   without results, or whose run made no index table (#298), has no row.
 - **Indices, all stations** (`workspace_files.indices_csv`): `station, index, year, month,
   value`, long format: every yearly value (month empty) and monthly value of each

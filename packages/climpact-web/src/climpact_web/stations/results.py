@@ -343,9 +343,27 @@ def _x_label(step: str, x: float) -> str:
     return chart_data._x_label(step, x)
 
 
-def trend_summary(plot) -> dict | None:
+def method_text(trend, asked: str | None) -> str:
+    """How a trend was calculated, for the page that calls it significant. ``asked`` is the
+    run's ``trend_method`` (#474): it leaves the monthly series, and a series with no
+    autocorrelation, as they are."""
+    if not asked:
+        return _("Sen's slope (zyp)")
+    if trend.method is None:
+        return _("Sen's slope (zyp). Autocorrelation is removed from yearly values only")
+    if trend.prewhitened:
+        return _("Sen's slope (zyp), autocorrelation removed (%(method)s)") % {
+            "method": trend.method
+        }
+    return _("Sen's slope (zyp). There was no autocorrelation to remove (%(method)s)") % {
+        "method": trend.method
+    }
+
+
+def trend_summary(plot, asked: str | None = None) -> dict | None:
     """The card's and detail page's trend: per decade, the 95% bounds, significance (the
-    interval excludes zero, as in the trends guide) and direction."""
+    interval excludes zero, as in the trends guide), direction and method (``asked``: the
+    run's ``trend_method``)."""
     trend = plot.trend
     if trend is None:
         return None
@@ -369,6 +387,9 @@ def trend_summary(plot) -> dict | None:
         "p_value": trend.p_value,
         "significant": significant,
         "direction": direction,
+        "method": trend.method or "",
+        "prewhitened": trend.prewhitened,
+        "method_text": method_text(trend, asked),
     }
 
 
@@ -583,7 +604,7 @@ def build(
         card.main = main
         card.definition = _definition(plot.description, card.key)
         card.units = _units(plot)
-        card.trend = trend_summary(plot)
+        card.trend = trend_summary(plot, source.params.trend_method)
         card.spark = sparkline(plot.values, plot.bars, plot.trend)
         card.latest = _latest(plot)
         card.count = len(plot.values)

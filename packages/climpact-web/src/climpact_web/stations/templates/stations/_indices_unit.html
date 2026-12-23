@@ -38,6 +38,8 @@ IndexParamsForm.UNITS), analysis.
       {% include "components/field.html" with field=form.custom_threshold unit=unit narrow=True %}
     </div>
   </fieldset>
+  {% elif group == "trends" %}
+  {% include "components/field.html" with field=form.prewhiten %}
   {% endif %}
   {% for key, notes in form.warnings.items %}{% if key == group %}{% for note in notes %}
   <p class="field__warning">{% icon "warning" %}<span>{{ note }}</span></p>

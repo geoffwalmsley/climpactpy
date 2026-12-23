@@ -2706,6 +2706,7 @@ def test_polish_layout_menu_and_flag_toggle(chrome, site):
         # 390px: one row of header, the links behind the menu, then shown by it.
         assert header_is_one_row(c)
         assert not c.evaluate(visible.format(json.dumps(".site-nav")))
+        assert not c.evaluate(visible.format(json.dumps(".site-header__start")))  # #484
         assert c.evaluate(visible.format(json.dumps(".site-menu > summary")))
         assert not c.evaluate(visible.format(json.dumps(".site-menu__panel a")))
         c.evaluate("document.querySelector('.site-menu > summary').focus()")

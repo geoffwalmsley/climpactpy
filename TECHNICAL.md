@@ -2117,15 +2117,15 @@ the scientific stack, and the cores are shared).
   grouped where their module-scoped fixtures are shared: `test_drought.py` and
   `test_ehf.py` (`tests/conftest.py`), `test_page_budget.py` and `test_accessibility.py`
   (`packages/climpact-web/tests/conftest.py`). Every other test is handed to whichever
-  worker is free. A group's name is appended to the test id (`...[sydney/indices/fd_ANN]@station-sydney`).
-- **pytest version.** pytest-xdist 3.8.0 adds the group to the test id by setting
-  `item._nodeid`, which pytest 9.2 no longer reads: with 9.2, `--dist loadgroup` silently
-  ignores every `xdist_group` and each worker rebuilds every station and grid it gets a test
-  of (the default run then took almost five times the serial run's CPU time, and was only
-  2.3 times faster).
-  This is pytest-xdist#1386, fixed on its master branch after 3.8.0, so the dev groups pin
-  `pytest<9.2`; remove the pin with the first pytest-xdist release that has the fix, and
-  check that the ids still carry the groups or that each group still runs in one worker.
+  worker is free.
+- **pytest version.** The dev groups ask for pytest-xdist 3.9.0 or later. Up to 3.8.0 it
+  added the group to the test id by setting `item._nodeid`, which pytest 9.2 no longer
+  reads: `--dist loadgroup` then silently ignored every `xdist_group`, and each worker
+  rebuilt every station and grid it got a test of (pytest-xdist#1386; the pin `pytest<9.2`
+  until #186). From 3.9.0 the groups travel beside the ids, so an id no longer ends in
+  `@<group>`. To check that the groups are kept, record each test's group and
+  `PYTEST_XDIST_WORKER` in a `pytest_runtest_setup` hook: every group has one worker
+  (56 groups, 5,864 tests on 2026-12-24).
 - **Threads.** The main process sets `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`,
   `MKL_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS`, `NUMEXPR_NUM_THREADS` and `DASK_NUM_WORKERS`
   to 1 before it starts the workers, which inherit them (`pytest_configure` in both

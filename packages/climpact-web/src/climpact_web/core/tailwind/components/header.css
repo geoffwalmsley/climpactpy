@@ -137,8 +137,9 @@
       position: relative;
     }
 
-    /* It is a link of the menu here. */
-    .site-header__start {
+    /* It is a link of the menu here. Two classes: `.button`, later in the stylesheet, sets
+       its display too. */
+    .site-header .site-header__start {
       display: none;
     }
 

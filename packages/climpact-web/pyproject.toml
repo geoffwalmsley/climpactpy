@@ -60,12 +60,11 @@ postgres = [
 [dependency-groups]
 # The web package's development tools (PEP 735). The root pyproject.toml's group has these too.
 dev = [
-    # Below 9.2 until pytest-xdist releases its fix for pytest 9.2 node ids (pytest-xdist
-    # #1386, fixed after 3.8.0): with 3.8.0 and pytest 9.2, --dist loadgroup ignores xdist_group.
-    "pytest>=8,<9.2",
+    "pytest>=8",
     "pytest-django>=4.9",
-    # Runs the tests in parallel (-n auto in the pytest settings, #181)
-    "pytest-xdist>=3.6",
+    # Runs the tests in parallel (-n auto in the pytest settings, #181). From 3.9.0, as with an
+    # earlier one and pytest 9.2, --dist loadgroup ignores xdist_group (pytest-xdist#1386).
+    "pytest-xdist>=3.9",
     "ruff>=0.8",
     # The accessibility tests (#83) drive the installed Chrome over the DevTools protocol.
     "websocket-client>=1.8",

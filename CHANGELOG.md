@@ -42,6 +42,14 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
   whether the series was pre-whitened, and the number of years the test used. Off by
   default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+- **A methods text and its references** (#414), on the Files of a workspace and of each
+  station: paragraphs for a paper that say what was calculated (the stations, their years and
+  variables, the quality thresholds, the break tests, the base period, the settings that are
+  not the default, and the trends), and the works they cite as BibTeX and RIS for Zotero and
+  other reference managers. It is built from `climpact_run.json` with fixed sentences and names
+  only what was done. It replaces the one sentence of "Copy methods text".
+  `climpact_run.json` now also has each station's variables, its own index settings and
+  whether it was tested for breaks.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

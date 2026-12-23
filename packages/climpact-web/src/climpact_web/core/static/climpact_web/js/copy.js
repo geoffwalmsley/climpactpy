@@ -1,21 +1,23 @@
 /*
- * Copy a text (#239: the workspace Files' "Copy methods text").
+ * Copy a text (#239, #414: "Copy methods text" on Files).
  *
- * Without JavaScript a disclosure shows the text ([data-copy] > details); here a button
- * takes its place ([data-copy-button]), copies the text ([data-copy-text]) and says so
- * (#announcer). If the clipboard refuses, the text is shown as without JavaScript. The
- * index page's "Copy citation" works the same way (js/index-page.js).
+ * The text is on the page ([data-copy-text], a paragraph each); the button
+ * ([data-copy-button], hidden without JavaScript) copies the paragraphs with an empty line
+ * between them and says so (#announcer). If the clipboard refuses, the button goes and the
+ * text is there to select. The index page's "Copy citation" is js/index-page.js.
  */
 (function () {
   "use strict";
 
   var doc = document;
   doc.querySelectorAll("[data-copy]").forEach(function (box) {
-    var details = box.querySelector("details");
     var button = box.querySelector("[data-copy-button]");
-    var text = box.querySelector("[data-copy-text]").textContent.trim();
-    if (!navigator.clipboard || !button || !details) return;
-    details.hidden = true;
+    var text = Array.prototype.map
+      .call(box.querySelectorAll("[data-copy-text]"), function (part) {
+        return part.textContent.trim();
+      })
+      .join("\n\n");
+    if (!navigator.clipboard || !button) return;
     button.hidden = false;
     button.addEventListener("click", function () {
       navigator.clipboard.writeText(text).then(
@@ -29,8 +31,6 @@
         },
         function () {
           button.hidden = true;
-          details.hidden = false;
-          details.open = true;
         }
       );
     });

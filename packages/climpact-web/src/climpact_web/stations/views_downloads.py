@@ -42,6 +42,7 @@ def downloads(request, workspace_id, slug):
         "stale_quality": bool(workspace.qc_changes(analysis, workspace.shown_qc(analysis))),
     }
     if source is not None:
+        from climpact_web.stations.views_files import methods_context, station_record
         from climpact_web.stations.views_sector import sector_job
 
         run = load_results(analysis, source)
@@ -71,4 +72,6 @@ def downloads(request, workspace_id, slug):
             "plots_made": bool(job.params.get("plots", True)),
             "sector": model.sector_downloads(sector_job(analysis, source)),
         }
+        if record := station_record(request, analysis):  # its methods text (#414)
+            context |= methods_context(record, analysis.url("downloads") + "/")
     return render(request, "stations/downloads.html", context)

@@ -21,7 +21,7 @@ from test_workspace import edit, in_use, page
 from test_workspace_settings import shared_workspace
 
 from climpact_web.jobs.models import Status
-from climpact_web.stations import workspace, workspace_files
+from climpact_web.stations import methods, workspace, workspace_files
 from climpact_web.stations.forms import QCParamsForm
 from climpact_web.stations.views import sample_bytes
 
@@ -282,7 +282,7 @@ def test_the_provenance_file_describes_what_out_of_date_results_were_made_from(c
     space = first.workspace
     old = (SYDNEY, run.inputs["file"], [1936, 2015], first.latitude, first.longitude)
     record = files_record(client, space)
-    methods = workspace_files.methods_text(record)
+    before = methods.paragraphs(record)
     by_name = {s["name"]: s for s in record["stations"]}
     assert made_from(by_name[first.station_name]) == old
     assert "results" not in by_name[first.station_name]
@@ -313,8 +313,9 @@ def test_the_provenance_file_describes_what_out_of_date_results_were_made_from(c
     changes = "the file and the coordinates"
     assert entry["results"] == f"out of date: made before a change to {changes}"
     assert "results" not in other
-    # "Copy methods text" counts the station's results as before: it names no file.
-    assert workspace_files.methods_text(record) == methods
+    # The methods text describes the results as before, and says beside it that they are old.
+    assert methods.paragraphs(record) == before
+    assert f"The results of {first.station_name} are from before" in methods.notes(record)[1]
     # Checked and calculated again: the entry describes the new file and coordinates.
     thresholds = QCParamsForm.initial_for(space.qc_params)
     edit(client, first, "thresholds", thresholds, back="quality")

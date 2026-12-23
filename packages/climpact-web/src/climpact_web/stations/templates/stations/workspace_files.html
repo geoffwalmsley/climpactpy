@@ -3,8 +3,8 @@
 The workspace's Files (#239, the Files board): the workspace's context bar with Files
 current, then the three workspace files (Everything, Trends and Indices of all stations,
 each with its size), "What is in the zip", the By station table of R's files (a link with
-its size, or why the file is missing), then the provenance file with "Copy methods text"
-beside how long the files are kept. While a station is still being calculated
+its size, or why the file is missing), the methods text and its references (#414,
+_methods.html), then the provenance file beside how long the files are kept. While a station is still being calculated
 the workspace files wait for it. "Keeping the files" ends with Keep 7 more days (a plain
 POST, where workspaces expire) and Delete workspace now (the Workspaces list's confirmation
 page, #274). Context from views_files.files_page.
@@ -78,17 +78,12 @@ page, #274). Context from views_files.files_page.
       </div>
     </section>
 
+    {% if methods %}{% include "stations/_methods.html" %}{% endif %}
+
     <div class="space-files__foot">
       <section class="border border-border rounded-sm bg-surface p-5 stack stack--sm min-w-0" aria-labelledby="provenance-title">
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <h2 id="provenance-title" class="m-0 text-base">{% translate "Provenance" %} <span class="text-sm font-normal text-text-muted">{% blocktranslate %}· written as <span class="font-mono">climpact_run.json</span> into every zip{% endblocktranslate %}</span></h2>
-          {% if built %}<div class="pop text-sm" data-copy>
-            <details class="pop__details">
-              <summary class="link-button">{% translate "Methods text" %}</summary>
-              <p class="pop__panel pop__panel--text" data-copy-text>{{ methods_text }}</p>
-            </details>
-            <button type="button" class="link-button" data-copy-button data-copied="{% translate 'Methods text copied' %}" hidden>{% translate "Copy methods text" %}</button>
-          </div>{% endif %}
         </div>
         {% if built %}<pre class="space-files__json" tabindex="0" role="region" aria-label="{% translate 'climpact_run.json' %}">{{ provenance_text }}</pre>
         {% else %}<p class="m-0 text-sm text-text-muted">{% translate "Written when the workspace files are made." %}</p>{% endif %}

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 16:28+0000\n"
+"POT-Creation-Date: 2026-12-23 22:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2190,19 +2190,19 @@ msgstr ""
 #: core/templates/core/patterns.html:376 core/views.py:739
 #: gridded/templates/gridded/files.html:42
 #: stations/templates/stations/_sector_results.html:53
-#: stations/templates/stations/downloads.html:135 stations/views_indices.py:398
+#: stations/templates/stations/downloads.html:136 stations/views_indices.py:398
 msgid "Index"
 msgstr ""
 
 #: core/templates/core/patterns.html:376 core/views.py:373
 #: stations/templates/stations/_breaks_detail.html:34
 #: stations/templates/stations/_qc_detail.html:44
-#: stations/templates/stations/downloads.html:135
+#: stations/templates/stations/downloads.html:136
 msgid "Table"
 msgstr ""
 
 #: core/templates/core/patterns.html:376
-#: stations/templates/stations/downloads.html:135
+#: stations/templates/stations/downloads.html:136
 msgid "Plot"
 msgstr ""
 
@@ -2702,7 +2702,7 @@ msgid "Calculating · 40%"
 msgstr ""
 
 #: core/views.py:186 gridded/setup_page.py:567 stations/overview.py:145
-#: stations/sector_file.py:218 stations/templates/stations/downloads.html:141
+#: stations/sector_file.py:218 stations/templates/stations/downloads.html:142
 #: stations/templates/stations/workspace_files.html:73
 #: stations/views_indices.py:304
 msgid "none"
@@ -2900,7 +2900,7 @@ msgid "percentage points"
 msgstr ""
 
 #: core/views.py:312 stations/templates/stations/_trends.html:78
-#: stations/workspace_files.py:115
+#: stations/workspace_files.py:120
 msgid "failed"
 msgstr ""
 
@@ -3007,7 +3007,7 @@ msgid "base %(start)s–%(end)s"
 msgstr ""
 
 #: core/views.py:429 stations/views_add.py:112 stations/workspace.py:792
-#: stations/workspace_files.py:244
+#: stations/workspace_files.py:249
 msgid "ET-SCI defaults"
 msgstr ""
 
@@ -3021,12 +3021,12 @@ msgstr ""
 
 #: core/views.py:443 gridded/stages.py:341
 #: gridded/templates/gridded/_runs_table.html:18 help/sections.py:199
-#: stations/downloads.py:104 stations/views_files.py:45
+#: stations/downloads.py:104 stations/views_files.py:54
 msgid "Thresholds"
 msgstr ""
 
 #: core/views.py:445 help/topics.py:76 stations/downloads.py:103
-#: stations/views_files.py:44
+#: stations/views_files.py:53
 msgid "Trends"
 msgstr ""
 
@@ -3198,10 +3198,10 @@ msgstr ""
 
 #: core/views.py:780 gridded/templates/gridded/_files_table.html:15
 #: gridded/templates/gridded/files.html:42
-#: stations/templates/stations/downloads.html:74
-#: stations/templates/stations/downloads.html:92
-#: stations/templates/stations/downloads.html:117
-#: stations/templates/stations/downloads.html:158 stations/workspace.py:876
+#: stations/templates/stations/downloads.html:75
+#: stations/templates/stations/downloads.html:93
+#: stations/templates/stations/downloads.html:118
+#: stations/templates/stations/downloads.html:161 stations/workspace.py:876
 msgid "File"
 msgstr ""
 
@@ -4623,12 +4623,12 @@ msgstr[1] ""
 msgid "%(cells)s, %(count)s with data"
 msgstr ""
 
-#: gridded/runs.py:429 stations/workspace_files.py:117
+#: gridded/runs.py:429 stations/workspace_files.py:122
 msgid "calculating"
 msgstr ""
 
 #: gridded/runs.py:435 gridded/setup_page.py:624 gridded/setup_page.py:865
-#: gridded/stages.py:746 stations/workspace_files.py:676
+#: gridded/stages.py:746 stations/workspace_files.py:669
 #, python-format
 msgid "%(count)s file"
 msgid_plural "%(count)s files"
@@ -5787,10 +5787,10 @@ msgstr ""
 
 #: gridded/templates/gridded/_map.html:44 help/templates/help/index.html:66
 #: help/templates/help/index.html:76
-#: stations/templates/stations/downloads.html:74
-#: stations/templates/stations/downloads.html:92
-#: stations/templates/stations/downloads.html:117
-#: stations/templates/stations/downloads.html:158
+#: stations/templates/stations/downloads.html:75
+#: stations/templates/stations/downloads.html:93
+#: stations/templates/stations/downloads.html:118
+#: stations/templates/stations/downloads.html:161
 #: stations/templates/stations/workspace_files.html:27
 #: stations/templates/stations/workspace_files.html:32
 #: stations/templates/stations/workspace_files.html:37
@@ -5920,7 +5920,7 @@ msgstr ""
 #: gridded/templates/gridded/_run_actions.html:6
 #: gridded/templates/gridded/files.html:75
 #: stations/templates/stations/_results_actions.html:13
-#: stations/templates/stations/downloads.html:47
+#: stations/templates/stations/downloads.html:48
 #, python-format
 msgid "Download all (zip, %(size)s)"
 msgstr ""
@@ -6159,7 +6159,7 @@ msgid "Downloads and the record"
 msgstr ""
 
 #: gridded/templates/gridded/files.html:74 stations/downloads.py:78
-#: stations/templates/stations/downloads.html:39
+#: stations/templates/stations/downloads.html:40
 #: stations/templates/stations/workspace_files.html:25
 msgid "Everything"
 msgstr ""
@@ -6362,7 +6362,7 @@ msgid "Read as"
 msgstr ""
 
 #: gridded/templates/gridded/setup.html:53
-#: stations/templates/stations/downloads.html:92
+#: stations/templates/stations/downloads.html:93
 msgid "Check"
 msgstr ""
 
@@ -7999,7 +7999,7 @@ msgstr ""
 
 #: help/sections.py:214 help/sections.py:271
 #: stations/templates/stations/_settings_fields.html:14
-#: stations/templates/stations/downloads.html:104
+#: stations/templates/stations/downloads.html:105
 msgid "Plots"
 msgstr ""
 
@@ -8086,7 +8086,7 @@ msgid ""
 msgstr ""
 
 #: help/sections.py:284 help/sections.py:330 stations/downloads.py:87
-#: stations/templates/stations/downloads.html:55
+#: stations/templates/stations/downloads.html:56
 msgid "Report"
 msgstr ""
 
@@ -8142,7 +8142,7 @@ msgid ""
 msgstr ""
 
 #: help/sections.py:336 help/topics.py:71
-#: stations/templates/stations/downloads.html:84 stations/views_indices.py:132
+#: stations/templates/stations/downloads.html:85 stations/views_indices.py:132
 msgid "Quality checks"
 msgstr ""
 
@@ -8154,7 +8154,7 @@ msgid ""
 "PNG or SVG above its chart."
 msgstr ""
 
-#: help/sections.py:345 stations/templates/stations/downloads.html:127
+#: help/sections.py:345 stations/templates/stations/downloads.html:128
 msgid "Each index"
 msgstr ""
 
@@ -8164,7 +8164,7 @@ msgid ""
 "Climpact for R writes the same files in its corr folder."
 msgstr ""
 
-#: help/sections.py:352 stations/templates/stations/downloads.html:111
+#: help/sections.py:352 stations/templates/stations/downloads.html:112
 msgid "Sector comparison"
 msgstr ""
 
@@ -8428,6 +8428,7 @@ msgid "Related indices"
 msgstr ""
 
 #: help/templates/help/index_page.html:49 help/views.py:234
+#: stations/methods.py:752 stations/templates/stations/_methods.html:22
 msgid "References"
 msgstr ""
 
@@ -9431,7 +9432,7 @@ msgid "Download all results (zip, %(size)s)"
 msgstr ""
 
 #: jobs/templates/jobs/_progress.html:50
-#: stations/templates/stations/downloads.html:155
+#: stations/templates/stations/downloads.html:158
 #, python-format
 msgid "%(counter)s file"
 msgid_plural "%(counter)s files"
@@ -9638,7 +9639,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: stations/add_stations.py:593 stations/imports_page.py:31
-#: stations/qc_review.py:1529
+#: stations/methods.py:388 stations/qc_review.py:1529
 #, python-format
 msgid "%(first)s and %(last)s"
 msgstr ""
@@ -9910,7 +9911,7 @@ msgid "Tests"
 msgstr ""
 
 #: stations/break_settings.py:354 stations/templates/stations/_indices.html:65
-#: stations/templates/stations/downloads.html:135
+#: stations/templates/stations/downloads.html:136
 msgid "Series"
 msgstr ""
 
@@ -10393,7 +10394,7 @@ msgstr ""
 msgid "Flat runs in TN"
 msgstr ""
 
-#: stations/downloads.py:117 stations/views_files.py:46
+#: stations/downloads.py:117 stations/views_files.py:55
 msgid "Missing values"
 msgstr ""
 
@@ -12466,6 +12467,318 @@ msgid ""
 "(%(url)s), ET-SCI indices. Accessed %(date)s."
 msgstr ""
 
+#: stations/methods.py:60
+#, python-format
+msgid "%(first)s et al."
+msgstr ""
+
+#: stations/methods.py:62 stations/workspace_list.py:169
+#, python-format
+msgid "%(first)s and %(second)s"
+msgstr ""
+
+#: stations/methods.py:404
+msgid "maximum temperature (TX)"
+msgstr ""
+
+#: stations/methods.py:405
+msgid "minimum temperature (TN)"
+msgstr ""
+
+#: stations/methods.py:406
+msgid "precipitation (PR)"
+msgstr ""
+
+#: stations/methods.py:413
+#, python-format
+msgid "Daily %(variables)s from %(count)s station were analysed: %(names)s."
+msgid_plural ""
+"Daily %(variables)s from %(count)s stations were analysed: %(names)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:421
+#, python-format
+msgid ""
+"Daily %(variables)s from %(count)s stations were analysed, with records "
+"between %(first)s and %(last)s."
+msgstr ""
+
+#: stations/methods.py:435
+#, python-format
+msgid ""
+"The data are from GHCN-Daily, NOAA (%(data)s, %(article)s), accessed %(day)s."
+msgstr ""
+
+#: stations/methods.py:441
+#, python-format
+msgid ""
+"The data of %(count)s station are from GHCN-Daily, NOAA (%(data)s, "
+"%(article)s), accessed %(day)s."
+msgid_plural ""
+"The data of %(count)s stations are from GHCN-Daily, NOAA (%(data)s, "
+"%(article)s), accessed %(day)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:466
+msgid " or "
+msgstr ""
+
+#: stations/methods.py:470
+#, python-format
+msgid "%(names)s has no %(variables)s."
+msgid_plural "%(names)s have no %(variables)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:474
+#, python-format
+msgid "%(count)s station has no %(variables)s."
+msgid_plural "%(count)s stations have no %(variables)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:487
+msgid "days with TX not above TN"
+msgstr ""
+
+#: stations/methods.py:489
+#, python-format
+msgid "temperatures beyond ±%(temp_max)s °C"
+msgstr ""
+
+#: stations/methods.py:491
+#, python-format
+msgid "daily precipitation below 0 or above %(prec_max)s mm"
+msgstr ""
+
+#: stations/methods.py:494
+#, python-format
+msgid "day-to-day changes in temperature of %(jump)s °C or more"
+msgstr ""
+
+#: stations/methods.py:495
+#, python-format
+msgid "temperatures that did not change for more than %(flatline_days)s days"
+msgstr ""
+
+#: stations/methods.py:497
+#, python-format
+msgid ""
+"temperatures more than %(iqr_temp)s interquartile ranges outside the "
+"quartiles of their calendar month"
+msgstr ""
+
+#: stations/methods.py:505
+#, python-format
+msgid ""
+"wet days more than %(iqr_prec)s interquartile ranges above the upper "
+"quartile of their calendar month"
+msgstr ""
+
+#: stations/methods.py:510
+#, python-format
+msgid ""
+"The records were checked for %(checks)s; the checks report values and change "
+"none."
+msgstr ""
+
+#: stations/methods.py:528
+msgid "yearly and monthly"
+msgstr ""
+
+#: stations/methods.py:530
+msgid "yearly"
+msgstr ""
+
+#: stations/methods.py:530
+msgid "monthly"
+msgstr ""
+
+#: stations/methods.py:543
+#, python-format
+msgid ""
+"The %(series)s series of %(variables)s were tested for breaks at the "
+"%(level)s%% level, with at least %(years)s years between breaks: %(tests)s. "
+"No series was adjusted."
+msgstr ""
+
+#: stations/methods.py:549
+#, python-format
+msgid ""
+"The %(series)s series of %(variables)s at %(count)s station were tested for "
+"breaks at the %(level)s%% level, with at least %(years)s years between "
+"breaks: %(tests)s. No series was adjusted."
+msgid_plural ""
+"The %(series)s series of %(variables)s at %(count)s stations were tested for "
+"breaks at the %(level)s%% level, with at least %(years)s years between "
+"breaks: %(tests)s. No series was adjusted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:563
+#, python-format
+msgid "The index settings are the ET-SCI defaults except: %(changed)s."
+msgstr ""
+
+#: stations/methods.py:567
+msgid "The index settings are the ET-SCI defaults."
+msgstr ""
+
+#: stations/methods.py:573
+#, python-format
+msgid "Stations with values of their own: %(stations)s."
+msgstr ""
+
+#: stations/methods.py:577
+#, python-format
+msgid ""
+"%(count)s stations have values of their own, which climpact_run.json lists."
+msgstr ""
+
+#: stations/methods.py:584
+#, python-format
+msgid "WSDId with d = %(value)s"
+msgstr ""
+
+#: stations/methods.py:585
+#, python-format
+msgid "CSDId with d = %(value)s"
+msgstr ""
+
+#: stations/methods.py:586
+#, python-format
+msgid "Rxdday with d = %(value)s"
+msgstr ""
+
+#: stations/methods.py:587
+#, python-format
+msgid "TXdTNd and TXbdTNbd with d = %(value)s"
+msgstr ""
+
+#: stations/methods.py:588
+#, python-format
+msgid "HDDheat from %(value)s °C"
+msgstr ""
+
+#: stations/methods.py:589
+#, python-format
+msgid "CDDcold from %(value)s °C"
+msgstr ""
+
+#: stations/methods.py:590
+#, python-format
+msgid "GDDgrow from %(value)s °C"
+msgstr ""
+
+#: stations/methods.py:591
+#, python-format
+msgid "Rnnmm with nn = %(value)s mm"
+msgstr ""
+
+#: stations/methods.py:592
+#, python-format
+msgid "SPI and SPEI also over %(value)s months"
+msgstr ""
+
+#: stations/methods.py:615
+#, python-format
+msgid "a custom index of days with %(condition)s"
+msgstr ""
+
+#: stations/methods.py:626
+#, python-format
+msgid ""
+"The ET-SCI climate indices (%(zhang)s) were calculated with %(software)s "
+"%(version)s (%(author)s; %(url)s), a port of Climpact %(r_version)s for R "
+"(%(r_authors)s)."
+msgstr ""
+
+#: stations/methods.py:644
+#, python-format
+msgid ""
+"Percentile thresholds are those of the base period %(start)s–%(end)s, with "
+"the bootstrap of %(zhang)s for temperature within it."
+msgstr ""
+
+#: stations/methods.py:651
+#, python-format
+msgid "Percentile thresholds are those of the base period %(start)s–%(end)s."
+msgstr ""
+
+#: stations/methods.py:656
+#, python-format
+msgid "heatwaves follow %(perkins)s and, for the excess heat factor, %(nairn)s"
+msgstr ""
+
+#: stations/methods.py:664
+#, python-format
+msgid "drought is measured by SPI (%(mckee)s) and SPEI (%(vicente)s)"
+msgstr ""
+
+#: stations/methods.py:668
+#, python-format
+msgid "drought is measured by SPI (%(mckee)s)"
+msgstr ""
+
+#: stations/methods.py:674
+msgid ""
+"A month with more than 3 missing days has no value, nor has a year with more "
+"than 15 or with such a month."
+msgstr ""
+
+#: stations/methods.py:684
+#, python-format
+msgid ""
+"Trends are Sen's slopes (%(sen)s) with 95%% confidence intervals, as the R "
+"package zyp calculates them (%(zyp)s), for series with at least 10 values "
+"and 70%% of their years. A trend is called significant when its interval "
+"excludes zero."
+msgstr ""
+
+#: stations/methods.py:708
+msgid "Say what you did about the values the quality checks reported."
+msgstr ""
+
+#: stations/methods.py:714
+#, python-format
+msgid ""
+"The results of %(names)s are from before your last change: calculate them "
+"again, or the text does not describe them."
+msgid_plural ""
+"The results of %(count)s stations are from before your last change "
+"(%(names)s): calculate them again, or the text does not describe them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:726
+#, python-format
+msgid "%(count)s station without results is not in the text: %(names)s."
+msgid_plural ""
+"%(count)s stations without results are not in the text: %(names)s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/methods.py:738
+#, python-format
+msgid "%(names)s and %(count)s more"
+msgstr ""
+
+#: stations/methods.py:750
+msgid "Methods"
+msgstr ""
+
+#: stations/methods.py:754
+msgid "Before you use this text"
+msgstr ""
+
+#: stations/methods.py:755
+msgid ""
+"Written from climpact_run.json. You are responsible for what you publish: "
+"check it."
+msgstr ""
+
 #: stations/models.py:52
 msgid "Uploaded file"
 msgstr ""
@@ -12732,7 +13045,7 @@ msgstr[1] ""
 msgid "%(name)s failed:"
 msgstr ""
 
-#: stations/overview.py:503 stations/workspace_files.py:504
+#: stations/overview.py:503 stations/workspace_files.py:494
 msgid "The station could not be calculated."
 msgstr ""
 
@@ -14491,6 +14804,45 @@ msgstr ""
 msgid "%(label)s · changed"
 msgstr ""
 
+#: stations/templates/stations/_methods.html:9
+msgid "Methods text"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:10
+msgid "Methods text copied"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:10
+msgid "Copy methods text"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:12
+msgid ""
+"Written from the settings and files of this calculation, for a paper or a "
+"report. Check it and change what you need: you are responsible for what you "
+"publish."
+msgstr ""
+
+#: stations/templates/stations/_methods.html:18
+msgid "Before you use it"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:27
+msgid "Download:"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:27
+msgid "text"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:27
+msgid "references (BibTeX)"
+msgstr ""
+
+#: stations/templates/stations/_methods.html:27
+msgid "references (RIS)"
+msgstr ""
+
 #: stations/templates/stations/_overlay_chart.html:14
 msgid "Stations drawn"
 msgstr ""
@@ -15205,7 +15557,7 @@ msgid "The files are made once every station has finished."
 msgstr ""
 
 #: stations/templates/stations/_space_actions.html:16
-#: stations/templates/stations/downloads.html:20
+#: stations/templates/stations/downloads.html:21
 msgid "All files"
 msgstr ""
 
@@ -15647,163 +15999,163 @@ msgid ""
 "with the settings of the workspace it goes to. This station stays as it is."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:21
+#: stations/templates/stations/downloads.html:22
 msgid ""
 "Every file of this station. The report is the easiest to read and share."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:21
+#: stations/templates/stations/downloads.html:22
 msgid ""
 "The files of the quality checks. The files of the indices appear here when "
 "you calculate them."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:22
+#: stations/templates/stations/downloads.html:23
 #, python-format
 msgid "Kept until %(date)s. The links work until then."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:22
+#: stations/templates/stations/downloads.html:23
 msgid "These are this station's files from the batch run."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:28
+#: stations/templates/stations/downloads.html:29
 msgid "Some files are out of date"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:29
+#: stations/templates/stations/downloads.html:30
 msgid ""
 "The files of the indices are from before your last change. They are replaced "
 "when the new results are ready."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:29
+#: stations/templates/stations/downloads.html:30
 #: stations/templates/stations/sector.html:19
 msgid "See the results"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:30
+#: stations/templates/stations/downloads.html:31
 msgid ""
 "The quality-control files are from before your last change. They are "
 "replaced when the new checks are ready."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:30
+#: stations/templates/stations/downloads.html:31
 msgid "See the checks"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:36
+#: stations/templates/stations/downloads.html:37
 msgid "The whole calculation"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:45
+#: stations/templates/stations/downloads.html:46
 #, python-format
 msgid "Download all (zip, %(size)s, out of date)"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:50
+#: stations/templates/stations/downloads.html:51
 msgid "Not made. The zip was switched off in the settings."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:51
-#: stations/templates/stations/downloads.html:62
+#: stations/templates/stations/downloads.html:52
+#: stations/templates/stations/downloads.html:63
 msgid "Change the index settings"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:58
+#: stations/templates/stations/downloads.html:59
 #, python-format
 msgid "Download the report (PDF, %(size)s)"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:61
+#: stations/templates/stations/downloads.html:62
 msgid ""
 "Not made. The report was switched off, or this calculation is older than the "
 "report."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:70
+#: stations/templates/stations/downloads.html:71
 msgid "Summary files"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:73
+#: stations/templates/stations/downloads.html:74
 msgid "Summary files to download"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:74
+#: stations/templates/stations/downloads.html:75
 msgid "Contents"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:85
+#: stations/templates/stations/downloads.html:86
 msgid "What each check found, and the days missing per year, as CSV."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:85
+#: stations/templates/stations/downloads.html:86
 msgid "The zip of the calculation has the same files."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:89
+#: stations/templates/stations/downloads.html:90
 msgid "Each check's file"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:89
+#: stations/templates/stations/downloads.html:90
 #, python-format
 msgid "%(counter)s file, %(size)s"
 msgid_plural "%(counter)s files, %(size)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/templates/stations/downloads.html:98
+#: stations/templates/stations/downloads.html:99
 msgid "See what the quality checks found"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:105
+#: stations/templates/stations/downloads.html:106
 msgid "All the plots in one PDF."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:106
+#: stations/templates/stations/downloads.html:107
 msgid "Not made. The plots were switched off in the settings."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:116
+#: stations/templates/stations/downloads.html:117
 msgid "Sector comparison files to download"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:122
+#: stations/templates/stations/downloads.html:123
 msgid "See the sector comparison"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:128
+#: stations/templates/stations/downloads.html:129
 msgid "A table (CSV) per index and a plot (PNG) per series."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:128
+#: stations/templates/stations/downloads.html:129
 msgid "The plots were switched off in the settings."
 msgstr ""
 
-#: stations/templates/stations/downloads.html:132
+#: stations/templates/stations/downloads.html:133
 #, python-format
 msgid "%(counter)s index, %(size)s"
 msgid_plural "%(counter)s indices, %(size)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/templates/stations/downloads.html:140
+#: stations/templates/stations/downloads.html:141
 msgid "in the index's table"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:153
+#: stations/templates/stations/downloads.html:156
 msgid "Other files"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:155
+#: stations/templates/stations/downloads.html:158
 msgid "The calculation's other files"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:166
+#: stations/templates/stations/downloads.html:169
 msgid "Every file of this calculation, as a list"
 msgstr ""
 
-#: stations/templates/stations/downloads.html:168
+#: stations/templates/stations/downloads.html:171
 #: stations/templates/stations/sector.html:31 stations/views_indices.py:134
 msgid "Calculate the indices"
 msgstr ""
@@ -16631,61 +16983,49 @@ msgstr ""
 msgid "%(label)s, %(name)s"
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:84
+#: stations/templates/stations/workspace_files.html:86
 msgid "Provenance"
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:84
+#: stations/templates/stations/workspace_files.html:86
 msgid ""
 "· written as <span class=\"font-mono\">climpact_run.json</span> into every "
 "zip"
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:87
-msgid "Methods text"
-msgstr ""
-
-#: stations/templates/stations/workspace_files.html:90
-msgid "Methods text copied"
-msgstr ""
-
-#: stations/templates/stations/workspace_files.html:90
-msgid "Copy methods text"
-msgstr ""
-
-#: stations/templates/stations/workspace_files.html:93
+#: stations/templates/stations/workspace_files.html:88
 msgid "climpact_run.json"
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:94
+#: stations/templates/stations/workspace_files.html:89
 msgid "Written when the workspace files are made."
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:97
+#: stations/templates/stations/workspace_files.html:92
 msgid "Keeping the files"
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:98
+#: stations/templates/stations/workspace_files.html:93
 #, python-format
 msgid ""
 "Input files and results are deleted on <b>%(date)s</b>. Download what you "
 "need before then; the provenance file lets you rerun the same calculation."
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:100
+#: stations/templates/stations/workspace_files.html:95
 msgid ""
 "Input files and results stay on this computer until you delete them. The "
 "provenance file lets you rerun the same calculation."
 msgstr ""
 
-#: stations/templates/stations/workspace_files.html:103
+#: stations/templates/stations/workspace_files.html:98
 #, python-format
 msgid "Keep %(days)s more day"
 msgid_plural "Keep %(days)s more days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/templates/stations/workspace_files.html:105
+#: stations/templates/stations/workspace_files.html:100
 msgid "Delete workspace now"
 msgstr ""
 
@@ -16867,7 +17207,7 @@ msgstr ""
 msgid "no %(variables)s in the file"
 msgstr ""
 
-#: stations/trend_grid.py:255 stations/workspace_files.py:120
+#: stations/trend_grid.py:255 stations/workspace_files.py:125
 msgid "not calculated"
 msgstr ""
 
@@ -17056,19 +17396,19 @@ msgid ""
 "settings."
 msgstr ""
 
-#: stations/views_files.py:41
+#: stations/views_files.py:50
 msgid "Folder (zip)"
 msgstr ""
 
-#: stations/views_files.py:42
+#: stations/views_files.py:51
 msgid "Report (PDF)"
 msgstr ""
 
-#: stations/views_files.py:43
+#: stations/views_files.py:52
 msgid "All plots (PDF)"
 msgstr ""
 
-#: stations/views_files.py:47
+#: stations/views_files.py:56
 msgid "Quality flags"
 msgstr ""
 
@@ -17255,7 +17595,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: stations/workspace.py:789 stations/workspace.py:1108
-#: stations/workspace_files.py:249
+#: stations/workspace_files.py:254
 #, python-format
 msgid "%(count)s setting not the default"
 msgid_plural "%(count)s settings not the default"
@@ -17567,55 +17907,17 @@ msgstr ""
 msgid "This file is larger than %(mb)d MB, the most this site takes."
 msgstr ""
 
-#: stations/workspace_files.py:111 stations/workspace_files.py:658
+#: stations/workspace_files.py:116 stations/workspace_files.py:651
 msgid "checking"
 msgstr ""
 
-#: stations/workspace_files.py:113
+#: stations/workspace_files.py:118
 msgid "not run"
 msgstr ""
 
-#: stations/workspace_files.py:119
+#: stations/workspace_files.py:124
 msgid "waiting"
 msgstr ""
-
-#: stations/workspace_files.py:361
-#, python-format
-msgid "%(settings)s (otherwise the ET-SCI defaults)"
-msgstr ""
-
-#: stations/workspace_files.py:365
-msgid "the ET-SCI default settings"
-msgstr ""
-
-#: stations/workspace_files.py:367
-#, python-format
-msgid ""
-"Climate indices for %(count)s station were calculated with %(software)s "
-"%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-"%(start)s–%(end)s and %(settings)s."
-msgid_plural ""
-"Climate indices for %(count)s stations were calculated with %(software)s "
-"%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-"%(start)s–%(end)s and %(settings)s."
-msgstr[0] ""
-msgstr[1] ""
-
-#: stations/workspace_files.py:385
-#, python-format
-msgid ""
-"Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "
-"significant when its interval excludes zero."
-msgstr ""
-
-#: stations/workspace_files.py:392
-#, python-format
-msgid ""
-"The daily data of %(count)s station are from GHCN-Daily, NOAA: %(citation)s"
-msgid_plural ""
-"The daily data of %(count)s stations are from GHCN-Daily, NOAA: %(citation)s"
-msgstr[0] ""
-msgstr[1] ""
 
 #: stations/workspace_list.py:78
 #, python-format
@@ -17690,8 +17992,3 @@ msgid "%(names)s and %(n)d more"
 msgid_plural "%(names)s and %(n)d more"
 msgstr[0] ""
 msgstr[1] ""
-
-#: stations/workspace_list.py:169
-#, python-format
-msgid "%(first)s and %(second)s"
-msgstr ""

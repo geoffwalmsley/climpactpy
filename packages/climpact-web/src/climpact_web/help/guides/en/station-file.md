@@ -131,8 +131,8 @@ What to know about these records:
   day it was fetched.
 
 **How to cite them.** NOAA asks for a citation of GHCN-Daily with the day you fetched the data.
-It is in `climpact_run.json`, in every download, and for a workspace of several stations also in
-"Copy methods text" on Files. NOAA's data are free to use. Records that other countries gave to NOAA may be for
+It is in `climpact_run.json`, in every download, and in the methods text on Files, with
+its references. NOAA's data are free to use. Records that other countries gave to NOAA may be for
 research, education and other non-commercial use only.
 
 The places you can search for are from [GeoNames](https://www.geonames.org/), under

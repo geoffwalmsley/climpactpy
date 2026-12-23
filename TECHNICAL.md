@@ -3729,8 +3729,8 @@ packages/climpact-web/src/climpact_web/
                      phones the part that stays, #203), and closes the phone's ⋯ page
                      menu and the workspace's Export ▾ (#239) on Escape or a click
                      elsewhere (#203), loaded by components/context_bar.html
-      js/copy.js     Files' "Copy methods text" (#239): the text's disclosure becomes a
-                     button that copies it
+      js/copy.js     Files' "Copy methods text" (#239, #414): shows the button, which copies
+                     the paragraphs on the page
       js/index-page.js  an index's page (#237): Values / Anomaly in place, Copy citation
       js/trends.js   the trend grid (#238): a column's interval plot in place
       js/sheet.js    opens an Inputs panel's side sheet, a modal dialog (#198), the
@@ -3895,9 +3895,11 @@ packages/climpact-web/src/climpact_web/
     workspace_list.py  Workspaces (#242): each workspace's row (`entry`, `entries`):
                      its hint, station count, status summary, dates; `latest` for the
                      landing page's "Welcome back"
+    methods.py       the methods text and its references (#414), from climpact_run.json's
+                     record: `paragraphs`, `notes`, `references`, `bibtex`, `ris`
     workspace_files.py  the workspace's Files (#239): each station's results as Files
                      sees them (`entries`), the all-station trends and indices CSVs,
-                     climpact_run.json (`provenance`) and its methods sentence, the zips,
+                     climpact_run.json (`provenance`), the zips,
                      made once per `fingerprint` under <MEDIA_ROOT>/stations/<workspace>/files/
                      (`build`), and the By station table (`table`)
     trend_grid.py    trends across stations (#238): the trend grid of the stations'
@@ -4104,7 +4106,8 @@ packages/climpact-web/tests/
                      test_stale_quality.py, #308), the
                      workspace, staleness and the Inputs panel's edits (test_workspace.py,
                      #179, #198), the workspace overview (test_workspace_overview.py,
-                     #234), the workspace's Files (test_workspace_files.py, #239), the landing page
+                     #234), the workspace's Files (test_workspace_files.py, #239), the
+                     methods text (test_methods.py, #414), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
@@ -5193,7 +5196,7 @@ name, since they stay text-identical to R's.
 describes the archive on Zenodo from it). `io.output_files.CITE_URL` is where a citation
 points: the DOI of all versions, `10.5281/zenodo.25517932`, not a version's own (a test keeps the
 four copies of it the same). The index
-page's "Copy citation" and the Files' "Copy methods text" use it.
+page's "Copy citation" and the Files' methods text and references use it.
 
 **Versions.** One version number for both, SemVer in its PEP 440 form, starting at
 `0.1.0`; tags are `vX.Y.Z`. The version is in three places: `climpact.__version__`,
@@ -6116,7 +6119,7 @@ of the download, citation, terms). It is said of the station only while that is 
 replaced file ends it. It is copied by Copy to workspace, written to the workspace file
 (`source` in the manifest's station; at most 20,000 characters are read back, as untrusted
 text), and shown on Quality, in `climpact_run.json` (`source` of the station) and in
-the methods text, which gives the citation once for all of a workspace's stations.
+the methods text (#414), which cites the data once for all of a workspace's stations.
 
 ### Explore
 
@@ -8250,7 +8253,9 @@ A workspace of one station has none: the address leads to its station's Files.
   detection, `breaks.provenance`: off, or its options and the history file's name),
   `trend` and per
   station its name, file name, SHA-256 (`Station.file_hash`, the file as kept), latitude,
-  longitude, years and its folder, or why it has no results; for a station from NOAA's
+  longitude, years, `variables` (`TX`, `TN`, `PR`: those with a value) and its folder, or why
+  it has no results; `own_index_settings`, the values of a batch's metadata file that differ
+  from the workspace's (#254); `breaks_tested` when its checks looked for breaks; for a station from NOAA's
   archive also `source`: its id there, the address, day and checksum of the download, the
   citation and the terms (#399). A station whose results are
   out of date says so and what changed since (`results`: "out of date: made before a
@@ -8266,9 +8271,31 @@ A workspace of one station has none: the address leads to its station's Files.
   one the workspace file holds. The record's `base_period` and `settings` stay the
   workspace's current ones; an out-of-date station's `results` names those its results
   were made before. A station's zip holds its own station only. The page shows the
-  file (scrolling in its frame), and "Copy methods text" (`workspace_files.methods_text`):
-  one sentence made from it, with the version, the base period, the settings and the trend
-  method. Without JavaScript it is a disclosure that shows the text (`js/copy.js`).
+  file (scrolling in its frame).
+- **Methods text** (#414, `stations/methods.py`, `stations/_methods.html`): four paragraphs
+  for a paper, on the workspace's Files and on each station's (that station alone), with
+  "Copy methods text" (`js/copy.js`; without JavaScript the text is there to select).
+  - *Built from the record only.* `methods.paragraphs` takes `climpact_run.json`'s record
+    and fixed sentences, so every number in it is one of that file's, or a fixed rule of
+    Climpact (3 and 15 missing days, 10 values and 70% of the years for a trend). The data
+    (stations, years, variables, GHCN-Daily's citation), the quality thresholds, the break
+    tests, the base period, the index settings that are not the default, and the trends.
+  - *Only what was done.* The variables decide which checks, thresholds, heatwave and
+    drought sentences there are (a rain gauge has no bootstrap, heatwaves or SPEI), and
+    the break tests are named only for stations whose checks ran them. Up to 8 stations
+    are named, more are counted. A custom index is named when it is not Climpact's default
+    one.
+  - *What it can't know is beside it* (`methods.notes`): what was done about the values the
+    checks reported, results that are out of date, and stations without results.
+  - *References* (`methods.references`): the works the text cites and no others (a test
+    checks it both ways), as BibTeX and RIS. Their details were checked against Crossref
+    and DataCite on 24 December 2026. The software has its all-versions DOI, its version and
+    no year, as the About page cites it.
+  - *Files*: `methods.txt`, `references.bib` and `references.ris`, in Everything and to
+    download by themselves (`stations:workspace_methods`, `_bibtex`, `_ris`, and
+    `station_…` for one station). In English whatever the page's language, as the other
+    files are; the page shows the text in its own language. A station's zip keeps R's files
+    and `climpact_run.json` alone.
 - **Keeping the files**: when the workspace's files are deleted (or, local, that they stay
   until deleted), then "Keep 7 more days" (a plain POST form whose button looks like a link,
   where workspaces expire) and "Delete workspace now" (in danger colour, the Workspaces

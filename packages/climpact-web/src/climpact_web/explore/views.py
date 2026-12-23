@@ -116,9 +116,8 @@ def strings() -> dict:
         "up_from": _("up from %s"),
         "down_from": _("down from %s"),
         "same": _("about the same"),
-        "chart_key": _(
-            "Thin line: each year. Thick line: the average of 11 years. Dashed line: the trend."
-        ),
+        "chart_key": _("Thin line: each year. Thick line: the average of 11 years."),
+        "chart_key_trend": _("Dashed line: the trend."),
         "chart_key_then": _("Bar: the average of %s."),
         "warmest_year": _("Warmest year"),
         "warmest_since": _("%s of the 10 warmest years are since 2000"),

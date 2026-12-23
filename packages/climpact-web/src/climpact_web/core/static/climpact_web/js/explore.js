@@ -1339,7 +1339,11 @@
       );
     }
     more.appendChild(el("p", "", facts.join(" ")));
-    more.appendChild(el("p", "", T.chart_key + (card.then != null && period ? " " + say(T.chart_key_then, period) : "")));
+    // The key names only what this chart draws.
+    var key = [T.chart_key];
+    if (card.trend && card.trend.significant) key.push(T.chart_key_trend);
+    if (card.then != null && period) key.push(say(T.chart_key_then, period));
+    more.appendChild(el("p", "", key.join(" ")));
     var about = el("p");
     about.appendChild(el("span", "explore__code", card.code));
     if (urls.index) {

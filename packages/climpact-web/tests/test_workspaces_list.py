@@ -1,6 +1,7 @@
 """The landing page, Get started and Workspaces (#242): the Workspaces list replaced "Your
 calculations", Get started offers the workspaces changed last, a workspace can be deleted,
-and the landing page shows real output and true facts."""
+and the landing page welcomes a returning visitor and states true facts (the page itself:
+test_landing.py)."""
 
 import csv
 import datetime as dt
@@ -168,46 +169,14 @@ def test_see_an_example_opens_the_samples_indices(client):
     assert client.get(response["Location"]).status_code == 200
 
 
-def test_the_landing_page(client):
-    html = client.get("/").content.decode()
-    assert '<h1 class="landing-hero__title" id="hero-title">' in html
-    assert "How have the extremes changed at your stations?" in html
-    # Get started (Add stations) and See an example, a one-click POST.
-    assert re.search(r'<a href="/add/"[^>]*>\s*<span>Get started</span>', html)
-    assert re.search(
-        r'<form method="post" action="/add/sample">.*?name="show" value="indices".*?'
-        r"See an example: Sydney, 1936–2015",
-        html,
-        re.S,
-    )
-    # The preview is the sample's real output: TXx's trend and four rows.
-    assert "+0.03\xa0°C/decade" in html and "−0.22 to 0.31" in html
-    for code in ("SU", "TR", "TN10p", "PRCPTOT"):
-        assert f'<th scope="row" class="code">{code}</th>' in html
-    assert "+5.15" in html and "3.79 to 6.54" in html
-    assert 'role="img" aria-label="Annual TXx from 1936 to 2015.' in html
-    # The facts.
-    assert ">18</dt>" in html and "14 stations from Yakutsk to Darwin, and 4 test cases" in html
-    assert "of the 1,921 files written for them identical to Climpact for R 3.4.3" in html
-    for title in ("How it works", "What you get", "What you need", "Try it with your own stations"):
-        assert title in html
-    assert "Welcome back" not in html
-
-
 def test_a_returning_visitor_is_welcomed_back(client):
+    assert "Welcome back" not in client.get("/").content.decode()
     client.post("/add/sample")
     space = Workspace.objects.get()
     html = client.get("/").content.decode()
-    welcome = re.search(r'<div class="landing__welcome".*?</div>', html, re.S).group(0)
+    welcome = re.search(r'<p class="home-back".*?</p>', html, re.S).group(0)
     assert f'Continue with <a href="/w/{space.pk}/">Sydney Observatory Hill</a>' in welcome
     assert "1 station, updated today" in welcome and 'href="/w/"' in welcome
-
-
-def test_preview_rows_use_percentage_points():
-    rows_ = {r["code"]: r for r in landing.preview()["rows"]}
-    assert rows_["TN10p"]["units"] == "pp" and rows_["TN10p"]["pp"]
-    assert rows_["SU"]["units"] == "days" and rows_["SU"]["significant"]
-    assert not rows_["PRCPTOT"]["significant"]
 
 
 @pytest.mark.skipif(not (REPOSITORY / "reference" / "stations.csv").exists(), reason="no reference")

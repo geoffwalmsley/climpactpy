@@ -57,7 +57,7 @@ def sample_data() -> dict:
 @require_safe
 def index(request):
     """The help home (#325, the Help board): search, the Reference cards, the guides in
-    order, common questions, sample data and the tour."""
+    order, common questions and sample data."""
     context = {
         "guides": [g for g in all_guides() if g.slug not in MORE_GUIDES],
         "reference_cards": reference_cards(),

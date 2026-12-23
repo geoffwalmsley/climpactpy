@@ -1,0 +1,203 @@
+{
+ "downloaded": "2026-12-23",
+ "stations": [
+  {
+   "id": "USW00094728",
+   "name": "New York",
+   "where": "Central Park, United States",
+   "lat": 40.779,
+   "lon": -73.969,
+   "first": 1870,
+   "change": 1.1,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "6110102453431020100446204455867344058485553825204638542515567a87445797286676966c59ac8759396855768468796a88574a888a999886dd699957cb6bb57ac896cbd97ccba9dcbee9"
+  },
+  {
+   "id": "AU000005901",
+   "name": "Vienna",
+   "where": "Hohe Warte, Austria",
+   "lat": 48.233,
+   "lon": 16.35,
+   "first": 1856,
+   "change": 2.2,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "68395--c0787b931a7312451617355521232357446957637655533672535836368262676627462b678750127587788896845388879445489756878aa7957499c6686abc8c8e948bbeadca9bedc8cdbffdefffc-ffe"
+  },
+  {
+   "id": "ASN00066062",
+   "name": "Sydney",
+   "where": "Observatory Hill, Australia",
+   "lat": -33.861,
+   "lon": 151.205,
+   "first": 1859,
+   "change": 1.0,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2010,
+    2019
+   ],
+   "stripes": "00011--2-3--012234440103--541242200322443212-2-4-213345--3238367632718344313--565735--3442365445546874555764687567b697969c9896778c99b5886-9b8acbaddbc8cbaaeedffdf"
+  },
+  {
+   "id": "USW00023183",
+   "name": "Phoenix",
+   "where": "Sky Harbor, United States",
+   "lat": 33.428,
+   "lon": -112.004,
+   "first": 1934,
+   "change": 2.4,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "7---1--0250---32734372348653450143355476858b97ad9aaadbdfcccb9acb7abddecccecdccedfeefebfedfff"
+  },
+  {
+   "id": "EI000003969",
+   "name": "Dublin",
+   "where": "Phoenix Park, Ireland",
+   "lat": 53.364,
+   "lon": -6.319,
+   "first": 1867,
+   "change": 1.4,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "afb9aa8-b--b-6363713425641a5388b9645456648448578373738d45759677568cd977ba978a9f89bf867b797b9-aa439698879b596ba783678a85268-d897af7eeeabffee---c---dfcf-ffffff-f"
+  },
+  {
+   "id": "SP000003195",
+   "name": "Madrid",
+   "where": "Retiro, Spain",
+   "lat": 40.412,
+   "lon": -3.678,
+   "first": 1920,
+   "change": 1.9,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2015,
+    2024
+   ],
+   "stripes": "7545617445574765--7-53574a489a84575926876a7696778474376666787a9a5a8b9db996cd9caaaaadabd99d9ecaefefceec-ff"
+  },
+  {
+   "id": "SWM00002485",
+   "name": "Stockholm",
+   "where": "Sweden",
+   "lat": 59.35,
+   "lon": 18.05,
+   "first": 1882,
+   "change": 2.0,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2014,
+    2023
+   ],
+   "stripes": "865265057621737663350635724178389032528722464434a277d899c9010b98758c884b66275b7a5684597738babe6755559ba1629edac9a97c9debdbbcedeb5eacffddfefdfd"
+  },
+  {
+   "id": "USW00024233",
+   "name": "Seattle",
+   "where": "Seattle-Tacoma, United States",
+   "lat": 47.445,
+   "lon": -122.314,
+   "first": 1948,
+   "change": 1.1,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "0302241024c54757297b987457969a9a696962ac898ad8be79a6667abab868958cfffbfdebaccd"
+  },
+  {
+   "id": "ASN00014015",
+   "name": "Darwin",
+   "where": "Airport, Australia",
+   "lat": -12.424,
+   "lon": 130.893,
+   "first": 1943,
+   "change": 0.7,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "0-4-75018a55a54c5238172636-b67e3843abab5a79cbd997bb57a6f3579b6c288bd15c9afcccffeefc"
+  },
+  {
+   "id": "ASN00015590",
+   "name": "Alice Springs",
+   "where": "Australia",
+   "lat": -23.795,
+   "lon": 133.889,
+   "first": 1942,
+   "change": 1.0,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "c7454-3147575b5cba8a9c9c46788d8e220229ea364999a5decb89f8dc638bdfdcbe257fb8cdeff87-fd"
+  },
+  {
+   "id": "ASN00009021",
+   "name": "Perth",
+   "where": "Airport, Australia",
+   "lat": -31.927,
+   "lon": 115.976,
+   "first": 1945,
+   "change": 0.9,
+   "baseline": [
+    1961,
+    1990
+   ],
+   "recent": [
+    2016,
+    2025
+   ],
+   "stripes": "823685121131568089b585a0772b566aab6778c7a48c85a87dbcbbda6ab96989bbfdede7caddccfff"
+  }
+ ]
+}

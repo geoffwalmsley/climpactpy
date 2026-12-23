@@ -127,9 +127,19 @@
     display: none;
   }
 
+  /* "Upload your data" at the end of the header (#475), on every page: never on two lines. */
+  .site-header__start {
+    white-space: nowrap;
+  }
+
   @media (max-width: 37.5rem) {
     .site-header {
       position: relative;
+    }
+
+    /* It is a link of the menu here. */
+    .site-header__start {
+      display: none;
     }
 
     .site-header__inner {
@@ -252,7 +262,7 @@
      without the theme toggle), are one row and, between 600px and 52rem, two, where the
      links wrap under the brand. --frame-height is what the sticky parts of a station's
      page stay under: the header and the context bar (js/context-bar.js keeps
-     --context-bar-height). Above popovers (20), below toasts (30) and the tour (40). == */
+     --context-bar-height). Above popovers (20), below toasts (30). == */
   :root {
     --site-header-height: 0px;
     --frame-height: calc(var(--site-header-height) + var(--context-bar-height, 9rem));
@@ -322,6 +332,11 @@
   .site-main {
     flex: 1;
     padding-block: --spacing(8) --spacing(12);
+  }
+
+  /* A page of bands that reach the window's edges (bleed: the landing page). */
+  .site-main--bleed {
+    padding-block: 0;
   }
 
   .site-main:focus {

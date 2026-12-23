@@ -2,6 +2,9 @@
 
 - :func:`map_stations` is the map's list: the stations of NOAA's list (#398) with a record
   long enough to show change, as columns.
+- :func:`near` is the station to show for a place, :func:`named` the stations of a name
+  and :func:`surprise` one at random: how the landing page's search gets to a station
+  (#475).
 - :func:`kept_summary` is a station's summary, when one is kept. A summary is made from
   public data and is the same for everyone, so it is kept for all visitors, in
   ``<MEDIA_ROOT>/explore``.
@@ -142,6 +145,100 @@ def _positions(stations: dict) -> dict[str, int]:
     if _positions_of is None or _positions_of[0] is not stations:
         _positions_of = (stations, {i: n for n, i in enumerate(stations["id"])})
     return _positions_of[1]
+
+
+# ---- a station for a place, a name, or nothing at all (#475) -------------------------------
+
+NEAR_KM = 60  # how far from a place its station may be
+NEAR_MOST = 12  # of the stations that near are compared
+LONG_YEARS = 80  # a record worth a surprise, as js/explore.js: this long, and still kept
+CURRENT = 3  # years: a record that ended no longer ago than this runs to now
+
+
+def _years(stations: dict) -> np.ndarray:
+    return np.asarray(stations["last"]) - np.asarray(stations["first"]) + 1
+
+
+def near(lat: float, lon: float) -> str | None:
+    """The station to show for a place: of those near it, the one whose record says most.
+
+    A station whose kept summary says how much it has warmed comes first, and one whose
+    summary cannot say (its record has too many gaps) last: many a large town's nearest
+    station is one of those. Then a record that runs to now, then the longer record, then
+    the nearer station. Where nothing is near, the nearest station of all."""
+    from climpact.sources.ghcn import distance_km
+
+    stations = map_stations()
+    if stations is None or not stations["id"]:
+        return None
+    km = distance_km(lat, lon, stations["lat"], stations["lon"])
+    nearest = np.argsort(km)[:NEAR_MOST]
+    close = [int(i) for i in nearest if km[i] <= NEAR_KM] or [int(nearest[0])]
+    years, this_year = _years(stations), dt.date.today().year
+
+    def says(i: int) -> tuple:
+        summary = kept_summary(stations["id"][i])
+        if summary is None:
+            told = 1
+        else:
+            told = 2 if (summary.get("temperature") or {}).get("change") is not None else 0
+        current = stations["last"][i] >= this_year - CURRENT
+        return told, current, int(years[i]), -float(km[i])
+
+    return stations["id"][max(close, key=says)]
+
+
+_keys_of: tuple[object, list[str]] | None = None
+
+
+def _keys(stations: dict) -> list[str]:
+    from climpact_web.archive.places import key
+
+    global _keys_of
+    if _keys_of is None or _keys_of[0] is not stations:
+        _keys_of = (stations, [key(name) for name in stations["name"]])
+    return _keys_of[1]
+
+
+def named(text: str, most: int = 6) -> list[dict]:
+    """The stations whose name has the words typed, as js/explore.js lists them: a name
+    that starts with them first, then a word of it that does, and the longer record first
+    of those."""
+    from climpact_web.archive.places import key
+
+    stations = map_stations()
+    wanted = key(text)
+    if stations is None or len(wanted) < 2:
+        return []
+    years, found = _years(stations), []
+    for i, name in enumerate(_keys(stations)):
+        at = name.find(wanted)
+        if at >= 0:
+            starts = 0 if at == 0 else 1 if name[at - 1] == " " else 2
+            found.append((starts, -int(years[i]), i))
+    return [
+        {
+            "id": stations["id"][i],
+            "name": stations["name"][i],
+            "country": stations["countries"][stations["country"][i]],
+            "years": -negative,
+        }
+        for _, negative, i in sorted(found)[:most]
+    ]
+
+
+def surprise() -> str | None:
+    """A station at random, of those with a long record that runs to now."""
+    import random
+
+    stations = map_stations()
+    if stations is None or not stations["id"]:
+        return None
+    years, this_year = _years(stations), dt.date.today().year
+    last = np.asarray(stations["last"])
+    long = np.flatnonzero((years >= LONG_YEARS) & (last >= this_year - CURRENT))
+    choice = long if len(long) else np.arange(len(years))
+    return stations["id"][int(random.choice(choice))]
 
 
 # ---- summaries ---------------------------------------------------------------------------

@@ -18,7 +18,8 @@ page is checked with real results. On each page:
 - **reduced motion**: no animation or transition longer than 0.1 s (2.3.3);
 - the page's language, title, one ``main`` and one ``h1``.
 
-The widgets (tabs, dialog, drop zone, charts, the tour, the gridded map) are worked by
+The widgets (tabs, dialog, drop zone, charts, the landing page's search, the gridded map) are
+worked by
 keyboard in their own tests, and the progress regions are checked for live announcements.
 
 Chrome is the one already installed (``CHROME`` names another); without one the tests
@@ -515,6 +516,13 @@ def site(chrome, server):
         wait_for(c, "!!document.querySelector('.explore__cards')", what="the station's summary")
 
     pages["explore, a station"] = explore_station
+
+    def landing_search(c):
+        # The landing page with its search's list open (#475).
+        c.navigate(open_url("/"))
+        type_in_search(c, "coffs")
+
+    pages["landing, a search"] = landing_search
 
     # The error pages without a URL.
     def too_large(c):
@@ -1923,24 +1931,69 @@ def test_quality_charts_read_out_by_keyboard(chrome, site):
     )
 
 
-def test_tour_by_keyboard(chrome, site):
-    """The landing page's tour starts from the keyboard, takes focus, moves on with its
-    buttons and closes with Escape, giving focus back."""
+SEARCH = "document.querySelector('.home-search input')"
+
+
+def type_in_search(c: Chrome, text: str) -> None:
+    """Type in the landing page's search and wait for its list."""
+    focus(c, ".home-search input")
+    c.evaluate(f"{SEARCH}.value = {json.dumps(text)}; "
+               f"{SEARCH}.dispatchEvent(new Event('input', {{bubbles: true}}))")  # fmt: skip
+    wait_for(c, "!document.getElementById('home-results').hidden", timeout=10,
+             what="the search's list")  # fmt: skip
+
+
+def test_landing_search_by_keyboard(chrome, site):
+    """#475: what is typed in the landing page's search is listed, the arrow keys choose
+    from the list without leaving the search, Escape closes it, and Enter opens the map on
+    the station chosen. The town of the browser's time zone is offered beside it."""
     c = chrome
-    c.navigate(site["landing"])
-    c.evaluate("try { localStorage.clear() } catch (e) {}")
-    c.navigate(site["landing"])
-    wait_for(c, "!document.querySelector('[data-tour-invite]').hidden", timeout=5,
-             what="the tour invitation")  # fmt: skip
-    focus(c, "[data-tour-start]")
-    c.press("Enter")
-    time.sleep(0.2)
-    in_tour = "!!document.activeElement.closest('.tour')"
-    assert c.evaluate(in_tour), "focus did not move to the tour"
+    c.send("Emulation.setTimezoneOverride", timezoneId="Africa/Monrovia")
+    try:
+        c.navigate(site["landing"])
+        near = "document.querySelector('[data-near]')"
+        wait_for(c, f"!{near}.hidden", timeout=10, what="the place near the visitor")
+        assert c.evaluate(f"{near}.textContent.trim()").startswith("Near you: Monrovia")
+        assert "/explore/go?lat=" in c.evaluate(f"{near}.href")
+    finally:
+        c.send("Emulation.setTimezoneOverride", timezoneId="")  # the computer's again
+
+    type_in_search(c, "coffs")
+    assert c.evaluate(f"{SEARCH}.getAttribute('aria-expanded')") == "true"
+    options = "document.querySelectorAll('#home-results [role=option]')"
+    assert c.evaluate(f"{options}.length") >= 1
+    assert c.evaluate("document.getElementById('home-results').getAttribute('role')") == "listbox"
+    c.press("ArrowDown")
+    chosen = c.evaluate(f"{SEARCH}.getAttribute('aria-activedescendant')")
+    assert chosen == "home-option-0"
+    assert (
+        c.evaluate(f"document.getElementById('{chosen}').getAttribute('aria-selected')") == "true"
+    )
+    assert c.evaluate(f"document.activeElement === {SEARCH}"), "focus left the search"
     c.press("Escape")
-    time.sleep(0.2)
-    assert not c.evaluate(in_tour)
-    assert c.evaluate("document.activeElement !== document.body"), "focus was dropped"
+    assert c.evaluate("document.getElementById('home-results').hidden")
+    assert c.evaluate(f"{SEARCH}.getAttribute('aria-expanded')") == "false"
+
+    # Nothing found says so, and is no list.
+    type_in_search(c, "zzqqxx")
+    assert c.evaluate("document.querySelector('#home-results [role=status]').textContent")
+    assert not c.evaluate("document.getElementById('home-results').hasAttribute('role')")
+
+    # A station chosen from the list opens the map on it.
+    type_in_search(c, "coffs harbour mo")
+    c.press("ArrowDown")
+    c.press("Enter")
+    wait_for(
+        c, f"location.search === '?station={COFFS}'", timeout=10, what="the station on the map"
+    )
+
+    # Enter without a choice sends the form: the station for what was typed.
+    c.navigate(site["landing"])
+    focus(c, ".home-search input")
+    c.evaluate(f"{SEARCH}.value = 'monrovia'")
+    c.press("Enter")
+    wait_for(c, "location.search.indexOf('?station=') === 0", timeout=10, what="Monrovia's station")
+    assert c.evaluate("location.pathname") == "/explore/"
 
 
 def test_help_frame_at_each_width(chrome, site):

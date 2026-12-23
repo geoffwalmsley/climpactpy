@@ -87,6 +87,38 @@ accessibility tests, the Content Security Policy (no map tiles, no web fonts: th
 drawn from Natural Earth data in the package and works offline), the catalogue and the
 size budgets. Whether its look spreads to the rest of the app is not decided.
 
+### Landing page (#475)
+
+The first page is Explore's front door, designed with Explore and not to the rules below.
+It has one job: almost everyone who arrives should open a station. A workspace is the
+second path, and must be as easy to find.
+
+- **One question, one field.** "How has the climate changed in your town?" and a search
+  that takes a town, a city or a station. Nothing else competes with it above the fold.
+  Whatever is typed opens a station, never a list of results to choose from; the
+  suggestions under the field are a shortcut, not a step.
+- **The first station must be worth seeing.** The station shown for a place is the one
+  nearby whose record says most, not the nearest. The stations offered on the page are
+  ones whose numbers are known.
+- **Three more ways in, for people with nothing to type**: a place near them (guessed from
+  the browser's time zone, so nothing is asked), a station at random, and the map. Then
+  four cards, each a station with its stripes and one number.
+- **Show the product.** The map is behind the words, with stations marked on it as links;
+  the cards carry real stripes and real numbers. No illustration stands in for the data.
+- **The second path assumes no data.** "Use public records" comes first and is the
+  filled button; "Upload your own data" is beside it, and at the end of the header.
+- **Plain words**, as Explore: no index codes on the page. ET-SCI and the parity with R
+  are facts at the foot, for the people who look for them.
+- **Its own tokens** (`--hm-*` in `css/home.css`, light and dark), in Explore's palette:
+  warm paper and ink in the light, deep navy and amber in the dark. One accent, the
+  ink (amber in the dark), for the two buttons that matter. The header and footer are the
+  app's, so the way to the workspaces looks as it does everywhere else.
+
+It keeps what Explore keeps: the number rules, the accessibility tests (the search is a
+combobox worked by the arrow keys; the page is a form that works without JavaScript), the
+Content Security Policy (the picture of the map is an image in the package, the stripes
+and marks are SVG attributes), the catalogue and the size budget of the first page.
+
 ## The design canvas
 
 The screens of #230 are drawn on a design canvas, in light and dark:
@@ -100,7 +132,7 @@ theme switched.
 | --- | --- | --- |
 | `Main.dc.html` | The brief: users, principles, decisions | #230 |
 | `Flow.dc.html` | The flow, from the landing page to an index and back | #230, #231 |
-| `Landing.dc.html` | Landing page (first visit; returning bar as a tweak) | #242 |
+| `Landing.dc.html` | Landing page (first visit; returning bar as a tweak): the page of #242, replaced by #475, which has no board | #242 |
 | `Start.dc.html` | Get started | #242, #233 |
 | `WorkspaceList.dc.html` | Workspaces (replaces Your calculations) | #242, #240 |
 | `AddStations.dc.html` | Add stations: drop zone and review table | #233 |
@@ -360,7 +392,7 @@ jobs list keeps the plain table.
   only, so right-to-left scripts work (checked by `test_static.py`).
 - **Page frame:** header (#227: one row about 48px high across the window: the logo and
   "Climpact", which go to the landing page; Workspaces and Gridded; then Index reference,
-  Help and the theme toggle at the end, and on the landing page Get started (from 40rem).
+  Help, the theme toggle and Upload your data at the end (#475: on every page, in the menu below 600px; the landing page had Get started there until then).
   Below 600px the destinations and Index reference are in the Menu, and so is the theme
   toggle, #203. Once there are two languages, the language switcher is after the theme
   toggle, and below 600px in the Menu, #385. Workspaces opens the Workspaces page, `/w/` (#242), and is current on
@@ -422,14 +454,10 @@ jobs list keeps the plain table.
   inputs" on the provenance line. Nothing in it scrolls sideways at 1280px or wider
   (checked with the 67 heavy rain days of `qc_stress_1961-2020.txt`). While the checks run, what is in the file ("Your data", #198) takes the
   worklist's place.
-- **The landing page** (#242, the Landing board): bands across the window, each with
-  its content up to 77.5rem: "Welcome back" for a returning visitor, the hero (the
-  question, the lead, Get started and See an example, beside a preview of the Sydney
-  sample's real output: TXx drawn as the detail pane draws a series and four rows of the
-  Indices table), the facts (the parity suite's), How it works with three miniatures of
-  the real screens, What you get on the surface, What you need, and a closing band on the
-  selected tint. The bands are the exception to "one surface level": a page that
-  introduces the app, not a data page.
+- **The landing page** is not built to these rules since #475: see [Landing page
+  (#475)](#landing-page-475). (The page of #242, the Landing board, had bands across the
+  window: the hero beside a preview of the Sydney sample's output, the facts, How it
+  works, What you get and What you need.)
 - **Sections:** one surface level. A page's sections sit on the page, 48px apart
   (`stack--xl`), each under a section header; a box marks only one object (a chart, a
   data table, a detail pane, a progress card).
@@ -516,8 +544,8 @@ strips, worklist and detail pane.
 - **The gridded frame (the Grid boards; built by #289, #290, #291, #293, #294, #295, #296 and #348, Target: #292 for the rest).**
   A gridded run is a place of its own, like a workspace, not a flow of steps. **Naming:** the header says
   "Gridded" (the data's shape, the field's word: ET-SCI, Climpact for R's "gridded
-  indices"); "netCDF" is said where files are chosen (the landing card "Gridded data
-  (netCDF)", New gridded run, the upload) and never names the section, since stations may
+  indices"); "netCDF" is said where files are chosen (the landing page's link "Gridded
+  data: netCDF in, index fields out", New gridded run, the upload) and never names the section, since stations may
   come as netCDF too.
   - **Gridded** (`/gridded/`, #289) lists the browser's runs (the computer's, locally) as
     a data table, most recently changed first: Run (a link; an ellipsis when long),
@@ -655,7 +683,7 @@ strips, worklist and detail pane.
   examples), then Guides (a numbered list of title and summary, a hairline between rows)
   beside Common questions (five questions and "All questions"), Sample data (one row a
   sample, its actions as links; "Open it in a workspace" a POST form's button styled as a
-  link), "Take the tour of the start page" and About (one sentence and a link to the guide,
+  link) and About (one sentence and a link to the guide,
   #376). More holds the questions, the topics, About and the accessibility statement.
 - **The footer** (#376): the independence statement with a link to About (up to 42rem wide),
   the version, and Accessibility. It is legal text: don't shorten or reword it on one page.
@@ -701,7 +729,7 @@ strips, worklist and detail pane.
 | --- | --- | --- |
 | 0 | none | Page background, a page's sections, content inside a card |
 | 1 | `--shadow-raised` | Cards and panels on the page |
-| 2 | `--shadow-overlay` | Dialogs, toasts, the tour |
+| 2 | `--shadow-overlay` | Dialogs, toasts |
 
 Radii: `--radius-sm` 4px (small elements), `--radius-md` 8px
 (buttons, inputs, inner boxes), `--radius-lg` 12px (cards), `--radius-full` (badges,
@@ -973,8 +1001,9 @@ colour and the focus ring in `--color-focus`, in both themes. Which charts hydra
   reviewed in one table, then "Add N stations and check them"; one station opens straight
   on its Quality, checked and calculated with the defaults, which are changed later in
   Inputs; two or more open the workspace's overview, which shows them checked and
-  calculated (#234). Before it, the landing page (#242) leads to Get started (Add
-  stations' empty page), or opens the sample's Indices at once ("See an example").
+  calculated (#234). Before it, the landing page (#475) leads to Find a station ("Use
+  public records") or to Add stations' empty page ("Upload your own data"), or opens the
+  sample's Indices at once ("Or open the example").
 - **Don't throw work away when an input changes.** A new file, new station details, new
   thresholds or new settings keep the checks and results already made. They show as out
   of date (`stale_banner`, and the section's tab) until their replacement has finished,

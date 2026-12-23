@@ -1,6 +1,5 @@
 """In-app help (#81): guide pages, contextual help topics, section help in the drawer
-(#177), the index catalogue, search, translations with English fallback, and the
-first-run tour."""
+(#177), the index catalogue, search, and translations with English fallback."""
 
 import re
 from html.parser import HTMLParser
@@ -131,7 +130,6 @@ def test_help_index_lists_guides_and_sample_data(client):
     assert "/station/sample.txt" in main and "/batch/sample-metadata.txt" in main
     assert "/station/sample-sector.csv" in main
     assert 'action="/gridded/sample"' in main  # local mode
-    assert 'href="/?tour=1"' in main
     # The search keeps its live results.
     assert 'hx-get="/help/search/"' in main and 'id="help-results"' in main
     assert 'class="help-search--large"' in main
@@ -537,9 +535,6 @@ def test_add_stations_and_the_setup_page_show_their_help(client):
         assert f'data-help-topic="{topic_id}"' in load
     assert 'data-help-topic="station.base_period"' in load
     assert "help-topic--compact" not in load  # no help link under a field
-    js = (PACKAGE / "core" / "static" / "climpact_web" / "js" / "tour.js").read_text()
-    assert '"climpact-tour"' in js and "localStorage" in js
-    assert "Escape" in js and 'aria-modal", "false"' in js
 
 
 def test_accessibility_statement_is_linked_from_every_footer(client):

@@ -32,7 +32,7 @@ def rows(html: str) -> list[str]:
 def test_the_header_leads_to_workspaces(client):
     html = client.get("/w/").content.decode()
     nav = re.search(r'<nav class="site-nav".*?</nav>', html, re.S).group(0)
-    assert re.findall(r'href="([^"]+)"', nav) == ["/w/", "/gridded/"]
+    assert re.findall(r'href="([^"]+)"', nav) == ["/explore/", "/w/", "/gridded/"]
     assert re.search(r'<a href="/w/" data-nav="workspaces" aria-current="page">', nav)
     # Current under a workspace too.
     client.post("/add/sample")

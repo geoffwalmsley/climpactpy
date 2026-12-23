@@ -2,6 +2,7 @@
 or (http.request.uri.path wildcard "/add/sample")
 or (http.request.uri.path wildcard "/add/sample-batch")
 or (http.request.uri.path wildcard "/add/find/get")
+or (http.request.uri.path wildcard "/explore/station/*/make")
 or (http.request.uri.path wildcard "/w/*/add/")
 or (http.request.uri.path wildcard "/w/*/add/*/")
 or (http.request.uri.path wildcard "/w/*/find/get")

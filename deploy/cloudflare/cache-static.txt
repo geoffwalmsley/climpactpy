@@ -1,1 +1,2 @@
 (http.request.uri.path wildcard "/static/*")
+or (http.request.uri.path eq "/explore/stations.json")

@@ -44,6 +44,8 @@ class Destination:
 # calculations are no longer header links: Workspaces (#242) replaced them, and the
 # landing page leads to Get started (Add stations).
 DESTINATIONS = (
+    # Explore (#469): the map of the world's stations, before the workspaces.
+    Destination("explore", "explore:page", _("Explore"), "globe"),
     Destination(
         "workspaces",
         "stations:workspaces",

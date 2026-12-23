@@ -90,6 +90,12 @@ ASSET_BUDGETS = {
     "js/add-stations.js": 2.5 * KB,
     # The columns page (#396): the line and button under it, the corrected file, all stations
     "js/import-files.js": 1.25 * KB,
+    # Explore (#469), on its page only: its stylesheet, the map and the station's panel, and
+    # the outline of the world the map is drawn from (asked for by the script, with the
+    # stations).
+    "css/explore.css": 5.5 * KB,
+    "js/explore.js": 17 * KB,
+    "explore/world.json": 180 * KB,
     "js/find-station.js": 1.75 * KB,  # Find a station (#399): the map's clicks, what is ticked
     "js/sheet.js": 1.5 * KB,  # the Inputs panel's side sheets (#198), old addresses (#199)
     "js/turnstile.js": 2.5 * KB,  # holds a form until Turnstile's token comes (#163)
@@ -267,6 +273,11 @@ def find_station(client) -> str:
     return f"/add/find?q=Coffs+Harbour&station={COFFS}"
 
 
+def explore(client) -> str:
+    keep(cache.folder())
+    return "/explore/"
+
+
 def find_world(client) -> str:
     keep(cache.folder())
     return "/add/find"
@@ -278,6 +289,7 @@ PAGES = {
     "add stations, review": Page(add_review),  # the sample batch's two files
     "find a station": Page(find_world),  # the world map (#399)
     "find a station, list": Page(find_station),
+    "explore": Page(explore),  # the map (#469); its outline and stations come after the page
     "station sample loaded": Page(station_sample, charts=True),  # the daily charts (#75)
     "station quality": Page(station_qc, charts=True),  # the checks queued; "Your data" (#198)
     "station quality results": Page(station_qc_results, charts=True),  # daily charts (#77)

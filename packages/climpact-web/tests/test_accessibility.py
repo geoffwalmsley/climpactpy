@@ -283,6 +283,7 @@ def site(chrome, server):
         ("add stations", "/add/"),
         ("find a station, the world", "/add/find"),  # #399
         ("find a station, none fits", "/add/find?q=Liberia&years=60"),
+        ("explore", "/explore/"),  # the map of the stations (#469)
         ("workspace open", "/w/open/"),  # Open a workspace file (#240)
         ("gridded start", "/gridded/"),
         ("gridded new run", f"/gridded/new/?dir={quote(str(GRIDS))}"),  # #289, #292
@@ -507,6 +508,13 @@ def site(chrome, server):
     pages["gridded rename"] = run_url + "rename/"
     pages["gridded forget"] = run_url + "delete"
     pages["gridded runs"] = open_url("/gridded/")
+
+    # Explore with a station open (#469): the summary is made by a job the first time.
+    def explore_station(c):
+        c.navigate(open_url(f"/explore/?station={COFFS}"))
+        wait_for(c, "!!document.querySelector('.explore__cards')", what="the station's summary")
+
+    pages["explore, a station"] = explore_station
 
     # The error pages without a URL.
     def too_large(c):

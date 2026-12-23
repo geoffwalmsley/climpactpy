@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 21:13+0000\n"
+"POT-Creation-Date: 2026-12-23 10:36+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -313,7 +313,7 @@ msgstr ""
 msgid "Maximum temperature"
 msgstr ""
 
-#: charts/data.py:86 core/views.py:376 gridded/setup_page.py:37
+#: charts/data.py:86 core/views.py:376 gridded/setup_page.py:36
 #: stations/qc_review.py:75 stations/station_file.py:85
 #: stations/templates/stations/_find_table.html:35 stations/workspace.py:860
 msgid "TX"
@@ -325,15 +325,15 @@ msgid "Minimum temperature"
 msgstr ""
 
 #: charts/data.py:93 core/templates/core/patterns.html:300 core/views.py:377
-#: gridded/setup_page.py:38 stations/qc_review.py:75
+#: gridded/setup_page.py:37 stations/qc_review.py:75
 #: stations/station_file.py:85 stations/templates/stations/_find_table.html:35
 #: stations/workspace.py:860
 msgid "TN"
 msgstr ""
 
 #: charts/data.py:99 gridded/forms.py:189 gridded/forms.py:276
-#: gridded/runs.py:466 gridded/setup_page.py:34 gridded/setup_page.py:39
-#: gridded/setup_page.py:45 help/indices.py:189 stations/qc_review.py:67
+#: gridded/runs.py:466 gridded/setup_page.py:33 gridded/setup_page.py:38
+#: gridded/setup_page.py:44 help/indices.py:189 stations/qc_review.py:67
 #: stations/sector_plots.py:41 stations/station_file.py:59
 msgid "Precipitation"
 msgstr ""
@@ -345,7 +345,8 @@ msgstr ""
 msgid "PR"
 msgstr ""
 
-#: charts/data.py:101 stations/forms.py:114 stations/imports_page.py:86
+#: charts/data.py:101 explore/summary.py:312 explore/views.py:136
+#: stations/forms.py:114 stations/imports_page.py:86
 #: stations/imports_page.py:264 stations/imports_page.py:964
 #: stations/imports_page.py:1330 stations/imports_page.py:1753
 #: stations/qc_plots.py:215 stations/templates/stations/_indices_unit.html:26
@@ -586,7 +587,8 @@ msgid "Flagged"
 msgstr ""
 
 #: charts/templatetags/charts.py:53 core/templates/core/patterns.html:244
-#: gridded/map_page.py:53 stations/templates/stations/result.html:73
+#: explore/views.py:125 gridded/map_page.py:53
+#: stations/templates/stations/result.html:73
 msgid "Trend"
 msgstr ""
 
@@ -680,35 +682,35 @@ msgstr ""
 msgid "The end must be after the start."
 msgstr ""
 
-#: core/limits.py:147
+#: core/limits.py:149
 msgid ""
 "We could not confirm that you are a person: the check above the button did "
 "not finish. It needs JavaScript. Go back, wait for the check to show a tick, "
 "and try again."
 msgstr ""
 
-#: core/limits.py:159
+#: core/limits.py:161
 msgid ""
 "We could not check that you are a person just now. Try again in a minute."
 msgstr ""
 
-#: core/limits.py:168
+#: core/limits.py:170
 msgid ""
 "We could not confirm that you are a person, or the check expired. Go back, "
 "reload the page and try again."
 msgstr ""
 
-#: core/limits.py:179
+#: core/limits.py:181
 msgid ""
 "Climpact is busy just now and cannot take new calculations. Your data were "
 "not changed. Try again in a few minutes."
 msgstr ""
 
-#: core/limits.py:247
+#: core/limits.py:252
 msgid "Wait for the station data you asked for to arrive, then try again."
 msgstr ""
 
-#: core/limits.py:250
+#: core/limits.py:255
 #, python-format
 msgid ""
 "You already have %(count)d calculation waiting or running. Wait for it to "
@@ -719,7 +721,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/limits.py:267
+#: core/limits.py:272
 #, python-format
 msgid ""
 "You have started %(count)d calculation in the last 24 hours, the most this "
@@ -732,27 +734,32 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/navigation.py:50 core/templates/refused.html:11 help/tour.py:42
+#: core/navigation.py:48 explore/templates/explore/explore.html:4
+msgid "Explore"
+msgstr ""
+
+#: core/navigation.py:52 core/templates/refused.html:11
+#: explore/templates/explore/explore.html:32 help/tour.py:42
 #: stations/templates/stations/workspace_open.html:13
 #: stations/templates/stations/workspaces.html:12
 #: stations/templates/stations/workspaces.html:17
 msgid "Workspaces"
 msgstr ""
 
-#: core/navigation.py:55
+#: core/navigation.py:57
 msgid "Single station"
 msgstr ""
 
-#: core/navigation.py:56
+#: core/navigation.py:58
 msgid "Try with sample data"
 msgstr ""
 
-#: core/navigation.py:57 core/templates/core/patterns.html:231
+#: core/navigation.py:59 core/templates/core/patterns.html:231
 #: help/templates/help/index.html:65
 msgid "Batch"
 msgstr ""
 
-#: core/navigation.py:58 core/templates/core/patterns.html:232
+#: core/navigation.py:60 core/templates/core/patterns.html:232
 #: gridded/templates/gridded/_breadcrumb.html:6
 #: gridded/templates/gridded/start.html:12
 #: gridded/templates/gridded/start.html:17 gridded/views.py:464
@@ -760,17 +767,19 @@ msgstr ""
 msgid "Gridded"
 msgstr ""
 
-#: core/navigation.py:61 core/templates/base.html:48
+#: core/navigation.py:63 core/templates/base.html:48
 #: core/templates/base.html:49 core/templates/components/drawer.html:11
-#: help/templates/help/_crumbs.html:4 help/templates/help/_section_help.html:12
-#: help/templates/help/frame.html:23 help/templates/help/index.html:6
-#: help/templates/help/index.html:10 help/templates/help/section.html:10
+#: explore/templates/explore/explore.html:33 help/templates/help/_crumbs.html:4
+#: help/templates/help/_section_help.html:12 help/templates/help/frame.html:23
+#: help/templates/help/index.html:6 help/templates/help/index.html:10
+#: help/templates/help/section.html:10
 msgid "Help"
 msgstr ""
 
-#: core/numbers.py:45 gridded/setup_page.py:50 gridded/setup_page.py:51
-#: gridded/setup_page.py:52 gridded/setup_page.py:53 help/indices.py:213
-#: stations/forms.py:128 stations/qc_plots.py:307 stations/qc_plots.py:342
+#: core/numbers.py:45 explore/summary.py:312 explore/views.py:136
+#: gridded/setup_page.py:49 gridded/setup_page.py:50 gridded/setup_page.py:51
+#: gridded/setup_page.py:52 help/indices.py:213 stations/forms.py:128
+#: stations/qc_plots.py:307 stations/qc_plots.py:342
 #: stations/templates/stations/_indices_unit.html:12
 #: stations/templates/stations/_indices_unit.html:14
 #: stations/templates/stations/_indices_unit.html:16
@@ -903,6 +912,7 @@ msgid "Report a problem on GitHub"
 msgstr ""
 
 #: core/templates/base.html:8 core/templates/base.html:34
+#: explore/templates/explore/explore.html:23
 msgid "Climpact"
 msgstr ""
 
@@ -911,6 +921,7 @@ msgid "Skip to main content"
 msgstr ""
 
 #: core/templates/base.html:37 core/templates/base.html:62
+#: explore/templates/explore/explore.html:31
 msgid "Main"
 msgstr ""
 
@@ -1009,11 +1020,13 @@ msgid "Chart controls"
 msgstr ""
 
 #: core/templates/components/chart_toolbar.html:7
+#: explore/templates/explore/explore.html:65
 #: stations/templates/stations/_find_map.html:17
 msgid "Zoom in"
 msgstr ""
 
 #: core/templates/components/chart_toolbar.html:8
+#: explore/templates/explore/explore.html:66
 #: stations/templates/stations/_find_map.html:18
 msgid "Zoom out"
 msgstr ""
@@ -1075,7 +1088,7 @@ msgstr ""
 msgid "4+"
 msgstr ""
 
-#: core/templates/components/dialog.html:12
+#: core/templates/components/dialog.html:12 explore/views.py:78
 #: gridded/templates/gridded/_listing.html:83
 #: gridded/templates/gridded/setup.html:201
 #: stations/templates/stations/_input_sheets.html:15
@@ -1672,7 +1685,7 @@ msgid "Badges, statistics, summaries"
 msgstr ""
 
 #: core/templates/core/patterns.html:31 core/templates/core/patterns.html:261
-#: core/views.py:411 gridded/forms.py:154 gridded/setup_page.py:763
+#: core/views.py:411 gridded/forms.py:154 gridded/setup_page.py:764
 #: gridded/stages.py:353 gridded/stages.py:740 gridded/stages.py:747
 #: gridded/templates/gridded/_map.html:17
 #: gridded/templates/gridded/setup.html:117 help/topics.py:75
@@ -2073,7 +2086,7 @@ msgid ""
 msgstr ""
 
 #: core/templates/core/patterns.html:269 core/views.py:235 core/views.py:331
-#: help/indices.py:110
+#: explore/summary.py:426 help/indices.py:110
 msgid "Hottest day"
 msgstr ""
 
@@ -2110,7 +2123,7 @@ msgid "Anomaly from %(start)s–%(end)s"
 msgstr ""
 
 #: core/templates/core/patterns.html:278 core/views.py:484
-#: gridded/setup_page.py:1050 gridded/templates/gridded/_runs_table.html:17
+#: gridded/setup_page.py:1051 gridded/templates/gridded/_runs_table.html:17
 #: stations/templates/stations/_add_table.html:18
 #: stations/templates/stations/_import_body.html:105
 #: stations/templates/stations/_overview.html:44
@@ -2732,7 +2745,8 @@ msgid ""
 "again, or reload the page."
 msgstr ""
 
-#: core/templatetags/ui.py:129 jobs/templates/jobs/_progress.html:75
+#: core/templatetags/ui.py:129 explore/views.py:95
+#: jobs/templates/jobs/_progress.html:75
 #: stations/templates/stations/_find_record.html:40
 #: stations/templates/stations/_results_progress.html:61
 #: stations/templates/stations/find.html:49
@@ -2796,7 +2810,7 @@ msgstr ""
 msgid "Calculating · 40%"
 msgstr ""
 
-#: core/views.py:153 gridded/setup_page.py:566 stations/overview.py:145
+#: core/views.py:153 gridded/setup_page.py:567 stations/overview.py:145
 #: stations/sector_file.py:218 stations/templates/stations/downloads.html:141
 #: stations/templates/stations/workspace_files.html:73
 #: stations/views_indices.py:304
@@ -2863,9 +2877,9 @@ msgid "Edit"
 msgstr ""
 
 #: core/views.py:177 core/views.py:485 core/views.py:749 core/views.py:769
-#: gridded/setup_page.py:590 gridded/setup_page.py:595
-#: gridded/setup_page.py:601 gridded/setup_page.py:617
-#: gridded/setup_page.py:762 gridded/stages.py:737
+#: gridded/setup_page.py:591 gridded/setup_page.py:596
+#: gridded/setup_page.py:602 gridded/setup_page.py:618
+#: gridded/setup_page.py:763 gridded/stages.py:737
 #: gridded/templates/gridded/setup.html:106 help/reference.py:428
 #: help/templates/help/index_reference.html:39
 #: stations/templates/stations/_unit.html:18
@@ -2974,7 +2988,7 @@ msgstr ""
 msgid "in 2 days"
 msgstr ""
 
-#: core/views.py:236 help/indices.py:123
+#: core/views.py:236 explore/summary.py:67 help/indices.py:123
 msgid "Warm nights"
 msgstr ""
 
@@ -3232,16 +3246,17 @@ msgstr ""
 msgid "Theme hues, each with its tint"
 msgstr ""
 
-#: core/views.py:634 help/index_messages.py:18 help/indices.py:107
+#: core/views.py:634 explore/summary.py:159 help/index_messages.py:18
+#: help/indices.py:107
 msgid "Summer days"
 msgstr ""
 
-#: core/views.py:634 core/views.py:716 gridded/runs.py:457
+#: core/views.py:634 core/views.py:716 explore/views.py:100 gridded/runs.py:457
 #: stations/themes.py:39
 msgid "Heat"
 msgstr ""
 
-#: core/views.py:635 core/views.py:718 gridded/runs.py:459
+#: core/views.py:635 core/views.py:718 explore/views.py:102 gridded/runs.py:459
 #: stations/themes.py:53
 msgid "Rain"
 msgstr ""
@@ -3250,7 +3265,7 @@ msgstr ""
 msgid "Cold nights"
 msgstr ""
 
-#: core/views.py:637 core/views.py:717 gridded/runs.py:458
+#: core/views.py:637 core/views.py:717 explore/views.py:101 gridded/runs.py:458
 #: stations/themes.py:46
 msgid "Cold"
 msgstr ""
@@ -3293,6 +3308,499 @@ msgstr ""
 
 #: core/views.py:777 stations/views.py:843
 msgid "The choices some indices depend on, and the files a run writes."
+msgstr ""
+
+#: explore/limits.py:70
+msgid "We could not confirm that you are a person. Try again."
+msgstr ""
+
+#: explore/limits.py:96
+msgid ""
+"Climpact is still getting the last stations you opened. Try this one again "
+"in a moment."
+msgstr ""
+
+#: explore/limits.py:108
+#, python-format
+msgid ""
+"You have opened %(count)d new station in the last hour, the most this site "
+"gets for one visitor. Stations that someone has opened before still open at "
+"once. Try this one again later."
+msgid_plural ""
+"You have opened %(count)d new stations in the last hour, the most this site "
+"gets for one visitor. Stations that someone has opened before still open at "
+"once. Try this one again later."
+msgstr[0] ""
+msgstr[1] ""
+
+#: explore/limits.py:124
+msgid "Many people are exploring just now. Try this station again in a moment."
+msgstr ""
+
+#: explore/limits.py:135
+msgid ""
+"Climpact has got as many new stations as it can for today. Stations that "
+"someone has opened before still open at once. Try this one again tomorrow."
+msgstr ""
+
+#: explore/service.py:200
+#, python-format
+msgid "Explore: %(station)s"
+msgstr ""
+
+#: explore/summary.py:58
+msgid "Hottest day of the year"
+msgstr ""
+
+#: explore/summary.py:59
+msgid "The highest temperature reached on any day of the year."
+msgstr ""
+
+#: explore/summary.py:68
+msgid "Nights that stay above 20 °C: the kind that make it hard to sleep."
+msgstr ""
+
+#: explore/summary.py:77
+msgid "Coldest night of the year"
+msgstr ""
+
+#: explore/summary.py:78
+msgid "The lowest temperature reached on any night of the year."
+msgstr ""
+
+#: explore/summary.py:85
+msgid "Frost nights"
+msgstr ""
+
+#: explore/summary.py:86
+msgid "Nights when the temperature falls below 0 °C."
+msgstr ""
+
+#: explore/summary.py:95
+msgid "Days below freezing"
+msgstr ""
+
+#: explore/summary.py:96
+msgid "Days when the temperature never rises above 0 °C."
+msgstr ""
+
+#: explore/summary.py:105
+msgid "Rain in a year"
+msgstr ""
+
+#: explore/summary.py:106
+msgid "All the rain and melted snow of the year's wet days."
+msgstr ""
+
+#: explore/summary.py:114
+msgid "Wettest day of the year"
+msgstr ""
+
+#: explore/summary.py:115
+msgid "The most rain to fall in a single day of the year."
+msgstr ""
+
+#: explore/summary.py:124 help/indices.py:134
+msgid "Longest dry spell"
+msgstr ""
+
+#: explore/summary.py:125
+msgid "The longest run of days in the year with less than 1 mm of rain."
+msgstr ""
+
+#: explore/summary.py:133
+#, python-format
+msgid "Days when the temperature reaches %(degrees)s °C or more."
+msgstr ""
+
+#: explore/summary.py:139
+msgid "Days of 35 °C or more"
+msgstr ""
+
+#: explore/summary.py:149
+msgid "Days of 30 °C or more"
+msgstr ""
+
+#: explore/summary.py:160
+msgid "Days when the temperature rises above 25 °C."
+msgstr ""
+
+#: explore/summary.py:174
+msgid "Days of heavy rain"
+msgstr ""
+
+#: explore/summary.py:175
+msgid "Days with 20 mm of rain or more."
+msgstr ""
+
+#: explore/summary.py:184
+msgid "Days of steady rain"
+msgstr ""
+
+#: explore/summary.py:185
+msgid "Days with 10 mm of rain or more."
+msgstr ""
+
+#: explore/summary.py:309
+msgid "Too few years for a trend"
+msgstr ""
+
+#: explore/summary.py:311
+msgid "No clear trend"
+msgstr ""
+
+#: explore/summary.py:312 explore/views.py:136 stations/imports_page.py:91
+#: stations/imports_page.py:964 stations/imports_page.py:1333
+#: stations/imports_page.py:1753
+#: stations/templates/stations/_indices_unit.html:37
+msgid "°C"
+msgstr ""
+
+#: explore/summary.py:316
+#, python-format
+msgid "%(change)s %(units)s per decade"
+msgstr ""
+
+#: explore/summary.py:331
+#, python-format
+msgid "The last %(years)d years were about as warm as %(period)s."
+msgstr ""
+
+#: explore/summary.py:333
+#, python-format
+msgid "The last %(years)d years were %(change)s °C warmer than %(period)s."
+msgstr ""
+
+#: explore/summary.py:335
+#, python-format
+msgid "The last %(years)d years were %(change)s °C cooler than %(period)s."
+msgstr ""
+
+#: explore/summary.py:340
+#, python-format
+msgid "It has warmed by %(change)s °C a decade since %(year)d."
+msgstr ""
+
+#: explore/summary.py:342
+#, python-format
+msgid "It has cooled by %(change)s °C a decade since %(year)d."
+msgstr ""
+
+#: explore/summary.py:345
+msgid ""
+"The record is too short or too broken to say how the temperature has changed."
+msgstr ""
+
+#: explore/summary.py:427 help/indices.py:111
+msgid "Coldest night"
+msgstr ""
+
+#: explore/summary.py:428 help/indices.py:138
+msgid "Wettest day"
+msgstr ""
+
+#: explore/templates/explore/explore.html:16
+msgid "Explore the world's weather stations"
+msgstr ""
+
+#: explore/templates/explore/explore.html:18
+msgid ""
+"Map of weather stations. Drag to move, scroll to zoom, or use the search to "
+"find a station."
+msgstr ""
+
+#: explore/templates/explore/explore.html:27
+msgid "Search a town or a station"
+msgstr ""
+
+#: explore/templates/explore/explore.html:30
+msgid "Surprise me"
+msgstr ""
+
+#: explore/templates/explore/explore.html:40
+#, python-format
+msgid "%(count)s weather stations"
+msgstr ""
+
+#: explore/templates/explore/explore.html:41
+msgid ""
+"Each dot has 30 years or more of daily temperature and rain. Pick one to see "
+"how its climate has changed."
+msgstr ""
+
+#: explore/templates/explore/explore.html:45
+#: stations/templates/stations/find.html:47
+msgid "The list of stations is not here yet"
+msgstr ""
+
+#: explore/templates/explore/explore.html:47
+msgid "NOAA's list of stations is on its way. Reload this page in a minute."
+msgstr ""
+
+#: explore/templates/explore/explore.html:49
+msgid ""
+"Explore draws NOAA's list of stations, which has not been downloaded to this "
+"computer."
+msgstr ""
+
+#: explore/templates/explore/explore.html:49
+msgid "Get it on Find a station"
+msgstr ""
+
+#: explore/templates/explore/explore.html:55
+msgid "Years of record"
+msgstr ""
+
+#: explore/templates/explore/explore.html:56
+msgid "Show stations with at least"
+msgstr ""
+
+#: explore/templates/explore/explore.html:57
+msgid "30+"
+msgstr ""
+
+#: explore/templates/explore/explore.html:58
+msgid "60+"
+msgstr ""
+
+#: explore/templates/explore/explore.html:59
+msgid "100+"
+msgstr ""
+
+#: explore/templates/explore/explore.html:64
+msgid "Zoom"
+msgstr ""
+
+#: explore/templates/explore/explore.html:67
+msgid "The whole world"
+msgstr ""
+
+#: explore/templates/explore/explore.html:72
+msgid "The station"
+msgstr ""
+
+#: explore/templates/explore/explore.html:74
+msgid "Stations: GHCN-Daily, NOAA. Map: Natural Earth."
+msgstr ""
+
+#: explore/templates/explore/explore.html:74
+msgid "About Climpact"
+msgstr ""
+
+#: explore/templates/explore/explore.html:81
+msgid "Explore needs JavaScript."
+msgstr ""
+
+#: explore/templates/explore/explore.html:81
+msgid "Find a station without it"
+msgstr ""
+
+#: explore/views.py:73
+#, python-format
+msgid "%s years"
+msgstr ""
+
+#: explore/views.py:74
+#, python-format
+msgid "%s m above sea level"
+msgstr ""
+
+#: explore/views.py:75
+#, python-format
+msgid "of daily weather, %s–%s"
+msgstr ""
+
+#: explore/views.py:76
+#, python-format
+msgid "%s in view"
+msgstr ""
+
+#: explore/views.py:77
+#, python-format
+msgid "%s km"
+msgstr ""
+
+#: explore/views.py:79
+msgid "Nothing found"
+msgstr ""
+
+#: explore/views.py:80
+msgid "Seen before"
+msgstr ""
+
+#: explore/views.py:81 stations/imports_page.py:731
+#: stations/templates/stations/_overlay_chart.html:24
+#: stations/templates/stations/_overview.html:35
+#: stations/templates/stations/_workspaces_table.html:15
+#: stations/templates/stations/add.html:195
+msgid "Stations"
+msgstr ""
+
+#: explore/views.py:82
+msgid "Places"
+msgstr ""
+
+#: explore/views.py:83
+msgid "Waiting for a turn…"
+msgstr ""
+
+#: explore/views.py:84
+#, python-format
+msgid "Getting %s years of daily weather from NOAA…"
+msgstr ""
+
+#: explore/views.py:85
+msgid "Working out how the climate has changed…"
+msgstr ""
+
+#: explore/views.py:87
+msgid ""
+"The first visit to a station takes a few seconds. After that it is kept for "
+"everyone."
+msgstr ""
+
+#: explore/views.py:89
+msgid "Nothing is running the calculations. Start Climpact again."
+msgstr ""
+
+#: explore/views.py:90
+msgid "This station's record could not be shown."
+msgstr ""
+
+#: explore/views.py:91
+msgid "Checking that you are a person…"
+msgstr ""
+
+#: explore/views.py:93
+msgid ""
+"We could not check that you are a person. Try again, or reload the page."
+msgstr ""
+
+#: explore/views.py:97
+msgid ""
+"This record has too many gaps to show how the climate here has changed. What "
+"it does hold is below."
+msgstr ""
+
+#: explore/views.py:103
+msgid "Records"
+msgstr ""
+
+#: explore/views.py:104
+msgid "A usual year"
+msgstr ""
+
+#: explore/views.py:105
+msgid "Daily highs and lows"
+msgstr ""
+
+#: explore/views.py:106
+msgid "Rain in the month"
+msgstr ""
+
+#: explore/views.py:107
+msgid "Nearby stations"
+msgstr ""
+
+#: explore/views.py:108 gridded/map_page.py:591 stations/breaks.py:703
+#: stations/index_detail.py:173
+msgid "no value"
+msgstr ""
+
+#: explore/views.py:109
+#, python-format
+msgid "Each stripe is a year: blue was cooler and red warmer than %s."
+msgstr ""
+
+#: explore/views.py:111
+msgid ""
+"Each stripe is a year: blue was cooler and red warmer than the record's "
+"average."
+msgstr ""
+
+#: explore/views.py:113
+#, python-format
+msgid "Last %s years"
+msgstr ""
+
+#: explore/views.py:114
+msgid "Average of the record"
+msgstr ""
+
+#: explore/views.py:115
+#, python-format
+msgid "Last %s years, against %s"
+msgstr ""
+
+#: explore/views.py:116
+#, python-format
+msgid "up from %s"
+msgstr ""
+
+#: explore/views.py:117
+#, python-format
+msgid "down from %s"
+msgstr ""
+
+#: explore/views.py:118
+msgid "about the same"
+msgstr ""
+
+#: explore/views.py:120
+msgid ""
+"Thin line: each year. Thick line: the average of 11 years. Dashed line: the "
+"trend."
+msgstr ""
+
+#: explore/views.py:122
+#, python-format
+msgid "Bar: the average of %s."
+msgstr ""
+
+#: explore/views.py:123
+msgid "Warmest year"
+msgstr ""
+
+#: explore/views.py:124
+#, python-format
+msgid "%s of the 10 warmest years are since 2000"
+msgstr ""
+
+#: explore/views.py:126
+#, python-format
+msgid "%s years have enough days to count."
+msgstr ""
+
+#: explore/views.py:127
+#, python-format
+msgid "Trend: %s %s per decade (95%% interval %s to %s), %s–%s."
+msgstr ""
+
+#: explore/views.py:130
+#, python-format
+msgid "About %s"
+msgstr ""
+
+#: explore/views.py:131
+#, python-format
+msgid "Daily records: GHCN-Daily, NOAA, as downloaded on %s."
+msgstr ""
+
+#: explore/views.py:132
+msgid "NOAA's file"
+msgstr ""
+
+#: explore/views.py:133
+msgid "Go deeper"
+msgstr ""
+
+#: explore/views.py:134
+#, python-format
+msgid "All %s indices, the quality checks and the files."
+msgstr ""
+
+#: explore/views.py:135
+msgid "Open in a workspace"
 msgstr ""
 
 #: gridded/forms.py:54
@@ -3395,7 +3903,7 @@ msgstr ""
 msgid "Never"
 msgstr ""
 
-#: gridded/forms.py:190 gridded/runs.py:467 gridded/setup_page.py:46
+#: gridded/forms.py:190 gridded/runs.py:467 gridded/setup_page.py:45
 msgid "Both temperatures"
 msgstr ""
 
@@ -3427,7 +3935,7 @@ msgstr ""
 msgid "Enter %(max)s or less."
 msgstr ""
 
-#: gridded/forms.py:268 gridded/setup_page.py:32 stations/qc_plots.py:216
+#: gridded/forms.py:268 gridded/setup_page.py:31 stations/qc_plots.py:216
 #: stations/qc_review.py:68
 msgid "Maximum temperature (TX)"
 msgstr ""
@@ -3437,12 +3945,12 @@ msgstr ""
 msgid "Choose the variable."
 msgstr ""
 
-#: gridded/forms.py:272 gridded/setup_page.py:33 stations/qc_plots.py:217
+#: gridded/forms.py:272 gridded/setup_page.py:32 stations/qc_plots.py:217
 #: stations/qc_review.py:69
 msgid "Minimum temperature (TN)"
 msgstr ""
 
-#: gridded/forms.py:281 gridded/setup_page.py:760
+#: gridded/forms.py:281 gridded/setup_page.py:761
 #: gridded/templates/gridded/setup.html:72 help/sections.py:393
 msgid "What to calculate"
 msgstr ""
@@ -3801,7 +4309,7 @@ msgstr ""
 msgid "no daily grid"
 msgstr ""
 
-#: gridded/listing.py:93 gridded/setup_page.py:250
+#: gridded/listing.py:93 gridded/setup_page.py:251
 #, python-format
 msgid "%(calendar)s calendar"
 msgstr ""
@@ -3944,10 +4452,6 @@ msgstr ""
 
 #: gridded/map_page.py:586 gridded/views.py:1043
 msgid "trend"
-msgstr ""
-
-#: gridded/map_page.py:591 stations/breaks.py:703 stations/index_detail.py:173
-msgid "no value"
 msgstr ""
 
 #: gridded/map_page.py:592
@@ -4157,7 +4661,7 @@ msgstr ""
 msgid "Calculating · %(percent)s%%"
 msgstr ""
 
-#: gridded/runs.py:196 gridded/setup_page.py:950 stations/overview.py:204
+#: gridded/runs.py:196 gridded/setup_page.py:951 stations/overview.py:204
 msgid "Calculating"
 msgstr ""
 
@@ -4184,8 +4688,8 @@ msgstr ""
 msgid "Finished %(when)s"
 msgstr ""
 
-#: gridded/runs.py:246 gridded/runs.py:434 gridded/setup_page.py:626
-#: gridded/setup_page.py:867
+#: gridded/runs.py:246 gridded/runs.py:434 gridded/setup_page.py:627
+#: gridded/setup_page.py:868
 #, python-format
 msgid "%(count)s index"
 msgid_plural "%(count)s indices"
@@ -4218,7 +4722,7 @@ msgstr ""
 msgid "calculating"
 msgstr ""
 
-#: gridded/runs.py:435 gridded/setup_page.py:623 gridded/setup_page.py:864
+#: gridded/runs.py:435 gridded/setup_page.py:624 gridded/setup_page.py:865
 #: gridded/stages.py:746 stations/workspace_files.py:676
 #, python-format
 msgid "%(count)s file"
@@ -4257,103 +4761,103 @@ msgstr ""
 msgid "%(first)s … (%(count)s)"
 msgstr ""
 
-#: gridded/setup_page.py:43
+#: gridded/setup_page.py:42
 msgid "Max temperature"
 msgstr ""
 
-#: gridded/setup_page.py:44
+#: gridded/setup_page.py:43
 msgid "Min temperature"
 msgstr ""
 
-#: gridded/setup_page.py:127
+#: gridded/setup_page.py:128
 #, python-format
 msgid "Precipitation: the variable %(name)s has no units attribute."
 msgstr ""
 
-#: gridded/setup_page.py:129
+#: gridded/setup_page.py:130
 #, python-format
 msgid "Precipitation: Climpact cannot read the units %(units)s."
 msgstr ""
 
-#: gridded/setup_page.py:131
+#: gridded/setup_page.py:132
 msgid "It reads a daily rate: kg m-2 d-1, kg m-2 s-1 or mm/day."
 msgstr ""
 
-#: gridded/setup_page.py:137
+#: gridded/setup_page.py:138
 msgid ""
 "In metres, as ERA5's tp, the values are the day's total in metres of water, "
 "so multiply by 1000 and call it mm/day. With CDO:"
 msgstr ""
 
-#: gridded/setup_page.py:143
+#: gridded/setup_page.py:144
 msgid ""
 "An hourly rate is a twenty-fourth of the day's total, so multiply by 24 and "
 "call it mm/day. With CDO:"
 msgstr ""
 
-#: gridded/setup_page.py:156
+#: gridded/setup_page.py:157
 msgid ""
 "Convert the values to one of these and set the variable's units attribute to "
 "match, with CDO or NCO, then choose the new file."
 msgstr ""
 
-#: gridded/setup_page.py:162
+#: gridded/setup_page.py:163
 #, python-format
 msgid "%(role)s: the variable %(name)s has no units attribute."
 msgstr ""
 
-#: gridded/setup_page.py:165
+#: gridded/setup_page.py:166
 #, python-format
 msgid "%(role)s: Climpact cannot read the units %(units)s."
 msgstr ""
 
-#: gridded/setup_page.py:171
+#: gridded/setup_page.py:172
 msgid ""
 "It reads K or degrees_C. Convert the values to one of these and set the "
 "variable's units attribute to match, with CDO or NCO, then choose the new "
 "file."
 msgstr ""
 
-#: gridded/setup_page.py:201
+#: gridded/setup_page.py:202
 msgid "Readable"
 msgstr ""
 
-#: gridded/setup_page.py:203 stations/imports_page.py:1095
+#: gridded/setup_page.py:204 stations/imports_page.py:1095
 msgid "Units"
 msgstr ""
 
-#: gridded/setup_page.py:206
+#: gridded/setup_page.py:207
 msgid "Not chosen"
 msgstr ""
 
-#: gridded/setup_page.py:208
+#: gridded/setup_page.py:209
 msgid "Not usable"
 msgstr ""
 
-#: gridded/setup_page.py:238
+#: gridded/setup_page.py:239
 #, python-format
 msgid "Together: %(ny)s × %(nx)s cells"
 msgstr ""
 
-#: gridded/setup_page.py:240
+#: gridded/setup_page.py:241
 #, python-format
 msgid "%(south)s to %(north)s, %(west)s to %(east)s"
 msgstr ""
 
-#: gridded/setup_page.py:248
+#: gridded/setup_page.py:249
 #, python-format
 msgid "%(first)s to %(last)s, %(days)s days"
 msgstr ""
 
-#: gridded/setup_page.py:253
+#: gridded/setup_page.py:254
 msgid "same grid and time axis in every file ✓"
 msgstr ""
 
-#: gridded/setup_page.py:534 stations/results.py:335 stations/results.py:703
+#: gridded/setup_page.py:535 stations/results.py:335 stations/results.py:703
 msgid ", "
 msgstr ""
 
-#: gridded/setup_page.py:542
+#: gridded/setup_page.py:543
 #, python-format
 msgid "%(ny)s × %(nx)s cells at %(step)s, in %(count)s file."
 msgid_plural ""
@@ -4361,321 +4865,321 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/setup_page.py:548
+#: gridded/setup_page.py:549
 #, python-format
 msgid "%(ny)s × %(nx)s cells, in %(count)s file."
 msgid_plural "%(ny)s × %(nx)s cells, the same in all %(count)s files."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/setup_page.py:554 gridded/stages.py:729
+#: gridded/setup_page.py:555 gridded/stages.py:729
 #: gridded/templates/gridded/_files_table.html:17
 #: gridded/templates/gridded/_runs_table.html:16
 #: help/templates/help/index.html:70
 msgid "Grid"
 msgstr ""
 
-#: gridded/setup_page.py:564
+#: gridded/setup_page.py:565
 #, python-format
 msgid "%(role)s’s units, %(units)s, cannot be read."
 msgstr ""
 
-#: gridded/setup_page.py:570 gridded/setup_page.py:585
-#: gridded/setup_page.py:757 gridded/setup_page.py:906
+#: gridded/setup_page.py:571 gridded/setup_page.py:586
+#: gridded/setup_page.py:758 gridded/setup_page.py:907
 #: gridded/templates/gridded/files.html:42
 #: gridded/templates/gridded/setup.html:42 stations/break_settings.py:348
 msgid "Variables"
 msgstr ""
 
-#: gridded/setup_page.py:574
+#: gridded/setup_page.py:575
 #, python-format
 msgid "TX and TN in %(t)s, precipitation in %(p)s; converted as shown."
 msgstr ""
 
-#: gridded/setup_page.py:580
+#: gridded/setup_page.py:581
 #, python-format
 msgid "TX in %(tx)s, TN in %(tn)s, precipitation in %(p)s; converted as shown."
 msgstr ""
 
-#: gridded/setup_page.py:590
+#: gridded/setup_page.py:591
 msgid "Enter the first and last year."
 msgstr ""
 
-#: gridded/setup_page.py:596
+#: gridded/setup_page.py:597
 #, python-format
 msgid "%(years)s: the thresholds are read from the file."
 msgstr ""
 
-#: gridded/setup_page.py:602
+#: gridded/setup_page.py:603
 #, python-format
 msgid "%(years)s: %(days)s days in the data; at least %(min)s are needed."
 msgstr ""
 
-#: gridded/setup_page.py:607
+#: gridded/setup_page.py:608
 #, python-format
 msgid "%(years)s: all %(days)s days in the data."
 msgstr ""
 
-#: gridded/setup_page.py:612
+#: gridded/setup_page.py:613
 #, python-format
 msgid "%(years)s: %(days)s of its %(total)s days in the data."
 msgstr ""
 
-#: gridded/setup_page.py:628
+#: gridded/setup_page.py:629
 #, python-format
 msgid "1 thresholds file, up to about %(size)s."
 msgstr ""
 
-#: gridded/setup_page.py:631
+#: gridded/setup_page.py:632
 #, python-format
 msgid ""
 "A thresholds file (up to about %(tsize)s), then %(files)s for %(count)s and "
 "trends.nc (up to about %(size)s)."
 msgstr ""
 
-#: gridded/setup_page.py:635
+#: gridded/setup_page.py:636
 #, python-format
 msgid "%(files)s for %(count)s and trends.nc, up to about %(size)s."
 msgstr ""
 
-#: gridded/setup_page.py:641 gridded/setup_page.py:642
+#: gridded/setup_page.py:642 gridded/setup_page.py:643
 msgid "Writes"
 msgstr ""
 
-#: gridded/setup_page.py:641
+#: gridded/setup_page.py:642
 msgid "No index is chosen."
 msgstr ""
 
-#: gridded/setup_page.py:653
+#: gridded/setup_page.py:654
 #, python-format
 msgid "Needs up to about %(need)s with the temporary copy; %(free)s free."
 msgstr ""
 
-#: gridded/setup_page.py:655
+#: gridded/setup_page.py:656
 #, python-format
 msgid "Needs up to about %(need)s; %(free)s free."
 msgstr ""
 
-#: gridded/setup_page.py:657
+#: gridded/setup_page.py:658
 msgid "Disk"
 msgstr ""
 
-#: gridded/setup_page.py:663 gridded/stages.py:330
+#: gridded/setup_page.py:664 gridded/stages.py:330
 msgid "Cell-first copy"
 msgstr ""
 
-#: gridded/setup_page.py:665
+#: gridded/setup_page.py:666
 #, python-format
 msgid ""
 "The files are chunked by time step, so they are copied cell first before the "
 "run (%(size)s, deleted after)."
 msgstr ""
 
-#: gridded/setup_page.py:675
+#: gridded/setup_page.py:676
 #, python-format
 msgid "Under a minute on %(count)s core."
 msgid_plural "Under a minute on %(count)s cores."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/setup_page.py:679
+#: gridded/setup_page.py:680
 #, python-format
 msgid "About %(time)s on %(count)s core."
 msgid_plural "About %(time)s on %(count)s cores."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/setup_page.py:681 gridded/templates/gridded/_stages_table.html:13
+#: gridded/setup_page.py:682 gridded/templates/gridded/_stages_table.html:13
 msgid "Time"
 msgstr ""
 
-#: gridded/setup_page.py:766 gridded/templates/gridded/setup.html:148
+#: gridded/setup_page.py:767 gridded/templates/gridded/setup.html:148
 msgid "Output files"
 msgstr ""
 
-#: gridded/setup_page.py:768 gridded/stages.py:753
+#: gridded/setup_page.py:769 gridded/stages.py:753
 #: gridded/templates/gridded/setup.html:172 help/sections.py:424
 msgid "Computing"
 msgstr ""
 
-#: gridded/setup_page.py:817
+#: gridded/setup_page.py:818
 #, python-format
 msgid "%(n)s of %(cores)s cores"
 msgstr ""
 
-#: gridded/setup_page.py:821
+#: gridded/setup_page.py:822
 #, python-format
 msgid "%(n)s M values at once"
 msgstr ""
 
-#: gridded/setup_page.py:825
+#: gridded/setup_page.py:826
 msgid "automatic"
 msgstr ""
 
-#: gridded/setup_page.py:825
+#: gridded/setup_page.py:826
 msgid "always"
 msgstr ""
 
-#: gridded/setup_page.py:825
+#: gridded/setup_page.py:826
 msgid "never"
 msgstr ""
 
-#: gridded/setup_page.py:826
+#: gridded/setup_page.py:827
 #, python-format
 msgid "cell-first copy: %(choice)s"
 msgstr ""
 
-#: gridded/setup_page.py:852 gridded/stages.py:750
+#: gridded/setup_page.py:853 gridded/stages.py:750
 #, python-format
 msgid "%(count)s core"
 msgid_plural "%(count)s cores"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gridded/setup_page.py:854
+#: gridded/setup_page.py:855
 #, python-format
 msgid "%(when)s, in %(took)s on %(cores)s."
 msgstr ""
 
-#: gridded/setup_page.py:857
+#: gridded/setup_page.py:858
 #, python-format
 msgid "%(when)s."
 msgstr ""
 
-#: gridded/setup_page.py:859
+#: gridded/setup_page.py:860
 msgid "Calculated"
 msgstr ""
 
-#: gridded/setup_page.py:865
+#: gridded/setup_page.py:866
 #, python-format
 msgid "%(files)s for %(count)s, %(size)s."
 msgstr ""
 
-#: gridded/setup_page.py:871
+#: gridded/setup_page.py:872
 #, python-format
 msgid "A thresholds file, %(size)s."
 msgstr ""
 
-#: gridded/setup_page.py:872
+#: gridded/setup_page.py:873
 msgid "Wrote"
 msgstr ""
 
-#: gridded/setup_page.py:876 help/reference.py:429
+#: gridded/setup_page.py:877 help/reference.py:429
 #: stations/templates/stations/add.html:182
 msgid "Settings"
 msgstr ""
 
-#: gridded/setup_page.py:877
+#: gridded/setup_page.py:878
 msgid "Saved with the run as run.json, and in every file’s attributes."
 msgstr ""
 
-#: gridded/setup_page.py:899
+#: gridded/setup_page.py:900
 #, python-format
 msgid "%(role)s units"
 msgstr ""
 
-#: gridded/setup_page.py:922
+#: gridded/setup_page.py:923
 msgid "It was cancelled."
 msgstr ""
 
-#: gridded/setup_page.py:923
+#: gridded/setup_page.py:924
 msgid "It failed."
 msgstr ""
 
-#: gridded/setup_page.py:934
+#: gridded/setup_page.py:935
 msgid "Calculating again"
 msgstr ""
 
-#: gridded/setup_page.py:936 gridded/setup_page.py:950
+#: gridded/setup_page.py:937 gridded/setup_page.py:951
 #: gridded/templates/gridded/_runs_table.html:20
 #: gridded/templates/gridded/_stages_table.html:12
 msgid "State"
 msgstr ""
 
-#: gridded/setup_page.py:939
+#: gridded/setup_page.py:940
 #: stations/templates/stations/_sector_results.html:10
 msgid "Results"
 msgstr ""
 
-#: gridded/setup_page.py:941 gridded/stages.py:626
+#: gridded/setup_page.py:942 gridded/stages.py:626
 #, python-format
 msgid ""
 "Map and Files show the run of %(when)s until this one has finished, then its "
 "results."
 msgstr ""
 
-#: gridded/setup_page.py:955
+#: gridded/setup_page.py:956
 msgid "Changed:"
 msgstr ""
 
-#: gridded/setup_page.py:958
+#: gridded/setup_page.py:959
 msgid "Nothing changed yet."
 msgstr ""
 
-#: gridded/setup_page.py:958
+#: gridded/setup_page.py:959
 msgid "Change a setting above to start again."
 msgstr ""
 
-#: gridded/setup_page.py:963
+#: gridded/setup_page.py:964
 #, python-format
 msgid ""
 "The last start did not finish. %(error)s Map and Files still show the run "
 "before it."
 msgstr ""
 
-#: gridded/setup_page.py:967
+#: gridded/setup_page.py:968
 msgid "This run"
 msgstr ""
 
-#: gridded/setup_page.py:970
+#: gridded/setup_page.py:971
 msgid "Start again with changes"
 msgstr ""
 
-#: gridded/setup_page.py:972
+#: gridded/setup_page.py:973
 msgid ""
 "The results on Map and Files stay until the new run finishes, then are "
 "replaced. To keep both, download these first or start a new run."
 msgstr ""
 
-#: gridded/setup_page.py:979
+#: gridded/setup_page.py:980
 #, python-format
 msgid "The last run did not finish. %(error)s"
 msgstr ""
 
-#: gridded/setup_page.py:981
+#: gridded/setup_page.py:982
 msgid "Start checks again and stops at the problem."
 msgstr ""
 
-#: gridded/setup_page.py:984
+#: gridded/setup_page.py:985
 #, python-format
 msgid ""
 "It runs in the background: you can close this page. The run is listed on "
 "Gridded until %(date)s."
 msgstr ""
 
-#: gridded/setup_page.py:989
+#: gridded/setup_page.py:990
 msgid ""
 "It runs in the background: you can close this page. The run stays on Gridded "
 "until you forget it."
 msgstr ""
 
-#: gridded/setup_page.py:993
+#: gridded/setup_page.py:994
 msgid "Before you start"
 msgstr ""
 
-#: gridded/setup_page.py:993
+#: gridded/setup_page.py:994
 msgid "Ready to start"
 msgstr ""
 
-#: gridded/setup_page.py:996
+#: gridded/setup_page.py:997
 msgid "Start again"
 msgstr ""
 
-#: gridded/setup_page.py:996
+#: gridded/setup_page.py:997
 msgid "Start the calculation"
 msgstr ""
 
-#: gridded/setup_page.py:1045
+#: gridded/setup_page.py:1046
 #, python-format
 msgid "%(years)s, %(days)s days, %(calendar)s calendar."
 msgstr ""
@@ -7031,10 +7535,6 @@ msgstr ""
 msgid "Days TN < -20 °C"
 msgstr ""
 
-#: help/indices.py:111
-msgid "Coldest night"
-msgstr ""
-
 #: help/indices.py:112
 msgid "Warmest night"
 msgstr ""
@@ -7093,10 +7593,6 @@ msgstr ""
 msgid "Days TX ≥ 35 °C"
 msgstr ""
 
-#: help/indices.py:134
-msgid "Longest dry spell"
-msgstr ""
-
 #: help/indices.py:135
 msgid "Longest wet spell"
 msgstr ""
@@ -7107,10 +7603,6 @@ msgstr ""
 
 #: help/indices.py:137
 msgid "Days ≥ 20 mm"
-msgstr ""
-
-#: help/indices.py:138
-msgid "Wettest day"
 msgstr ""
 
 #: help/indices.py:139
@@ -9153,7 +9645,7 @@ msgstr ""
 msgid "%(m)d min %(s)d s"
 msgstr ""
 
-#: settings.py:182
+#: settings.py:183
 msgid "English"
 msgstr ""
 
@@ -10748,12 +11240,6 @@ msgstr ""
 msgid "hundredths of an inch"
 msgstr ""
 
-#: stations/imports_page.py:91 stations/imports_page.py:964
-#: stations/imports_page.py:1333 stations/imports_page.py:1753
-#: stations/templates/stations/_indices_unit.html:37
-msgid "°C"
-msgstr ""
-
 #: stations/imports_page.py:92
 msgid "tenths of a °C"
 msgstr ""
@@ -11307,14 +11793,6 @@ msgstr ""
 
 #: stations/imports_page.py:728
 msgid "found"
-msgstr ""
-
-#: stations/imports_page.py:731
-#: stations/templates/stations/_overlay_chart.html:24
-#: stations/templates/stations/_overview.html:35
-#: stations/templates/stations/_workspaces_table.html:15
-#: stations/templates/stations/add.html:195
-msgid "Stations"
 msgstr ""
 
 #: stations/imports_page.py:735
@@ -15502,10 +15980,6 @@ msgstr ""
 #: stations/templates/stations/find.html:41
 #, python-format
 msgid "Download the list (%(list_mb)s MB)"
-msgstr ""
-
-#: stations/templates/stations/find.html:47
-msgid "The list of stations is not here yet"
 msgstr ""
 
 #: stations/templates/stations/find.html:48

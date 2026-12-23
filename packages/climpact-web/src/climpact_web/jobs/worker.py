@@ -49,6 +49,7 @@ from django.utils import timezone
 
 from climpact_web.jobs.models import Job, Status, Worker, ordinary_q, speculative_q
 from climpact_web.jobs.registry import (
+    BACKGROUND,
     DOWNLOADS,
     HOURLY,
     JobCancelled,
@@ -118,13 +119,22 @@ def append_log(job_id, text: str) -> None:
 def claim(worker: str, downloads: bool | None = None) -> Job | None:
     """Take the oldest queued job for ``worker``, atomically; None if there is none. A
     speculative run (#178) is taken only when no other job waits, so it never delays a
-    calculation someone asked for. ``downloads`` takes only a lane's jobs: true for the
+    calculation someone asked for; a background job (the registry's ``BACKGROUND``:
+    Explore's, #469) waits for the others in the same way, and goes before a speculative
+    run. ``downloads`` takes only a lane's jobs: true for the
     downloads, false for the rest."""
     waiting = Job.objects.filter(status=Status.QUEUED, cancel_requested=False)
     if downloads is not None:
         lane = Q(kind__in=DOWNLOADS)
         waiting = waiting.filter(lane if downloads else ~lane)
-    for queued in (waiting.filter(ordinary_q()), waiting.filter(speculative_q())):
+    background = Q(kind__in=BACKGROUND)
+    asked_for = waiting.filter(ordinary_q())
+    turns = (
+        asked_for.exclude(background),
+        asked_for.filter(background),
+        waiting.filter(speculative_q()),
+    )
+    for queued in turns:
         job = _claim_from(queued.order_by("created_at"), worker)
         if job is not None:
             return job

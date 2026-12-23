@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% load i18n static ui %}
+{# Explore (#469): the map of the world's stations and a station at a glance. The page is the map; js/explore.js draws it and fills the station's panel. #}
+{% block title %}{% translate "Explore" %}{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="{% static 'climpact_web/css/explore.css' %}">
+<script src="{% static 'climpact_web/js/explore.js' %}" defer></script>
+{% endblock %}
+{% block header %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="explore" data-explore data-world="{% static 'climpact_web/explore/world.json' %}"
+     {% if human %}data-sitekey="{{ human.sitekey }}" data-human-script="{{ human.script }}" data-human-language="{{ human.language }}"{% endif %}>
+  {{ urls|json_script:"explore-urls" }}
+  {{ strings|json_script:"explore-strings" }}
+  <h1 class="sr-only">{% translate "Explore the world's weather stations" %}</h1>
+
+  <canvas class="explore__map" data-map tabindex="0" aria-label="{% translate 'Map of weather stations. Drag to move, scroll to zoom, or use the search to find a station.' %}"></canvas>
+
+  <div class="explore__top">
+    <a class="explore__brand" href="{% url 'core:home' %}">
+      <svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect width="32" height="32" rx="8"/><path d="M6 21h4l3-9 4 13 3-17 2 9h4"/></svg>
+      <span>{% translate "Climpact" %}</span>
+    </a>
+    <div class="explore__search" data-search>
+      {% icon "search" %}
+      <input type="search" data-search-input autocomplete="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="explore-results" aria-autocomplete="list" placeholder="{% translate 'Search a town or a station' %}" aria-label="{% translate 'Search a town or a station' %}">
+      <div class="explore__results" id="explore-results" role="listbox" data-search-results hidden></div>
+    </div>
+    <button type="button" class="explore__pill explore__pill--accent" data-surprise>{% translate "Surprise me" %}</button>
+    <nav class="explore__nav" aria-label="{% translate 'Main' %}">
+      <a class="explore__pill" href="{% url 'stations:workspaces' %}">{% translate "Workspaces" %}</a>
+      {% if page_help %}<a class="explore__pill" href="{{ page_help.url }}">{% translate "Help" %}</a>{% endif %}
+      {% include "components/theme_toggle.html" %}
+    </nav>
+  </div>
+
+  {% if has_list %}
+  <div class="explore__intro" data-intro>
+    <p class="explore__intro-count">{% blocktranslate with count=station_count|count %}{{ count }} weather stations{% endblocktranslate %}</p>
+    <p>{% translate "Each dot has 30 years or more of daily temperature and rain. Pick one to see how its climate has changed." %}</p>
+  </div>
+  {% else %}
+  <div class="explore__intro">
+    <p class="explore__intro-count">{% translate "The list of stations is not here yet" %}</p>
+    {% if list_job %}
+    <p>{% translate "NOAA's list of stations is on its way. Reload this page in a minute." %}</p>
+    {% else %}
+    <p>{% translate "Explore draws NOAA's list of stations, which has not been downloaded to this computer." %} <a href="{{ find_url }}">{% translate "Get it on Find a station" %}</a></p>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="explore__legend" data-legend>
+    <span class="explore__legend-title">{% translate "Years of record" %}</span>
+    <div class="explore__filters" role="group" aria-label="{% translate 'Show stations with at least' %}">
+      <button type="button" data-min-years="30" aria-pressed="true"><i class="explore__dot explore__dot--1"></i>{% translate "30+" %}</button>
+      <button type="button" data-min-years="60" aria-pressed="false"><i class="explore__dot explore__dot--3"></i>{% translate "60+" %}</button>
+      <button type="button" data-min-years="100" aria-pressed="false"><i class="explore__dot explore__dot--4"></i>{% translate "100+" %}</button>
+    </div>
+    <span class="explore__in-view" data-in-view aria-live="polite"></span>
+  </div>
+
+  <div class="explore__zoom" role="group" aria-label="{% translate 'Zoom' %}">
+    <button type="button" data-zoom="in" title="{% translate 'Zoom in' %}">{% icon "zoom-in" %}<span class="sr-only">{% translate "Zoom in" %}</span></button>
+    <button type="button" data-zoom="out" title="{% translate 'Zoom out' %}">{% icon "zoom-out" %}<span class="sr-only">{% translate "Zoom out" %}</span></button>
+    <button type="button" data-zoom="world" title="{% translate 'The whole world' %}">{% icon "globe" %}<span class="sr-only">{% translate "The whole world" %}</span></button>
+  </div>
+
+  <div class="explore__tip" data-tip hidden></div>
+
+  <aside class="explore__panel" data-panel aria-label="{% translate 'The station' %}" hidden></aside>
+
+  <p class="explore__credit">{% translate "Stations: GHCN-Daily, NOAA. Map: Natural Earth." %} {% url 'help:guide' 'about' as about_url %}{% if about_url %}<a href="{{ about_url }}">{% translate "About Climpact" %}</a>{% endif %}</p>
+
+  {# "Open in a workspace": Find a station's own form (#399), with the station chosen. #}
+  <form method="post" action="{{ urls.workspace }}" data-workspace-form hidden>
+    {% csrf_token %}
+    <input type="hidden" name="choose" value="">
+  </form>
+  <noscript><p class="explore__noscript">{% translate "Explore needs JavaScript." %} <a href="{{ find_url }}">{% translate "Find a station without it" %}</a></p></noscript>
+</div>
+{% endblock %}

@@ -18,6 +18,8 @@ install and the tests behave as before. In hosted mode:
   are let through.
   Downloads of station records (#398) wait in a queue of their own and count apart in the
   first and the last of these, and with the calculations in the daily one.
+  Explore's jobs (#469) are in none of them, the daily one included: they have limits of
+  their own (:mod:`climpact_web.explore.limits`).
 - **Disk** (:func:`check_disk`): no upload and no job while ``MEDIA_ROOT``'s disk has less
   than ``MIN_FREE_DISK_GB`` free.
 - **Speculative runs** (#178, :func:`check_speculative_quotas`): the station calculation
@@ -54,7 +56,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
-from climpact_web.jobs.registry import DOWNLOADS
+from climpact_web.jobs.registry import BACKGROUND, DOWNLOADS
 
 logger = logging.getLogger("climpact_web.limits")
 
@@ -211,9 +213,12 @@ def change_admitted(change: str) -> bool:
 
 
 def _lane_q(downloads: bool) -> Q:
-    """The jobs of the worker's download lane, or all the others."""
-    lane = Q(kind__in=DOWNLOADS)
-    return lane if downloads else ~lane
+    """The jobs of the worker's download lane, or all the others. Background jobs
+    (Explore's, #469) are in neither: they wait for the rest and have their own limits
+    (:mod:`climpact_web.explore.limits`)."""
+    if downloads:
+        return Q(kind__in=DOWNLOADS - BACKGROUND)
+    return ~Q(kind__in=DOWNLOADS | BACKGROUND)
 
 
 def check_job_quotas(request, change: str = "", kind: str = "") -> None:

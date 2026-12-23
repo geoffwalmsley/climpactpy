@@ -55,6 +55,7 @@ RATE_LIMITED = {
     "stations:find_get",
     "stations:find_get_to",
     "stations:find_get_run",
+    "explore:make",  # the first visit to a station gets its record and calculates (#469)
     "stations:workspace_open",
     "stations:setup",
     "stations:copy",
@@ -151,6 +152,9 @@ def test_rate_limit_counts_only_job_starting_paths():
     assert not rule(paths["jobs:file"])
     # Add stations' table is checked as it is typed (#310); its review page is counted.
     assert not rule(paths["stations:add_check"])
+    # Explore asks how far a station's summary is every second (#469); making it is counted.
+    assert not rule(paths["explore:station"])
+    assert rule("/explore/station/ASN00066062/make")
     assert rule(f"/w/{SAMPLE_UUID}/add/{SAMPLE_UUID}/")
 
 
@@ -183,8 +187,10 @@ def test_cache_rules_split_static_from_everything_else():
     static, bypass = cloudflare_rule("cache-static"), cloudflare_rule("cache-bypass")
     assert static("/static/climpact_web/css/climpact.36cde401c4f6.css")
     assert not bypass("/static/climpact_web/css/climpact.36cde401c4f6.css")
-    for path in app_paths().values():
-        assert bypass(path) and not static(path), path
+    for name, path in app_paths().items():
+        # The map's stations are the same for everyone, so the edge keeps them (#469).
+        kept = name == "explore:stations"
+        assert static(path) == kept and bypass(path) != kept, path
 
 
 def test_deploy_settings_fit_cloudflare():
@@ -205,6 +211,10 @@ ABUSE_SETTINGS = [
     "CLIMPACT_WEB_MAX_ACTIVE_JOBS_PER_IP",
     "CLIMPACT_WEB_MAX_DAILY_JOBS_PER_IP",
     "CLIMPACT_WEB_MAX_QUEUED_JOBS",
+    "CLIMPACT_WEB_EXPLORE_MAX_ACTIVE_PER_IP",
+    "CLIMPACT_WEB_EXPLORE_MAX_HOURLY_PER_IP",
+    "CLIMPACT_WEB_EXPLORE_MAX_QUEUED",
+    "CLIMPACT_WEB_EXPLORE_MAX_DAILY",
     "CLIMPACT_WEB_MIN_FREE_DISK_GB",
     "CLIMPACT_WEB_JOB_TIME_LIMIT_MINUTES",
 ]

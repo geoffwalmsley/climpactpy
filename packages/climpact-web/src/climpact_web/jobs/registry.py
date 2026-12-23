@@ -66,16 +66,23 @@ Runner = Callable[[JobContext], dict]
 
 RUNNERS: dict[str, Runner] = {}
 DOWNLOADS: set[str] = set()  # the kinds of the worker's download lane
+# Kinds nobody waits behind (Explore's, #469): the worker takes one only when no other job of
+# its lane waits, and the hosted limits on jobs leave them out (they have limits of their own).
+BACKGROUND: set[str] = set()
 # What the download lane does at its start and then every hour: functions without arguments.
 # A one-off worker (``--once``) has no lanes, so it does none of it.
 HOURLY: list[Callable[[], None]] = []
 
 
-def register(kind: str, downloads: bool = False) -> Callable[[Runner], Runner]:
+def register(
+    kind: str, downloads: bool = False, background: bool = False
+) -> Callable[[Runner], Runner]:
     def decorator(func: Runner) -> Runner:
         RUNNERS[kind] = func
         if downloads:
             DOWNLOADS.add(kind)
+        if background:
+            BACKGROUND.add(kind)
         return func
 
     return decorator

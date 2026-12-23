@@ -1,6 +1,6 @@
 /* Explore (#469): the map of the world's stations, and a station at a glance.
  *
- * The map is a canvas in Web Mercator, drawn from the bundled outline
+ * The map is a canvas in Web Mercator, drawn from the bundled coastlines
  * (explore/world.json, scripts/build-explore-map.py) and the stations of NOAA's list
  * (/explore/stations.json): it asks no other server for anything. A station's panel is
  * filled from its summary (/explore/station/<id>, climpact_web.explore.summary), which
@@ -137,7 +137,7 @@
     canvas.height = Math.round(H * dpr);
     // The whole world fills the window: no wider than one turn, no taller than the land.
     minS = Math.max(W, H / (latY(-58) - latY(74)));
-    maxS = minS * Math.pow(2, 8); // as near as the 1:50m outline bears
+    maxS = minS * Math.pow(2, 8); // as near as the 1:50m coastline bears
     view.s = minS * Math.pow(2, zoom);
     settle();
     invalidate();

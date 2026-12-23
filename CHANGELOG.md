@@ -7,6 +7,16 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+- **Explore** (#469): a map of the world's weather stations, and a station's climate at a
+  glance. The header's first link shows every station of NOAA's archive (GHCN-Daily) with at
+  least 30 years of daily rain and temperature, coloured by the length of its record. Choosing
+  one gets its record and says in plain words how its temperature, heat, cold and rain have
+  changed: the last ten years against 1961–1990, warming stripes, a chart and Sen's slope
+  behind each number, its records and a usual year. "Open in a workspace" takes the station on
+  to the quality checks, every index and the files. A summary is calculated once, with the
+  default settings, and kept for every visitor for 30 days. On the hosted site it takes none of
+  a visitor's daily calculations: it has limits of its own, and checks once a visit that a
+  person is asking.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

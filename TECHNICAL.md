@@ -3476,6 +3476,12 @@ packages/climpact-web/src/climpact_web/
     messages.py      why a download failed, in plain words
     places.py        the places a search finds (#399): `find`, `countries`, from
                      data/places.txt.xz, which scripts/build-places.py makes from GeoNames
+  explore/           Explore (label `explore`, no models; see [Explore](#explore), #469)
+    service.py       the map's stations, a station's kept summary, starting the job
+    summary.py       the summary: the core's results as a headline, cards, records, months
+    runners.py       the job explore-station
+    limits.py        the hosted site's limits on it, and the human check once a visit
+    views.py         the page and what its script asks for
   stations/          the single-station workspace (label `stations`, see
                      [A station's pages](#a-stations-pages))
     models.py        Workspace (stations and their shared settings, #231, #254), Station
@@ -3868,6 +3874,10 @@ the variable.
 | `CLIMPACT_WEB_MAX_DAILY_JOBS_PER_IP` | `50` | hosted mode: jobs (and retries) one client may start in 24 hours, the jobs of one change counting once (#254); `0` is no limit |
 | `CLIMPACT_WEB_MAX_QUEUED_JOBS` | `20` | hosted mode: no new job while this many wait; `0` is no limit |
 | `CLIMPACT_WEB_SPECULATIVE_MAX_QUEUED` | `3` | hosted mode: no speculative station run (#178) while this many jobs wait; `0` turns speculative runs off |
+| `CLIMPACT_WEB_EXPLORE_MAX_ACTIVE_PER_IP` | `3` | hosted mode: Explore's summaries (#469) being made for one client at once; the page waits and asks again; `0` is no limit |
+| `CLIMPACT_WEB_EXPLORE_MAX_HOURLY_PER_IP` | `60` | hosted mode: stations nobody had opened that one client may open in an hour; `0` is no limit |
+| `CLIMPACT_WEB_EXPLORE_MAX_QUEUED` | `8` | hosted mode: no new summary while this many wait, for everyone; `0` is no limit |
+| `CLIMPACT_WEB_EXPLORE_MAX_DAILY` | `2000` | hosted mode: summaries made in 24 hours, for everyone; `0` is no limit |
 | `CLIMPACT_WEB_MIN_FREE_DISK_GB` | `2` | hosted mode: no upload and no new job while `MEDIA_ROOT`'s disk has less free space; `0` turns it off |
 | `CLIMPACT_WEB_JOB_TIME_LIMIT_MINUTES` | `60` | hosted mode: wall-clock limit on one job; `0` is none (see [Background jobs](#background-jobs)) |
 | `CLIMPACT_WEB_STATIONS_CACHE_MB` | `1000` | the most disk for the station list and records downloaded from NOAA, at least 250 (see [Station records from NOAA](#station-records-from-noaa)) |
@@ -4333,7 +4343,7 @@ expression editor), and `deploy/check-edge.sh` checks the result from outside wi
 | WAF | Cloudflare Free Managed Ruleset; custom rules: skip `waf-skip-deploy.txt` (`POST /_deploy`, first: skips the other custom rules, the managed rules, rate limiting, Browser Integrity Check and Security Level; #126); skip `waf-skip-healthz.txt` (`GET`/`HEAD /healthz`, second, the same skips: DigitalOcean's Uptime check comes from cloud addresses; #127), block `waf-block.txt` (`*.php` and similar, WordPress paths, `/cgi-bin/`, dot segments except `/.well-known/`), managed challenge `waf-challenge.txt` (`/admin*`, `/patterns/`) |
 | Rate limit | the one free rule: `rate-limit.txt`, 10 requests per 10 s per IP, then block (429) for 10 s |
 | Bots | Bot Fight Mode **off** since the first automatic deploy, which it challenged (#126); no rule can exempt a request from it. Turning it back on needs deploys that don't call in from outside, and a check that the uptime check still passes |
-| Cache | `/static/*` eligible for cache, edge TTL from `Cache-Control`; everything else bypasses the cache |
+| Cache | `/static/*` and `/explore/stations.json` (the same for everyone, `public, max-age=3600`, #469) eligible for cache, edge TTL from `Cache-Control`; everything else bypasses the cache |
 | Turnstile | a Managed widget for `climpact.app`; its keys go in `.env` (see [Security of the hosted site](#security-of-the-hosted-site)) |
 
 The free plan's rate-limiting rule can match the path, but **not the method**, so a rule on
@@ -4702,6 +4712,34 @@ each change counted once and the run's own change, already the client's through 
 queued with it, left out (#254). Its
 refusal is silent (logged at INFO to `climpact_web.stations`); the run is then queued as an
 ordinary job at "See results", under the checks above.
+
+**Explore's summaries** (#469, `explore/limits.py`) are left out of all of the above: someone
+exploring opens many stations, so the job is in neither lane's queue or active count, records
+no `JobStart`, and belongs to no session (`owner` blank: it is on nobody's Jobs page and
+nobody can delete it). The worker takes one only when no other download waits (the registry's
+`BACKGROUND` kinds, between the ordinary jobs and the speculative ones). A summary costs a
+request to NOAA and a few seconds of the worker, once for each station in 30 days, whoever
+asks; a kept one costs nothing and is never refused. `service.start` checks, in order:
+
+| Check | Refused when | Answer to the page |
+| --- | --- | --- |
+| a person (`limits.human`, before `start`) | Turnstile is on and the session has no check for this client address in the last 12 hours | `human`: the page gets a token from Turnstile's widget and asks again with it; a token Cloudflare refuses is `refused` |
+| disk (`check_disk`) | as above | `refused` |
+| active | the client has `EXPLORE_MAX_ACTIVE_PER_IP` summaries waiting or running | `refused` with `retry: 5`: the page waits and asks again, up to 12 times |
+| hourly | the client's jobs of the last hour number `EXPLORE_MAX_HOURLY_PER_IP`, failed ones too | `refused`, with the number |
+| queue | `EXPLORE_MAX_QUEUED` summaries wait, for everyone | `refused` with `retry: 10` |
+| daily | `EXPLORE_MAX_DAILY` jobs in 24 hours, for everyone | `refused`, try tomorrow |
+
+The counts are of the jobs themselves, kept for the retention period. The daily count is
+the one that holds whatever the number of addresses: at most 2,000 requests to NOAA and
+about four hours of the download lane in a day. A refusal is a 200 with JSON, since the
+page shows it in its panel, and is logged like the others ("Refused POST … from …:
+explore-hourly:60"). The human check is remembered in the session (`explore_human`:
+the client key and when it ends), so a session taken to another address is checked again.
+The widget is asked for only when the server says `human`: Cloudflare's script is added
+then (`api.js?render=explicit`, which the policy allows from Turnstile's origin), and the
+widget shows only if Cloudflare has something to ask (`appearance: interaction-only`).
+"Open in a workspace" is Find a station's `…/find/get`, with its own limits.
 
 Refusals come before the job is created, so no job fails halfway. The checks are counts,
 not locks: two requests at the same moment can both pass, so a quota can be overrun by a
@@ -5516,7 +5554,9 @@ xclim.
 **The worker** (`jobs/worker.py`). A `JobWorker` runs one job at a time. `runworker` runs two in
 one process (`run_lanes`, #398): one for the calculations and, in a thread, one for the
 downloads, the kinds registered with `downloads=True`
-([Station records from NOAA](#station-records-from-noaa)). A download mostly waits, so a slow
+([Station records from NOAA](#station-records-from-noaa)). A kind registered with
+`background=True` (Explore's, #469) is taken only when no other job of its lane waits, before
+a speculative run. A download mostly waits, so a slow
 or silent server delays no calculation, and opening a station doesn't wait for someone's
 batch. A process of its own would cost about 230 MB more. Both have the worker's name, and
 stop and crash together. `runworker --once` runs every kind in one lane.
@@ -5760,6 +5800,87 @@ replaced file ends it. It is copied by Copy to workspace, written to the workspa
 (`source` in the manifest's station; at most 20,000 characters are read back, as untrusted
 text), and shown on Quality, in `climpact_run.json` (`source` of the station) and in
 the methods text, which gives the citation once for all of a workspace's stations.
+
+### Explore
+
+Explore (#469, `/explore/`) is a map of the stations of NOAA's list and, for the one chosen,
+its climate at a glance. It is one page, `explore/explore.html`, with its own stylesheet and
+script (`css/explore.css`, `js/explore.js`): the page shell's header and footer are left
+out, and nothing of it is built by Tailwind. [DESIGN.md](DESIGN.md#explore-469) has what it
+is for and why it does not follow the rest of the design language.
+
+**The stations** (`service.map_stations`, `/explore/stations.json`) are those of the kept
+list ([Station records from NOAA](#station-records-from-noaa)) whose rain and both
+temperatures share at least 30 years (`MIN_YEARS`), 19,816 of them on 23 December 2026, as
+columns: id, name (NOAA's capitals as a name, `_tidy`), country, coordinates, elevation and
+the first and last shared year. They are written once for each list (1.2 MB, about 360 KB
+gzipped) and sent `public, max-age=3600`: the one answer of the app that a shared cache may
+keep, which Cloudflare does (`cache-static.txt`). Without the list the page says where to
+get it. `/explore/places.json?q=` gives up to six towns that start with what is typed,
+from Find a station's places.
+
+**The map** is a canvas, drawn by the script in Web Mercator from
+`explore/world.json`: Natural Earth 1:50m land, lakes, country boundaries and 1,160
+towns, as rings of whole hundredths of a degree, each point the difference from the last
+(563 KB, 181 KB gzipped; `scripts/build-explore-map.py` makes it again). No tiles and no
+other server, so it works offline and under the Content Security Policy. It pans (drag,
+arrow keys, with inertia), zooms (wheel, pinch, double click, buttons; eight levels) and
+wraps round. Dots are in three steps of one hue by years of record (30, 60 and 100 or
+more); the legend's buttons hide the shorter ones. A grid of the dots finds the one under
+the pointer. A station's name shows on hover, and beside the dots when 60 or fewer are in
+view. Search finds stations in the page's own list and towns from the server; "Surprise
+me" goes to a station of 80 years or more whose record reaches 2020; the last stations seen are kept in the
+browser (`localStorage`). `?station=<id>` is the page's state, with history.
+
+The canvas is not reachable by keyboard: search, "Surprise me" and each station's nearby
+stations are the keyboard's and a screen reader's way round the map, and the panel is
+ordinary HTML. The accessibility tests audit the page empty and with a station open.
+
+**A station's summary** (`summary.summarise`) is made from `climpact.calculate` with the
+default settings (the base period is the earliest of 1961–1990, 1971–2000, 1981–2010 and
+1991–2020 that the record covers, else its first 30 years), so every number is the
+core's:
+
+- *Temperature*: the year's mean (`tmm`) as warming stripes, each year against "then": the
+  mean of 1961–1990 when the station has 20 of those years, else of its own first 30 years
+  when they have 20 values and end before the last 15, else of the whole record. The
+  headline compares "now", the last 10 years (the last 15 when fewer than 7 of the 10 have
+  a value), with "then", or gives the trend when one of the two is missing.
+- *Cards*: the hottest day (`txx`), hot days (`txge35` or `txge30` where they average 10
+  days a year, else `su` where it averages 1), warm nights (`tr`, 2), the coldest night
+  (`tnn`), frost nights (`fd`, 2), days below freezing (`id`, 5), the year's rain
+  (`prcptot`), the wettest day (`rx1day`), heavy-rain days (`r20mm` where they average 3,
+  else `r10mm` where 1) and the longest dry spell (`cdd`). One is left out when its index has
+  fewer than 10 values or averages less than the number given: it says nothing there. Each has now and then, a sparkline
+  (each year, and the mean of 11) and its trend, and opens to a chart with axes, the
+  trend line, the interval and a link to the index's page in the help.
+- *Trend*: Sen's slope and its 95% interval per decade, from the core's `sen_slope`,
+  `confint_zyp` and `r_median`, over the years that have a value. The core's own table
+  fits none when more than 30% of the years from first to last are missing; Explore fits
+  one with at least 20 values spanning 30 years, and says "No clear trend" when the
+  interval includes zero. On a complete series the numbers are the core's (tested).
+- *Records*: the hottest day, coldest night and wettest day of the daily data, with dates.
+- *A usual year*: the mean high, low and rain of each month over the last 30 years.
+
+Values that failed NOAA's checks are missing, as everywhere; nothing else is checked, and
+no quality control is run. A record with neither a temperature nor a card says that it has
+too many gaps.
+
+**Making it** (`runners.run_explore_station`, kind `explore-station`). The page asks
+`/explore/station/<id>` (GET: `ready` with the summary, `working` with a stage and a
+percentage, `failed` with why, or `none`), every second while one is made. Only
+`POST /explore/station/<id>/make` starts the job, unless one for the station is already
+waiting or running, anyone's: it has an address of its own because the edge's rate limit
+counts by path. The job gets the record as Find a station does (today's kept copy is used
+again), calculates (about 3 s for 120 years), writes the summary to
+`<MEDIA_ROOT>/explore/<id>.json` (about 15 KB) and deletes the record's station file from
+its folder. A summary is used for 30 days (`KEEP_DAYS`) and only while its `version` is
+the code's (`summary.VERSION`); then the next visit makes it again. A station nobody has
+opened takes 6 to 9 s; after that it opens at once for everyone. The hosted site's limits
+on all this are in [Security of the hosted site](#security-of-the-hosted-site).
+
+**Into a workspace.** "Open in a workspace" posts `choose=<id>` to Find a station's
+`/add/find/get`: the record is fetched as there, and the review table follows.
 
 ### A station's pages
 
@@ -8912,6 +9033,11 @@ afterwards (progress fragments, the set-up checks) and chart data are not counte
 | Any page's HTML, uncompressed (parsing and memory on slow devices) | 2 MB | 1.4 MB at most (the gridded results, worst-case map) |
 | Chart code (uPlot, `charts.js`, #75) | only on pages marked `charts=True` | Quality (its "Your data" series since #198, and the checks' charts), a station index's page (#78; again since #283, after #237 drew it on the server only) and the gridded results |
 | Each static file, gzipped as served | `ASSET_BUDGETS` in the test | e.g. `climpact.css` 16.7 of 16.75 KB (16.5 KB before #235 added Quality's worklist and its strips; 15.6 KB before #227 added the tokens, app shell, context bar and data table; 14.8 KB before #203 added the phone layout; 14.4 KB before #202 added Quality's list and detail; 14.1 KB before #201 added the New station page; 14.2 KB before #200 removed the index cards and accordions; 14 KB before #198, 13.5 KB before #197, 13 KB before #196), `drawer.js` 1.0 of 1 KB, `site-header.js` 0.4 of 0.5 KB (every page, #284), `help-toc.js` 0.6 of 0.75 KB (help pages with On this page, #325), `context-bar.js` 0.9 of 1 KB (station pages only; `workspace.js` until #227, #197; 0.4 KB until #203 added the phone's ⋯ menu and sticky offset), `setup.js` 0.6 of 0.75 KB (a station's setup page only, #201; 0.7 KB until #271 removed the first visit's drop zone), `sheet.js` 1.3 of 1.5 KB (station pages only, #198; 1 KB until #199 opened a sheet from an old address), htmx 16.9 of 18 KB, `ui.js` 4.4 of 4.5 KB, `theme.js` 0.3 of 0.5 KB, `turnstile.js` 2.0 of 2.5 KB (Turnstile pages only) |
+
+Explore (#469) has its own files: `explore.css` 5.3 of 5.5 KB, `explore.js` 16.0 of 17 KB
+and `explore/world.json` 177.2 of 180 KB, gzipped. Its page is 10.5 KB of HTML and 81.0 KB
+gzipped with everything it links; the map's data and the stations (about 360 KB gzipped,
+kept by the browser for an hour) are fetched by the script afterwards and are not counted.
 
 Every stylesheet, script, SVG and JSON file in the package must have an entry in
 `ASSET_BUDGETS` (a test fails otherwise); #75's files: uPlot 21.5 of 24 KB, `charts.js`

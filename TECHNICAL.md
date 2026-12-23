@@ -5980,7 +5980,12 @@ core's:
   mean of 1961–1990 when the station has 20 of those years, else of its own first 30 years
   when they have 20 values and end before the last 15, else of the whole record. The
   headline compares "now", the last 10 years (the last 15 when fewer than 7 of the 10 have
-  a value), with "then", or gives the trend when one of the two is missing.
+  a value), with "then", or gives the trend when one of the two is missing. The last
+  years are the station's last with a value, which for many records ended long ago
+  (Roma Ciampino runs to 2025 and its last year with a mean is 1998). Where they ended
+  more than two years before the record was downloaded, the headline, the cards' note
+  and the fact under the stripes name them ("1989–1998 was 0.4 °C warmer than
+  1961–1990") and do not say "the last 10 years" (`recent_span`).
 - *Cards*: the hottest day (`txx`), hot days (`txge35` or `txge30` where they average 10
   days a year, else `su` where it averages 1), warm nights (`tr`, 2), the coldest night
   (`tnn`), frost nights (`fd`, 2), days below freezing (`id`, 5), the year's rain
@@ -5995,11 +6000,20 @@ core's:
   one with at least 20 values spanning 30 years, and says "No clear trend" when the
   interval includes zero. On a complete series the numbers are the core's (tested).
 - *Records*: the hottest day, coldest night and wettest day of the daily data, with dates.
-- *A usual year*: the mean high, low and rain of each month over the last 30 years.
+- *A usual year*: each month's mean daily high and low, and its rain, over the 30 years
+  to the record's last one with a temperature. The temperatures are the means of the
+  days there are, where each month of the year has 150 of both. The rain is the mean of
+  the core's monthly `prcptot`, which a month has only with no more than three days
+  missing, where each month of the year has ten: the days a sparse record holds are no
+  fair sample of its rain (one that reports rain mostly when it rained would show the
+  dry season as the wettest). Without the rain, the temperatures are drawn alone;
+  without the temperatures, there is no usual year.
 
 Values that failed NOAA's checks are missing, as everywhere; nothing else is checked, and
-no quality control is run. A record with neither a temperature nor a card says that it has
-too many gaps.
+no quality control is run. NOAA's list gives a record's first and last year and not how
+full it is, so some stations on the map have no year with enough days for any index (2 of
+the first 19 tried). Such a record still has a summary, with neither a temperature nor a
+card: it says that it has too many gaps, and shows the records.
 
 **Making it** (`runners.run_explore_station`, kind `explore-station`). The page asks
 `/explore/station/<id>` (GET: `ready` with the summary, `working` with a stage and a

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 11:01+0000\n"
+"POT-Creation-Date: 2026-12-23 13:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -345,7 +345,7 @@ msgstr ""
 msgid "PR"
 msgstr ""
 
-#: charts/data.py:101 explore/summary.py:312 explore/views.py:135
+#: charts/data.py:101 explore/summary.py:316 explore/views.py:136
 #: stations/forms.py:114 stations/imports_page.py:86
 #: stations/imports_page.py:264 stations/imports_page.py:964
 #: stations/imports_page.py:1330 stations/imports_page.py:1753
@@ -776,7 +776,7 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: core/numbers.py:45 explore/summary.py:312 explore/views.py:135
+#: core/numbers.py:45 explore/summary.py:316 explore/views.py:136
 #: gridded/setup_page.py:49 gridded/setup_page.py:50 gridded/setup_page.py:51
 #: gridded/setup_page.py:52 help/indices.py:213 stations/forms.py:128
 #: stations/qc_plots.py:307 stations/qc_plots.py:342
@@ -2086,7 +2086,7 @@ msgid ""
 msgstr ""
 
 #: core/templates/core/patterns.html:269 core/views.py:235 core/views.py:331
-#: explore/summary.py:426 help/indices.py:110
+#: explore/summary.py:449 help/indices.py:110
 msgid "Hottest day"
 msgstr ""
 
@@ -2988,7 +2988,7 @@ msgstr ""
 msgid "in 2 days"
 msgstr ""
 
-#: core/views.py:236 explore/summary.py:67 help/indices.py:123
+#: core/views.py:236 explore/summary.py:71 help/indices.py:123
 msgid "Warm nights"
 msgstr ""
 
@@ -3246,7 +3246,7 @@ msgstr ""
 msgid "Theme hues, each with its tint"
 msgstr ""
 
-#: core/views.py:634 explore/summary.py:159 help/index_messages.py:18
+#: core/views.py:634 explore/summary.py:163 help/index_messages.py:18
 #: help/indices.py:107
 msgid "Summer days"
 msgstr ""
@@ -3348,154 +3348,169 @@ msgstr ""
 msgid "Explore: %(station)s"
 msgstr ""
 
-#: explore/summary.py:58
+#: explore/summary.py:62
 msgid "Hottest day of the year"
 msgstr ""
 
-#: explore/summary.py:59
+#: explore/summary.py:63
 msgid "The highest temperature reached on any day of the year."
 msgstr ""
 
-#: explore/summary.py:68
+#: explore/summary.py:72
 msgid "Nights that stay above 20 °C: the kind that make it hard to sleep."
 msgstr ""
 
-#: explore/summary.py:77
+#: explore/summary.py:81
 msgid "Coldest night of the year"
 msgstr ""
 
-#: explore/summary.py:78
+#: explore/summary.py:82
 msgid "The lowest temperature reached on any night of the year."
 msgstr ""
 
-#: explore/summary.py:85
+#: explore/summary.py:89
 msgid "Frost nights"
 msgstr ""
 
-#: explore/summary.py:86
+#: explore/summary.py:90
 msgid "Nights when the temperature falls below 0 °C."
 msgstr ""
 
-#: explore/summary.py:95
+#: explore/summary.py:99
 msgid "Days below freezing"
 msgstr ""
 
-#: explore/summary.py:96
+#: explore/summary.py:100
 msgid "Days when the temperature never rises above 0 °C."
 msgstr ""
 
-#: explore/summary.py:105
+#: explore/summary.py:109
 msgid "Rain in a year"
 msgstr ""
 
-#: explore/summary.py:106
+#: explore/summary.py:110
 msgid "All the rain and melted snow of the year's wet days."
 msgstr ""
 
-#: explore/summary.py:114
+#: explore/summary.py:118
 msgid "Wettest day of the year"
 msgstr ""
 
-#: explore/summary.py:115
+#: explore/summary.py:119
 msgid "The most rain to fall in a single day of the year."
 msgstr ""
 
-#: explore/summary.py:124 help/indices.py:134
+#: explore/summary.py:128 help/indices.py:134
 msgid "Longest dry spell"
 msgstr ""
 
-#: explore/summary.py:125
+#: explore/summary.py:129
 msgid "The longest run of days in the year with less than 1 mm of rain."
 msgstr ""
 
-#: explore/summary.py:133
+#: explore/summary.py:137
 #, python-format
 msgid "Days when the temperature reaches %(degrees)s °C or more."
 msgstr ""
 
-#: explore/summary.py:139
+#: explore/summary.py:143
 msgid "Days of 35 °C or more"
 msgstr ""
 
-#: explore/summary.py:149
+#: explore/summary.py:153
 msgid "Days of 30 °C or more"
 msgstr ""
 
-#: explore/summary.py:160
+#: explore/summary.py:164
 msgid "Days when the temperature rises above 25 °C."
 msgstr ""
 
-#: explore/summary.py:174
+#: explore/summary.py:178
 msgid "Days of heavy rain"
 msgstr ""
 
-#: explore/summary.py:175
+#: explore/summary.py:179
 msgid "Days with 20 mm of rain or more."
 msgstr ""
 
-#: explore/summary.py:184
+#: explore/summary.py:188
 msgid "Days of steady rain"
 msgstr ""
 
-#: explore/summary.py:185
+#: explore/summary.py:189
 msgid "Days with 10 mm of rain or more."
 msgstr ""
 
-#: explore/summary.py:309
+#: explore/summary.py:313
 msgid "Too few years for a trend"
 msgstr ""
 
-#: explore/summary.py:311
+#: explore/summary.py:315
 msgid "No clear trend"
 msgstr ""
 
-#: explore/summary.py:312 explore/views.py:135 stations/imports_page.py:91
+#: explore/summary.py:316 explore/views.py:136 stations/imports_page.py:91
 #: stations/imports_page.py:964 stations/imports_page.py:1333
 #: stations/imports_page.py:1753
 #: stations/templates/stations/_indices_unit.html:37
 msgid "°C"
 msgstr ""
 
-#: explore/summary.py:316
+#: explore/summary.py:320
 #, python-format
 msgid "%(change)s %(units)s per decade"
 msgstr ""
 
-#: explore/summary.py:331
+#: explore/summary.py:337
+#, python-format
+msgid "%(years)s was about as warm as %(period)s."
+msgstr ""
+
+#: explore/summary.py:339
+#, python-format
+msgid "%(years)s was %(change)s °C warmer than %(period)s."
+msgstr ""
+
+#: explore/summary.py:341
+#, python-format
+msgid "%(years)s was %(change)s °C cooler than %(period)s."
+msgstr ""
+
+#: explore/summary.py:346
 #, python-format
 msgid "The last %(years)d years were about as warm as %(period)s."
 msgstr ""
 
-#: explore/summary.py:333
+#: explore/summary.py:348
 #, python-format
 msgid "The last %(years)d years were %(change)s °C warmer than %(period)s."
 msgstr ""
 
-#: explore/summary.py:335
+#: explore/summary.py:350
 #, python-format
 msgid "The last %(years)d years were %(change)s °C cooler than %(period)s."
 msgstr ""
 
-#: explore/summary.py:340
+#: explore/summary.py:355
 #, python-format
 msgid "It has warmed by %(change)s °C a decade since %(year)d."
 msgstr ""
 
-#: explore/summary.py:342
+#: explore/summary.py:357
 #, python-format
 msgid "It has cooled by %(change)s °C a decade since %(year)d."
 msgstr ""
 
-#: explore/summary.py:345
+#: explore/summary.py:360
 msgid ""
 "The record is too short or too broken to say how the temperature has changed."
 msgstr ""
 
-#: explore/summary.py:427 help/indices.py:111
+#: explore/summary.py:450 help/indices.py:111
 msgid "Coldest night"
 msgstr ""
 
-#: explore/summary.py:428 help/indices.py:138
+#: explore/summary.py:451 help/indices.py:138
 msgid "Wettest day"
 msgstr ""
 
@@ -3729,7 +3744,7 @@ msgstr ""
 
 #: explore/views.py:115
 #, python-format
-msgid "Last %s years, against %s"
+msgid "%s, against %s"
 msgstr ""
 
 #: explore/views.py:116
@@ -3802,6 +3817,10 @@ msgid "All %s indices, the quality checks and the files."
 msgstr ""
 
 #: explore/views.py:134
+msgid "The quality checks, which show where the gaps are, and the files."
+msgstr ""
+
+#: explore/views.py:135
 msgid "Open in a workspace"
 msgstr ""
 

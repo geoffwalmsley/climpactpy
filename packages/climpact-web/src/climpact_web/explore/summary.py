@@ -13,6 +13,7 @@ value to the last, so a record that starts late still has one, and "now" is comp
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 from dataclasses import dataclass
 
@@ -28,9 +29,12 @@ BASELINE = (1961, 1990)
 BASELINE_YEARS = 30
 MIN_BASELINE_VALUES = 20  # years with a value, of the baseline's 30
 RECENT = (10, 15)  # years: the last ten, or the last fifteen where those have gaps
+LATELY = 2  # years: "the last ten years" ended no longer ago than this, or are named
 MIN_RECENT_SHARE = 0.7  # of them with a value
 MIN_TREND_YEARS = 20  # with a value
 MIN_TREND_SPAN = 30  # years from the first of them to the last
+MIN_MONTH_DAYS = 150  # of a usual year's 30: each month's days with a high and a low
+MIN_MONTH_YEARS = 10  # of those 30: each month's totals of rain
 
 DEGREES, DAYS, MM = "°C", "days", "mm"
 
@@ -318,15 +322,26 @@ def _trend_words(trend: dict | None, unit: str, decimals: int) -> str:
     )
 
 
-def _headline(then, now, baseline, recent, trend) -> str:
+def _headline(then, now, baseline, recent, span, trend) -> str:
     """How the temperature has changed, in a sentence."""
-    return numbers.in_text(_headline_words(then, now, baseline, recent, trend))
+    return numbers.in_text(_headline_words(then, now, baseline, recent, span, trend))
 
 
-def _headline_words(then, now, baseline, recent, trend) -> str:
+def _headline_words(then, now, baseline, recent, span, trend) -> str:
     if then is not None and now is not None:
         change = now - then
-        said = {"years": recent, "period": f"{baseline[0]}–{baseline[1]}"}
+        period = f"{baseline[0]}–{baseline[1]}"
+        if span is not None:  # the years of "now" ended long ago: they are named
+            said = {"years": f"{span[0]}–{span[1]}", "period": period}
+            if abs(change) < 0.1:
+                return _("%(years)s was about as warm as %(period)s.") % said
+            words = (
+                _("%(years)s was %(change)s °C warmer than %(period)s.")
+                if change > 0
+                else _("%(years)s was %(change)s °C cooler than %(period)s.")
+            )
+            return words % {**said, "change": f"{abs(change):.1f}"}
+        said = {"years": recent, "period": period}
         if abs(change) < 0.1:
             return _("The last %(years)d years were about as warm as %(period)s.") % said
         words = (
@@ -348,7 +363,11 @@ def _headline_words(then, now, baseline, recent, trend) -> str:
 # ---- the parts ---------------------------------------------------------------------------
 
 
-def _temperature(annual: pd.DataFrame) -> dict | None:
+def _temperature(annual: pd.DataFrame, this_year: int) -> dict | None:
+    """The year's mean temperature. ``this_year`` is the year the record was downloaded:
+    a station's years of "now" are its last ones with a value, and many records stopped,
+    or grew gaps, long ago. "The last 10 years" would then be read as today's, so
+    ``recent_span`` gives the years to name instead; it is None where they are recent."""
     if "tmm" not in annual:
         return None
     series = _trimmed(annual["tmm"])
@@ -357,6 +376,9 @@ def _temperature(annual: pd.DataFrame) -> dict | None:
     baseline, recent = _baseline(series), _recent(series)
     last_year = int(series.index[-1])
     then, now = _then_and_now(series, baseline, recent, last_year)
+    span = None
+    if now is not None and last_year < this_year - LATELY:
+        span = [last_year - recent + 1, last_year]
     trend = _trend(series)
     valid = series.dropna()
     # What the stripes are coloured against: the baseline's mean, or the record's.
@@ -367,13 +389,14 @@ def _temperature(annual: pd.DataFrame) -> dict | None:
         "reference": _number(reference),
         "baseline": list(baseline) if baseline and then is not None else None,
         "recent": recent if now is not None else None,
+        "recent_span": span,
         "last_year": last_year,
         "then": _number(then),
         "now": _number(now),
         "change": _number(now - then) if then is not None and now is not None else None,
         "trend": trend,
         "trend_words": _trend_words(trend, DEGREES, 1),
-        "headline": _headline(then, now, baseline, recent, trend),
+        "headline": _headline(then, now, baseline, recent, span, trend),
         "warmest_year": int(warmest.index[0]),
         "warmest_value": _number(warmest.iloc[0]),
         "warmest_since_2000": int((warmest.index >= 2000).sum()) if len(warmest) == 10 else None,
@@ -443,27 +466,41 @@ def _records(data) -> list[dict]:
     return out
 
 
-def _months(data, last_year: int) -> dict | None:
-    """A usual year, from the last 30: each month's mean daily high and low, and its rain."""
-    frame = data[["tasmax", "tasmin", "pr"]].to_dataframe()
-    frame = frame[frame.index.year > last_year - 30]
-    if frame.empty:
+def _months(data, monthly: pd.DataFrame) -> dict | None:
+    """A usual year: each month's mean daily high and low, and its rain, over the 30 years
+    to the last one with a temperature.
+
+    The temperatures are the means of the days there are, where each month of the year
+    has ``MIN_MONTH_DAYS`` of both: a gap says little about how warm the missing day was.
+    It says a lot about its rain. A record that reports rain mostly on the days it rained
+    would show a dry season wetter than the wet one, so the rain is the mean of the
+    core's monthly ``prcptot``, which a month has only with no more than three days
+    missing, and each month of the year needs ``MIN_MONTH_YEARS`` of them. Without the
+    temperatures there is no usual year; without the rain, ``rain`` is None."""
+    days = data[["tasmax", "tasmin"]].to_dataframe().dropna(how="all")
+    if days.empty:
         return None
-    by_month = frame.groupby(frame.index.month)
+    last = int(days.index.year.max())
+    days = days[days.index.year > last - 30]
+    by_month = days.groupby(days.index.month)
+    if by_month.ngroups < 12 or by_month.count().min().min() < MIN_MONTH_DAYS:
+        return None
     high, low = by_month["tasmax"].mean(), by_month["tasmin"].mean()
-    # A month's rain: its mean daily rain times its days, so a few missing days don't
-    # make the month drier.
-    days = pd.Series([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31], index=range(1, 13))
-    rain = by_month["pr"].mean() * days
+
+    rain = None
+    if "prcptot" in monthly:
+        totals = monthly["prcptot"].dropna()
+        totals = totals[(totals.index.year > last - 30) & (totals.index.year <= last)]
+        by_month = totals.groupby(totals.index.month)
+        if by_month.ngroups == 12 and by_month.count().min() >= MIN_MONTH_YEARS:
+            rain = by_month.mean()
     months = range(1, 13)
-    if any(m not in high.index for m in months):
-        return None
     return {
-        "from": int(frame.index.year.min()),
-        "to": int(frame.index.year.max()),
-        "high": [_number(high.get(m), 1) for m in months],
-        "low": [_number(low.get(m), 1) for m in months],
-        "rain": [_number(rain.get(m), 0) for m in months],
+        "from": int(days.index.year.min()),
+        "to": last,
+        "high": [_number(high[m], 1) for m in months],
+        "low": [_number(low[m], 1) for m in months],
+        "rain": None if rain is None else [_number(rain[m], 0) for m in months],
     }
 
 
@@ -471,13 +508,23 @@ def summarise(results, station: dict) -> dict:
     """The summary of ``results`` (:class:`climpact.Results`); ``station`` says what it is:
     its ``id``, ``name``, ``country``, ``lat``, ``lon``, ``elevation`` and ``source``."""
     annual = results.annual
-    temperature = _temperature(annual)
-    valid_years = annual.dropna(how="all").index
-    last_year = temperature["last_year"] if temperature else int(valid_years[-1])
+    downloaded = station.get("downloaded")
+    this_year = int(downloaded[:4]) if downloaded else dt.date.today().year
+    temperature = _temperature(annual, this_year)
     baseline = tuple(temperature["baseline"]) if temperature and temperature["baseline"] else None
     recent = temperature["recent"] if temperature else None
     data = results.station.data
     days = data[["tasmax", "tasmin", "pr"]].to_dataframe().dropna(how="all")
+    # The last year that says something. A record can have days and no year with enough
+    # of them for any index (NOAA's list gives a record's first and last year, not how
+    # full it is): then it is the last year with a day, and the summary has no cards.
+    valid_years = annual.dropna(how="all").index
+    if temperature:
+        last_year = temperature["last_year"]
+    elif len(valid_years):
+        last_year = int(valid_years[-1])
+    else:
+        last_year = int(days.index.year.max()) if len(days) else None
     return {
         "version": VERSION,
         **station,
@@ -485,8 +532,8 @@ def summarise(results, station: dict) -> dict:
         "last_year": int(days.index.year.max()) if len(days) else None,
         "days": int(len(days)),
         "temperature": temperature,
-        "cards": _cards(annual, baseline, recent, last_year),
+        "cards": _cards(annual, baseline, recent, last_year) if last_year else [],
         "records": _records(data),
-        "months": _months(data, last_year),
+        "months": _months(data, results.monthly),
         "index_count": int(np.sum(annual.notna().any())),
     }

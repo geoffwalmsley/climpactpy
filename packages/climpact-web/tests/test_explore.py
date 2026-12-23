@@ -4,6 +4,7 @@ NOAA is a server on this computer (noaa_server.py)."""
 import datetime as dt
 import gzip
 import json
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -390,6 +391,49 @@ def test_a_station_shows_the_indices_that_say_something_there(sydney):
         assert len(card["values"]) == 80 and card["trend_words"]
 
 
+def test_a_record_with_no_whole_year_still_has_a_summary(tmp_path):
+    # NOAA's list gives a record's first and last year, not how full it is: Abu Na'ama
+    # (SUM00062795) has 43 years and no year with enough days for any index.
+    days = pd.date_range("1980-01-01", "2012-12-31")
+    held = days[days.day % 5 == 0]  # five or six days of each month
+    lines = [f"{d.year} {d.month} {d.day} 0.0 {30 + d.month} {15 + d.month}" for d in held]
+    file = tmp_path / "sparse.txt"
+    file.write_text("\n".join(lines) + "\n")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        results = climpact.calculate(file, latitude=12.7, longitude=34.1, base_period=(1980, 2009))
+    assert results.annual.dropna(how="all").empty
+    made = summary.summarise(results, {"id": "x", "name": "Sparse"})
+    json.dumps(made)
+    assert made["temperature"] is None and made["cards"] == []  # the page says why
+    assert made["first_year"] == 1980 and made["last_year"] == 2012
+    assert [record["key"] for record in made["records"]] == ["hottest", "coldest", "wettest"]
+    # Five days a month for 30 years are the 150 a month needs: its temperatures, and
+    # no rain, which only a whole month has.
+    assert made["months"]["high"][0] == 31.0 and made["months"]["low"][11] == 27.0
+    assert (made["months"]["from"], made["months"]["to"]) == (1983, 2012)
+    assert made["months"]["rain"] is None
+
+
+def test_a_usual_year_is_the_days_highs_and_lows_and_whole_months_of_rain(sydney):
+    made, results = sydney
+    months, data, monthly = made["months"], results.station.data, results.monthly
+    assert (months["from"], months["to"]) == (1986, 2015)
+    highs = data["tasmax"].to_series()
+    january = highs[(highs.index.year >= 1986) & (highs.index.month == 1)]
+    assert months["high"][0] == pytest.approx(january.mean(), abs=0.05)
+    rain = monthly["prcptot"]
+    january = rain[(rain.index.year >= 1986) & (rain.index.month == 1)]
+    assert months["rain"][0] == pytest.approx(january.mean(), abs=0.5)
+    # Without ten Januaries of rain, the temperatures stand alone.
+    dry = monthly.copy()
+    dry.loc[dry.index.month == 1, "prcptot"] = np.nan
+    assert summary._months(data, dry)["rain"] is None
+    # Without 150 days of a month, there is no usual year.
+    few = data.where(~((data["time"].dt.month == 1) & (data["time"].dt.day > 4)))
+    assert summary._months(few, monthly) is None
+
+
 def test_a_trend_is_fitted_to_the_years_there_are():
     years = pd.Index(range(1900, 2020))
     values = pd.Series(10 + 0.02 * np.arange(120) + np.tile([0.1, -0.1], 60), index=years)
@@ -403,6 +447,26 @@ def test_a_trend_is_fitted_to_the_years_there_are():
     assert (fitted["from"], fitted["to"]) == (1900, 2019)
     assert summary._trend(values.loc[2000:]) is None  # 20 years, over less than 30
     assert summary._trend(broken.loc[1925:1995]) is None  # 11 years with a value
+
+
+def test_years_that_ended_long_ago_are_named():
+    # Roma Ciampino's record runs to 2025 and its last year with a mean temperature is
+    # 1998: "the last 10 years" would be read as today's.
+    years = pd.Index(range(1951, 1999))
+    annual = pd.DataFrame({"tmm": 15.0 + 0.5 * (years >= 1989)}, index=years)
+    lately = summary._temperature(annual, 2000)
+    assert lately["recent_span"] is None
+    assert lately["headline"] == "The last 10 years were 0.5\u00a0°C warmer than 1961–1990."
+    long_ago = summary._temperature(annual, 2026)
+    assert long_ago["recent_span"] == [1989, 1998] and long_ago["recent"] == 10
+    assert long_ago["headline"] == "1989–1998 was 0.5\u00a0°C warmer than 1961–1990."
+    assert long_ago["now"] == lately["now"] == 15.5
+    cooler = summary._temperature(
+        pd.DataFrame({"tmm": 15.0 - 0.5 * (years >= 1989)}, index=years), 2026
+    )
+    assert cooler["headline"] == "1989–1998 was 0.5\u00a0°C cooler than 1961–1990."
+    same = summary._temperature(pd.DataFrame({"tmm": 15.0 + 0 * years}, index=years), 2026)
+    assert same["headline"] == "1989–1998 was about as warm as 1961–1990."
 
 
 def test_now_is_compared_with_a_baseline_the_station_has():

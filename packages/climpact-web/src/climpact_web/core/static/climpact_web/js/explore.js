@@ -1101,6 +1101,12 @@
     return box;
   }
 
+  // What "now" is called: "Last 10 years", or the years themselves where the station's
+  // last ones with a value ended long ago.
+  function nowWords(t) {
+    return t.recent_span ? t.recent_span.join("–") : say(T.last_years, t.recent);
+  }
+
   function summary(i, data) {
     shown = { i: i, data: data };
     body.textContent = "";
@@ -1112,7 +1118,8 @@
     var groups = [["heat", T.heat], ["cold", T.cold], ["rain", T.rain]];
     var period = data.temperature && data.temperature.baseline ? data.temperature.baseline.join("–") : "";
     var recentYears = data.temperature && data.temperature.recent;
-    var compared = !recentYears ? T.whole_record : period ? say(T.compared, recentYears, period) : say(T.last_years, recentYears);
+    var lately = recentYears && nowWords(data.temperature);
+    var compared = !recentYears ? T.whole_record : period ? say(T.compared, lately, period) : lately;
     groups.forEach(function (group) {
       var cards = data.cards.filter(function (card) {
         return card.group === group[0];
@@ -1179,7 +1186,7 @@
     var deeper = el("div", "explore__deeper");
     var words = el("p");
     words.appendChild(el("b", "", T.deeper_title));
-    words.appendChild(document.createTextNode(say(T.deeper_text, data.index_count)));
+    words.appendChild(document.createTextNode(data.index_count ? say(T.deeper_text, data.index_count) : T.deeper_gaps));
     deeper.appendChild(words);
     var open = el("button", "explore__button", T.open_workspace);
     open.type = "button";
@@ -1275,7 +1282,7 @@
       item.appendChild(el("b", "", strong));
       facts.appendChild(item);
     }
-    if (t.now != null) fact(say(T.last_years, t.recent), withUnit(t.now, 1, "°C"));
+    if (t.now != null) fact(nowWords(t), withUnit(t.now, 1, "°C"));
     fact(T.warmest_year, t.warmest_year + " (" + withUnit(t.warmest_value, 1, "°C") + ")");
     if (t.trend) fact(T.trend, t.trend_words);
     if (t.warmest_since_2000 != null && t.warmest_since_2000 >= 5) {
@@ -1511,7 +1518,9 @@
   function months(m) {
     var box = el("div", "explore__months");
     var keyLine = el("p", "explore__months-key");
-    [["is-temp", T.highs_lows], ["is-rain", T.rain_month]].forEach(function (pair) {
+    var parts = [["is-temp", T.highs_lows]];
+    if (m.rain) parts.push(["is-rain", T.rain_month]); // a record can lack the rain's months
+    parts.forEach(function (pair) {
       var item = el("span");
       item.appendChild(el("i", pair[0]));
       item.appendChild(document.createTextNode(pair[1]));
@@ -1527,7 +1536,7 @@
       var band = width / 12;
       var low = Math.min.apply(null, m.low);
       var high = Math.max.apply(null, m.high);
-      var wettest = Math.max.apply(null, m.rain) || 1;
+      var wettest = (m.rain && Math.max.apply(null, m.rain)) || 1;
       var names = new Intl.DateTimeFormat(lang, { month: "short", timeZone: "UTC" });
       var letters = new Intl.DateTimeFormat(lang, { month: "narrow", timeZone: "UTC" });
       function y(v) {
@@ -1535,13 +1544,13 @@
       }
       var warmest = m.high.indexOf(high);
       var coldest = m.low.indexOf(low);
-      var rainiest = m.rain.indexOf(wettest);
+      var rainiest = m.rain ? m.rain.indexOf(wettest) : -1;
       for (var k = 0; k < 12; k++) {
         var cx = band * (k + 0.5);
         var bar = Math.min(band * 0.46, 16);
         svg("rect", { "class": "ex-high-low", x: cx - bar / 2, y: y(m.high[k]), width: bar, height: Math.max(y(m.low[k]) - y(m.high[k]), 3), rx: Math.min(bar / 2, 4) }, chart);
-        var tall = (m.rain[k] / wettest) * 30;
-        svg("rect", { "class": "ex-rain", x: cx - bar / 2, y: 148 - tall, width: bar, height: Math.max(tall, 1), rx: Math.min(bar / 2, 2) }, chart);
+        var tall = m.rain ? (m.rain[k] / wettest) * 30 : 0;
+        if (m.rain) svg("rect", { "class": "ex-rain", x: cx - bar / 2, y: 148 - tall, width: bar, height: Math.max(tall, 1), rx: Math.min(bar / 2, 2) }, chart);
         var letter = svg("text", { "class": "ex-tick", x: cx, y: 164, "text-anchor": "middle" }, chart);
         letter.textContent = letters.format(new Date(Date.UTC(2001, k, 15)));
         var words = [];
@@ -1557,7 +1566,7 @@
         var k = clamp(Math.floor(((event.clientX - chart.getBoundingClientRect().left) / width) * 12), 0, 11);
         readout.textContent =
           names.format(new Date(Date.UTC(2001, k, 15))) + " · " + fmt(m.low[k]) + " – " +
-          withUnit(m.high[k], 0, "°C") + " · " + withUnit(m.rain[k], 0, "mm");
+          withUnit(m.high[k], 0, "°C") + (m.rain ? " · " + withUnit(m.rain[k], 0, "mm") : "");
         readout.hidden = false;
       });
       chart.addEventListener("pointerleave", function () {

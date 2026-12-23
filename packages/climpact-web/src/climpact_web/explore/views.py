@@ -112,7 +112,7 @@ def strings() -> dict:
         ),
         "last_years": _("Last %s years"),
         "whole_record": _("Average of the record"),
-        "compared": _("Last %s years, against %s"),
+        "compared": _("%s, against %s"),
         "up_from": _("up from %s"),
         "down_from": _("down from %s"),
         "same": _("about the same"),
@@ -131,6 +131,7 @@ def strings() -> dict:
         "noaa_record": _("NOAA's file"),
         "deeper_title": _("Go deeper"),
         "deeper_text": _("All %s indices, the quality checks and the files."),
+        "deeper_gaps": _("The quality checks, which show where the gaps are, and the files."),
         "open_workspace": _("Open in a workspace"),
         "units": {"°C": _("°C"), "days": _("days"), "mm": _("mm")},
     }

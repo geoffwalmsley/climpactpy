@@ -364,6 +364,7 @@ def run_batch(
     zip: bool = False,
     report_dir: str | Path | None = None,
     season: Season | None = None,
+    trend_method: str | None = None,
 ) -> list[StationResult]:
     """Run every station and write its outputs to ``<out_dir>/<station>/``.
 
@@ -373,7 +374,8 @@ def run_batch(
     error file left by an earlier run is removed first, as R does. ``custom`` is the
     custom index calculated for every station (R calculates none in batch mode), and
     ``season`` the user-defined season whose indices every station also gets
-    (:mod:`climpact.products.seasons`; default: none).
+    (:mod:`climpact.products.seasons`; default: none), ``trend_method`` the method of
+    the pre-whitened trends every station also gets (``IndexParams.trend_method``).
     ``modules`` selects the QC, homogeneity and index modules and their options
     (default: the built-in ones); they are checked here, so an unknown module or a bad
     option raises before any station runs, and each worker process then loads them
@@ -402,7 +404,11 @@ def run_batch(
 
         require_matplotlib()  # fail before the batch, not in every station
     stations = [
-        replace(s, params=replace(s.params, custom=custom, season=season)) for s in stations
+        replace(
+            s,
+            params=replace(s.params, custom=custom, season=season, trend_method=trend_method),
+        )
+        for s in stations
     ]
     data_dir, out_dir = Path(data_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

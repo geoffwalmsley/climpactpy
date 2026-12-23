@@ -139,12 +139,23 @@ def _month(value: str | int) -> int:
     return matches[0]
 
 
+# The trend methods that allow for autocorrelation (IndexParams.trend_method, #410): zyp's
+# "zhang" pre-whitening. Its "yuepilon" is ported too (climpact.trends.zyp_yuepilon) and
+# not offered: one method keeps results comparable.
+TREND_METHODS = ("zhang",)
+
+
 @dataclass(frozen=True)
 class IndexParams:
     """User-set index parameters. Defaults are the Climpact R app defaults.
 
     ``season`` (default: none) also calculates the indices over a user-defined season
     (:mod:`climpact.products.seasons`); it changes none of the other files.
+
+    ``trend_method`` (default: none) also writes the trends of the yearly series with
+    their lag-1 autocorrelation removed, by that method (one of :data:`TREND_METHODS`),
+    to a file of their own (:func:`climpact.products.trends.prewhitened_trend_file`);
+    the trend file itself stays R's.
     """
 
     wsdi_days: int = 1
@@ -158,6 +169,13 @@ class IndexParams:
     spei_months: int = 24
     custom: CustomIndex | None = field(default_factory=CustomIndex)
     season: Season | None = None
+    trend_method: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.trend_method is not None and self.trend_method not in TREND_METHODS:
+            raise ValueError(
+                f"unknown trend method {self.trend_method!r}: {' or '.join(TREND_METHODS)}"
+            )
 
 
 @dataclass(frozen=True)

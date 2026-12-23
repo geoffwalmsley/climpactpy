@@ -28,7 +28,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from climpact.rdist import qnorm
-from climpact.rnumerics import r_mean
+from climpact.rnumerics import r_col_mean, r_mean
 
 # server/global_variables.r
 MIN_TREND = 10  # minimum number of valid values
@@ -167,6 +167,168 @@ def sen_trend(values: Sequence[float], x0: int = 0) -> tuple[float, float, float
     except ValueError:
         return NA_TREND
     return lower, slope, upper
+
+
+# --- trends of pre-whitened series (zyp.trend.vector, #410) -------------------------
+
+PREWHITENING_METHODS = ("zhang", "yuepilon")
+MAX_RUNS = 500  # zyp.zhang's limit on its iterations
+MIN_AUTOCORRELATION = 0.05  # below it zyp.zhang leaves the series as it is
+
+
+@dataclass(frozen=True)
+class PrewhitenedTrend:
+    """A trend that allows for lag-1 autocorrelation (``zyp.trend.vector``).
+
+    ``lower``, ``slope`` and ``upper`` are Sen's slope and its 95% bounds of the
+    pre-whitened series, per step; ``p_value`` its Mann-Kendall p-value;
+    ``autocorrelation`` the lag-1 autocorrelation removed; ``runs`` the iterations it
+    took (1 for ``yuepilon``); ``used`` the number of values the test was made on:
+    pre-whitening loses the first value and the value after each gap.
+    """
+
+    lower: float
+    slope: float
+    upper: float
+    p_value: float
+    autocorrelation: float
+    runs: int
+    used: int
+
+    @property
+    def valid(self) -> bool:
+        return not math.isnan(self.slope)
+
+
+NA_PREWHITENED = PrewhitenedTrend(math.nan, math.nan, math.nan, math.nan, math.nan, 0, 0)
+
+
+def lag1_autocorrelation(values: Sequence[float]) -> float:
+    """R ``acf(x, lag.max = 1, plot = FALSE, na.action = na.pass)$acf[2]``.
+
+    The series is centred on the mean of its values (``colMeans``, in extended
+    precision). The lag-1 covariance is the sum over the pairs of neighbours that both
+    have a value, divided by their number plus one; the variance the sum of squares
+    divided by the number of values; both sums are plain double sums in order
+    (``filter.c``, ``acf0``). NaN for a constant series or one with no such pair.
+    """
+    x = np.asarray(values, dtype=float)
+    present = ~np.isnan(x)
+    if not present.any():
+        return math.nan
+    d = x - r_col_mean(x[present])
+    variance = float(np.cumsum(d[present] * d[present])[-1]) / int(present.sum())
+    both = present[1:] & present[:-1]
+    pairs = int(both.sum())
+    if pairs == 0:
+        return math.nan
+    covariance = float(np.cumsum(d[1:][both] * d[:-1][both])[-1]) / (pairs + 1)
+    se = math.sqrt(variance)
+    if se * se == 0:
+        return math.nan
+    return min(max(covariance / (se * se), -1.0), 1.0)
+
+
+def _enough(y: np.ndarray, n: int) -> bool:
+    """zyp's check before a trend: more than 3 values, at least 3 of them not zero, and
+    at least 10% of the series."""
+    count = int(np.count_nonzero(~np.isnan(y)))
+    return count > 3 and int(np.count_nonzero(y[~np.isnan(y)] != 0)) >= 3 and count / n >= 0.1
+
+
+def _prewhitened(x: np.ndarray, y: np.ndarray, autocorrelation: float, runs: int):
+    """The result for the pre-whitened values ``y`` at ``x`` (no missing values)."""
+    slope, slopes = sen_slope(x, y)
+    try:
+        lower, upper = confint_zyp(x, y, slopes)
+    except ValueError:
+        return NA_PREWHITENED
+    return PrewhitenedTrend(lower, slope, upper, mann_kendall_p(y), autocorrelation, runs, len(y))
+
+
+def zyp_zhang(values: Sequence[float]) -> PrewhitenedTrend:
+    """``zyp.trend.vector(y, method = "zhang")`` (zyp 0.11-1): Zhang's iterative
+    pre-whitening, as in Wang and Swail (2001).
+
+    With a lag-1 autocorrelation ``c`` of at least 0.05, the trend is the Sen's slope of
+    ``(y[t + 1] - c y[t]) / (1 - c)``, and ``c`` that of the series without that trend;
+    the two are recalculated in turn, at most 500 times, until ``c`` changes by at most
+    0.0001 and either the trend changes by at most 0.1% or ``c`` is below 0.05 (so the
+    ``c`` removed in the end may be below 0.05). A series whose own ``c`` is below 0.05
+    is left as it is, so the result is the trend file's Sen's slope. ``x`` is ``1, 2,
+    ...``, as zyp's default. Missing when zyp returns ``NA`` (see :func:`_enough`, or a
+    constant series).
+    """
+    data = np.asarray(values, dtype=float)
+    n = len(data)
+    t = np.arange(1, n + 1, dtype=float)
+    c = lag1_autocorrelation(data)
+    if math.isnan(c):
+        return NA_PREWHITENED
+    if c < MIN_AUTOCORRELATION:
+        y, yt = data, t
+    else:
+        y, yt = data[1:] - c * data[:-1], t[:-1]
+    if not _enough(y, n):
+        return NA_PREWHITENED
+    keep = ~np.isnan(y)
+    ynm, ytnm = y[keep], yt[keep]
+    runs, c0 = 1, c
+    if c >= MIN_AUTOCORRELATION:
+        trend = trend0 = sen_slope(ytnm, ynm)[0]
+        while runs < MAX_RUNS:
+            c = lag1_autocorrelation(data - trend * t)
+            if math.isnan(c):
+                return NA_PREWHITENED  # R stops here
+            if c < MIN_AUTOCORRELATION and abs(c - c0) <= 1e-4:
+                break
+            y = (data[1:] - c * data[:-1]) / (1 - c)
+            keep = ~np.isnan(y)
+            ynm, ytnm = y[keep], yt[keep]
+            trend = sen_slope(ytnm, ynm)[0]
+            runs += 1
+            with np.errstate(divide="ignore", invalid="ignore"):
+                change = abs(np.float64(trend - trend0) / np.float64(trend))
+            if not math.isnan(change) and change <= 0.001 and abs(c - c0) <= 1e-4:
+                break
+            trend0, c0 = trend, c
+    return _prewhitened(ytnm, ynm, c0, runs)
+
+
+def zyp_yuepilon(values: Sequence[float]) -> PrewhitenedTrend:
+    """``zyp.trend.vector(y, method = "yuepilon")`` (zyp 0.11-1): trend-free
+    pre-whitening (Yue, Pilon, Phinney and Cavadias, 2002).
+
+    The Sen's slope of the series is removed, the lag-1 autocorrelation ``c`` of what is
+    left is removed from it (``x[t + 1] - c x[t]``), the trend is put back, and the
+    trend and the test are those of the result. ``x`` is ``1, 2, ...``. Missing when zyp
+    returns ``NA``.
+    """
+    data = np.asarray(values, dtype=float)
+    n = len(data)
+    t = np.arange(1, n + 1, dtype=float)
+    if not _enough(data, n):
+        return NA_PREWHITENED
+    keep = ~np.isnan(data)
+    trend = sen_slope(t[keep], data[keep])[0]
+    detrended = data - trend * t
+    c = lag1_autocorrelation(detrended)
+    if math.isnan(c):
+        return NA_PREWHITENED
+    y = (detrended[1:] - c * detrended[:-1]) + trend * t[:-1]
+    keep = ~np.isnan(y)
+    return _prewhitened(t[:-1][keep], y[keep], c, 1)
+
+
+def prewhitened_trend(values: Sequence[float], method: str) -> PrewhitenedTrend:
+    """The trend of ``values`` by ``method`` (``"zhang"`` or ``"yuepilon"``), when
+    Climpact gives the series a trend at all (:func:`min_trend_data`: at least 10
+    values and 70% of the series); missing otherwise."""
+    if method not in PREWHITENING_METHODS:
+        raise ValueError(f"unknown method {method!r}: {' or '.join(PREWHITENING_METHODS)}")
+    if not min_trend_data(values):
+        return NA_PREWHITENED
+    return zyp_zhang(values) if method == "zhang" else zyp_yuepilon(values)
 
 
 def _alnorm(x: float, upper: bool) -> float:

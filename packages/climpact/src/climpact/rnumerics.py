@@ -229,6 +229,18 @@ def r_mean(x: np.ndarray) -> float:
     return _scaled_float(_ext((s << (q_scale - s_scale)) + q), q_scale)
 
 
+def r_col_mean(x: np.ndarray) -> float:
+    """R ``colMeans`` of one column without missing values (``do_colsum``): the sum
+    accumulated in extended precision, divided by the count there, then rounded to a
+    double. Unlike ``mean`` (:func:`r_mean`) it has no second pass."""
+    arr = _finite(x)
+    n = arr.size
+    if n == 0:
+        return math.nan
+    scale = _scale(arr)
+    return _scaled_float(*_div_scaled(_ext_sum(_scaled_ints(arr, scale)), scale, n))
+
+
 def r_var(x: np.ndarray) -> float:
     """R ``var`` for a vector without missing values (``cov.c``, Pearson).
 

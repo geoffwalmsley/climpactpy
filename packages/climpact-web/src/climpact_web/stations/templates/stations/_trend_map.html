@@ -1,0 +1,44 @@
+{% load i18n l10n ui %}{% comment %}
+The trend grid's map (#412, stations/trend_map.py): the selected column where the stations
+are. Each trend is a triangle: up or down for its direction, larger for a larger slope,
+filled when significant. Every column's marks are in the map, those of the others hidden
+(js/trends.js shows a column's in place). A mark is a link to the station's index page for a
+pointer; the grid above is the same trends as a table, with the same links, so the drawing
+itself is hidden from screen readers and out of the tab order. Its coordinates are in the
+table under it. Context: map (trend_map.Map).
+{% endcomment %}<figure class="trend-map" aria-labelledby="trend-map-title">
+  <div class="trend-map__head">
+    <h3 id="trend-map-title" class="m-0 text-base">{% translate "On a map" %}{% for layer in map.layers %}<span data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}><span aria-hidden="true">{{ " · " }}</span><span class="sr-only">{{ ", " }}</span><span class="font-mono">{{ layer.code }}</span> {{ layer.title }}</span>{% endfor %}</h3>
+    {% for layer in map.layers %}<p class="m-0 text-sm" data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}>{% translate "Save the map:" %} <a href="{{ layer.png_url }}" download>{{ "PNG" }}</a> {{ "·" }} <a href="{{ layer.svg_url }}" download>{{ "SVG" }}</a></p>{% endfor %}
+  </div>
+  {% localize off %}<div class="trend-map__frame">
+    <svg class="trend-map__svg" viewBox="{{ map.view_box }}" aria-hidden="true">
+      <path class="trend-map__coast" d="{{ map.coast }}"/>
+      {% if map.any_moved %}<path class="trend-map__leader" d="{{ map.leaders }}"/><path class="trend-map__place" d="{{ map.dots }}"/>{% endif %}
+      {% for layer in map.layers %}<g data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}>{% for m in layer.marks %}{% if m.url %}<a href="{{ m.url }}" tabindex="-1">{% endif %}<path class="trend-mark trend-mark--{{ m.state }}" d="{{ m.path }}"><title>{{ m.label }}</title></path>{% if m.url %}</a>{% endif %}{% endfor %}</g>
+      {% endfor %}{% for p in map.places %}{% if p.anchor %}<text class="trend-map__name" x="{{ p.text_x }}" y="{{ p.text_y }}" text-anchor="{{ p.anchor }}">{{ p.name }}</text>{% endif %}{% endfor %}
+    </svg>
+  </div>{% endlocalize %}
+  <figcaption class="stack stack--sm">
+    {% for layer in map.layers %}<div data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}>
+      <p class="sr-only">{{ layer.summary }} {% translate "The trend grid above has the same trends as a table." %}</p>
+      <div class="trend-map__key">
+        {% for item in layer.key %}<span class="trend-map__item"><svg width="16" height="16" aria-hidden="true"><path class="trend-mark trend-mark--{{ item.state }}" d="{{ item.path }}"/></svg>{{ item.text }}</span>
+        {% endfor %}{% if layer.sizes %}<span class="trend-map__item">{% if layer.units %}{% blocktranslate with units=layer.units %}Size, {{ units }} per decade:{% endblocktranslate %}{% else %}{% translate "Size, per decade:" %}{% endif %}{% localize off %}{% for size in layer.sizes %}<svg width="27" height="27" aria-hidden="true"><path class="trend-mark" d="{{ size.path }}"/></svg><span class="font-mono">{{ size.text }}</span>{% endfor %}{% endlocalize %}</span>{% endif %}
+      </div>
+    </div>{% endfor %}
+    {% if map.any_moved %}<p class="m-0 text-xs text-text-muted">{% translate "Stations close together are drawn apart. A line leads to each one's place." %}</p>{% endif %}
+    {% if map.missing %}<p class="m-0 text-xs text-text-muted">{% translate "Not on the map, without coordinates:" %} {{ map.missing|join:"; " }}</p>{% endif %}
+    <details class="disclosure">
+      <summary>{% translate "Where the stations are" %}{% icon "chevron-down" %}</summary>
+      <div class="table-wrap table-wrap--data" role="region" aria-label="{% translate 'Where the stations are' %}" tabindex="0">
+        <table class="table table--data">
+          <thead><tr><th scope="col">{% translate "Station" %}</th><th scope="col" class="num">{% translate "Latitude" %}</th><th scope="col" class="num">{% translate "Longitude" %}</th></tr></thead>
+          <tbody>{% for p in map.places %}
+            <tr><th scope="row"><a href="{{ p.url }}">{{ p.name }}</a></th><td class="num">{{ p.latitude }}</td><td class="num">{{ p.longitude }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </figcaption>
+</figure>

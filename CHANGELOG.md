@@ -24,6 +24,12 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   start with are beside it. Below, "Do your own analysis" starts a workspace from public
   records, which need no data of your own, or from your own files. "Upload your data" is at
   the end of the header on every page. The page's first-run tour is gone.
+- **A map of the trends** (#412) under a workspace's trend grid: the index selected in the
+  grid, at each station's place. A triangle points up for an increase and down for a
+  decrease, is larger for a larger trend, and is filled when the trend is significant, so
+  the map also reads in black and white. Stations close together are drawn apart, with a
+  line to each one's place. Save it as a PNG or an SVG, with its title and key, for a paper
+  or a report. It needs no internet connection.
 - **Indices over a season of your own** (#405, #406), such as November to March or a crop's
   growing season: what users of Climpact for R asked for most, and R does not have.
   `climpact run --season nov mar` and `climpact batch --season nov mar` write a file per

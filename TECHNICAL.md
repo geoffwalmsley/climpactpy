@@ -3732,7 +3732,8 @@ packages/climpact-web/src/climpact_web/
       js/copy.js     Files' "Copy methods text" (#239): the text's disclosure becomes a
                      button that copies it
       js/index-page.js  an index's page (#237): Values / Anomaly in place, Copy citation
-      js/trends.js   the trend grid (#238): a column's interval plot in place
+      js/trends.js   the trend grid (#238): a column's interval plot, and its marks on
+                     the map (#412), in place
       js/sheet.js    opens an Inputs panel's side sheet, a modal dialog (#198), the
                      sheet an old address asks for as the page loads (#199), and the
                      phone's Inputs sheet from the Inputs bar (#203), loaded by
@@ -3903,6 +3904,9 @@ packages/climpact-web/src/climpact_web/
     trend_grid.py    trends across stations (#238): the trend grid of the stations'
                      results (`grid`: columns, cells on the trend scale, every column's
                      interval plot, `interval_plot`) and its CSV (`grid_csv`)
+    trend_map.py     its map (#412): where the stations and their marks go (`fitting`,
+                     `spread`, `name_places`), each index's marks (`layer`), and the map as
+                     a PNG or an SVG (`figure`)
     overlay.py       Overlay the series (#276): an index's series at every station on
                      shared axes (`overlay`, `for_index`), drawn on the server (`chart`)
                      and for charts.js (`payload`, kind `overlay`), its summary, table
@@ -4107,7 +4111,8 @@ packages/climpact-web/tests/
                      #234), the workspace's Files (test_workspace_files.py, #239), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
-                     (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
+                     (test_trend_grid.py, #238; their map, test_trend_map.py, #412; Overlay the series,
+                     test_overlay.py, #276), the batch page (test_batch.py), the
                      stations with only rain or only temperature (test_rain_only.py, #400), the
                      gridded pages (test_gridded_web.py), the help (test_help.py),
                      the size budget (test_page_budget.py), the charts (test_charts.py),
@@ -8344,6 +8349,26 @@ Stations table and alone on Compare an index, `/w/<id>/compare/`
   place when a column's code is clicked and keeps the address. The axis is symmetric about
   zero, to a round end past every interval (`index_page.nice_ticks`); stations without a
   trend are listed under it.
+- **The map** (#412; `stations/trend_map.py`, `stations/_trend_map.html`), under the grid:
+  the selected column where the stations are. `trend_grid.map_of` gives it each cell's
+  slope, significance and words, so it cannot disagree with the grid. A trend is a
+  triangle: up or down, its area growing with the slope up to a round value (the key's
+  largest), filled when the interval excludes zero and hollow when not; a slope of zero
+  is a circle, a station without a trend a small cross. Direction, size and fill carry
+  it all, and the trend scale's strong steps repeat the direction, so it reads in black
+  and white. The view (`fitting`) holds every station with coordinates, across 180° when
+  that is shorter, and is the usual world map when they are all round the earth. The
+  coastline is the gridded map's (`gridded/outline.py`), so it works offline. Stations
+  closer than their marks are pushed apart (`spread`, the same every time) with a line to
+  each one's place, and the marks shrink on a map of many (`slot_for`); a name that would
+  cover something is left out (`name_places`). Places do not depend on the index: every
+  column's marks are in the page and `js/trends.js` shows the selected ones. The drawing
+  is `aria-hidden` (its links are for a pointer only), as the grid is the same trends as a
+  table; a count in words and a table of the coordinates go with it. There is no map with
+  fewer than two stations with coordinates. `/w/<id>/compare/<code>/map.png` and
+  `map.svg` (`views_workspace.trend_map_file`, `trend_map.figure`, matplotlib) are the same
+  map with a title, the trends' years and the key: 7.2 in wide, text of 7 pt or more, 300
+  dots an inch, always light.
 - **CSV** (`views_workspace.compare_csv`, `/w/<id>/compare/trends.csv?cols=…`,
   `trend_grid.grid_csv`): the rows of the workspace's Trends file
   (`workspace_files.trends_csv`, same columns, `out_of_date` included) for the grid's indices, a column of the grid

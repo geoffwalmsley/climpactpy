@@ -14,6 +14,27 @@ oxford.trends  # Sen's slope per decade of every annual index, with its interval
 oxford.write("outputs")  # the files Climpact for R writes
 ```
 
+## A season of your own
+
+Climpact for R calculates each index by month and by year. Give a season, as its first and
+last month, to have the indices over those months as well:
+
+```python
+from climpact import IndexParams, Season
+
+oxford = climpact.calculate(
+    "oxford.txt", latitude=51.77, longitude=-1.27, params=IndexParams(season=Season(11, 3))
+)
+oxford.seasonal["txx"]  # the hottest day of each November to March: 1961/62, 1962/63, ...
+```
+
+A season is 2 to 11 whole months. One that crosses the new year is named by both years
+(`2000/01`), any other by its year (`2000`). A season is missing when one of its months has
+more than 3 missing days, or when it has more missing days in all than a year's 15 in
+proportion to its length (6 days of 5 months). `write` adds a file per index
+(`oxford_txx_NDJFM.csv`) and their trends (`oxford_trend_NDJFM.csv`), and changes no other
+file. Growing season length, the heatwave indices, SPI and SPEI have no season file.
+
 ## Notebooks
 
 They run as they are in a checkout of this repository, and GitHub shows them with their
@@ -55,8 +76,8 @@ module is internal** and can change in any release.
 | Name | What it is |
 | --- | --- |
 | `calculate(data, *, latitude, longitude=0, name=None, base_period=(1971, 2000), params=None, qc=None, modules=None, indices=())` | Checks a station's data and calculates its indices. Returns `Results` |
-| `Results` | `annual`, `monthly` and `trends` (DataFrames), `tables` (every table as in Climpact's files), `station`, `to_xarray()`, `write(folder)` |
-| `IndexParams`, `CustomIndex` | The index settings, and your own count of days above or below a value |
+| `Results` | `annual`, `monthly`, `seasonal` and `trends` (DataFrames), `tables` (every table as in Climpact's files), `station`, `to_xarray()`, `write(folder)` |
+| `IndexParams`, `CustomIndex`, `Season` | The index settings, your own count of days above or below a value, and a season of your own (`Season(11, 3)`, November to March) |
 | `QCParams` | The limits of the quality checks |
 | `ModuleSelection` | Which installed plugins to run, and their options |
 | `IndexModule`, `StationRun`, `FileFormat`, `with_file_format` | For writing an index module |

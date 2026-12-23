@@ -17,7 +17,8 @@ import xarray as xr
 from xclim.core.missing import MissingBase
 from xclim.core.options import register_missing_method
 
-from climpact.periods import RULES, periods
+from climpact.config import Season
+from climpact.periods import RULES, Rule, periods, season_days
 
 MAX_MISSING_DAYS = {"monthly": 3, "annual": 15}
 
@@ -83,11 +84,14 @@ def _climdex_missing_1d(valid: xr.DataArray, period: str) -> xr.DataArray:
     return years.wrap(annual | any_month)
 
 
-def valid_periods(present: np.ndarray, time, freq: str) -> np.ndarray:
+def valid_periods(present: np.ndarray, time, freq: Rule) -> np.ndarray:
     """Climdex validity of each period: ``present`` is a daily boolean array whose last
     axis runs along ``time`` (any leading dimensions, e.g. grid cells); returns a
     boolean array ``(..., periods)``, True where the period is valid. ``freq`` is
-    ``"MS"`` or ``"YS"``. The same rules as :func:`climdex_missing`."""
+    ``"MS"`` or ``"YS"``: the same rules as :func:`climdex_missing`. Or it is a
+    :class:`~climpact.config.Season`, and ``time`` its days: :func:`valid_seasons`."""
+    if isinstance(freq, Season):
+        return valid_seasons(present, time, freq)
     period = _period(freq)
     present = np.asarray(present, dtype=bool)
     months = periods(time, "MS")
@@ -98,6 +102,31 @@ def valid_periods(present: np.ndarray, time, freq: str) -> np.ndarray:
     annual = years.days() - years.count(present) > MAX_MISSING_DAYS["annual"]
     any_month = periods(months.labels, "YS").count(monthly) > 0
     return ~(annual | any_month)
+
+
+def valid_seasons(present: np.ndarray, time, season: Season) -> np.ndarray:
+    """Validity of each season (#405): ``present`` is a daily boolean array along
+    ``time``, which holds the season's days only; returns ``(..., seasons)``.
+
+    A season is missing when any of its months has more than 3 missing days, the monthly
+    rule, or when it has more missing days in all than
+    :attr:`~climpact.config.Season.max_missing_days`: the annual limit of 15 in
+    proportion to its months. Days of the season that are not on the time axis count as
+    missing, so a season cut short by the start or the end of the record is missing.
+
+    climdex.pcic 1.2-0 has the same rules for its four seasons, with 6 days in place of
+    4 for three months (``max.missing.days["seasonal"]``).
+    """
+    present = np.asarray(present, dtype=bool)
+    seasons = periods(time, season)
+    months = periods(time, "MS")
+    monthly = months.days() - months.count(present) > MAX_MISSING_DAYS["monthly"]
+    # A month with no day on the axis (outside the season) has no missing day.
+    of_season = np.isin(months.labels.month, season.months)
+    any_month = periods(months.labels[of_season], season).count(monthly[..., of_season]) > 0
+    expected = season_days(time, season, seasons.labels.year.to_numpy())
+    too_many = expected - seasons.count(present) > season.max_missing_days
+    return ~(too_many | any_month)
 
 
 def valid_mask(*arrays: xr.DataArray, freq: str) -> xr.DataArray:

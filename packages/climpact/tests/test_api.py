@@ -30,8 +30,8 @@ def test_the_public_names():
     """A name leaves this list only with a line in the changelog."""
     assert set(climpact.__all__) == {
         "CustomIndex", "FileFormat", "IndexModule", "IndexParams", "ModuleSelection",
-        "QCParams", "Results", "StationRun", "__version__", "calculate", "mann_kendall_p",
-        "sen_trend", "with_file_format",
+        "QCParams", "Results", "Season", "StationRun", "__version__", "calculate",
+        "mann_kendall_p", "sen_trend", "with_file_format",
     }  # fmt: skip
     for name in climpact.__all__:
         assert getattr(climpact, name) is not None

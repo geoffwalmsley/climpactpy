@@ -26,7 +26,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from queue import Empty
 
-from climpact.config import CustomIndex, IndexParams, QCParams, StationMetadata
+from climpact.config import CustomIndex, IndexParams, QCParams, Season, StationMetadata
 from climpact.modules import ModuleSelection
 from climpact.progress import BatchProgress, Progress, Steps
 
@@ -363,6 +363,7 @@ def run_batch(
     plots: bool = False,
     zip: bool = False,
     report_dir: str | Path | None = None,
+    season: Season | None = None,
 ) -> list[StationResult]:
     """Run every station and write its outputs to ``<out_dir>/<station>/``.
 
@@ -370,7 +371,9 @@ def run_batch(
     per station); ``workers=1`` runs them in this process. A station that fails does not
     stop the others: its error is written to ``<out_dir>/<station>.errors.txt``, and an
     error file left by an earlier run is removed first, as R does. ``custom`` is the
-    custom index calculated for every station (R calculates none in batch mode).
+    custom index calculated for every station (R calculates none in batch mode), and
+    ``season`` the user-defined season whose indices every station also gets
+    (:mod:`climpact.products.seasons`; default: none).
     ``modules`` selects the QC, homogeneity and index modules and their options
     (default: the built-in ones); they are checked here, so an unknown module or a bad
     option raises before any station runs, and each worker process then loads them
@@ -398,7 +401,9 @@ def run_batch(
         from climpact.plots import require_matplotlib
 
         require_matplotlib()  # fail before the batch, not in every station
-    stations = [replace(s, params=replace(s.params, custom=custom)) for s in stations]
+    stations = [
+        replace(s, params=replace(s.params, custom=custom, season=season)) for s in stations
+    ]
     data_dir, out_dir = Path(data_dir), Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for station in stations:

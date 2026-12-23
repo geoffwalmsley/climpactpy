@@ -17,6 +17,7 @@ _PUBLIC = {
     "Results": "api",
     "IndexParams": "config",
     "CustomIndex": "config",
+    "Season": "config",
     "QCParams": "config",
     "ModuleSelection": "modules",
     "IndexModule": "modules",

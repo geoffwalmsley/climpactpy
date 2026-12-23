@@ -48,7 +48,9 @@ def test_pipeline_stages_of_the_builtin_modules():
     stages = pipeline_stages()
     assert stages == _builtin_stages()
     assert "indices:climpact:temperature_percentiles" in stages
-    assert stages[-1] == "indices:climpact:trend_file"
+    assert "indices:climpact:season_indices" in stages
+    # The season's stages are there without a season too: they then build nothing.
+    assert stages[-2:] == ["indices:climpact:trend_file", "indices:climpact:season_trends"]
 
 
 def test_run_station_reports_every_stage_and_writes_the_same_files(station_file, tmp_path):

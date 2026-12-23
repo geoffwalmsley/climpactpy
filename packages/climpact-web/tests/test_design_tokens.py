@@ -349,6 +349,14 @@ def test_compiled_css_is_up_to_date(tmp_path):
     )
 
 
+def test_the_header_hides_its_button_on_phones():
+    """ "Upload your data" is a link of the Menu below 600px (#475). The rule that hides the
+    button needs two classes, as `.button`, later in the stylesheet, sets its display (#484)."""
+    css = COMPILED.read_text()
+    phone = css.split("(width<=37.5rem)" if "(width<=37.5rem)" in css else "width:37.5rem)")
+    assert any(".site-header .site-header__start{display:none}" in part for part in phone[1:])
+
+
 # Size budget (#71 aims for a small stylesheet; the page budgets are #82's). One compiled
 # stylesheet for every page since #118, replacing main.css, theme-dark.css and the page
 # stylesheets.

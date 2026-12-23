@@ -1,0 +1,1 @@
+{# What the run leaves out for want of a variable, and why (#447), under the Variables table; empty with all three. Parameters: left_out (setup_page.LeftOut), oob. #}<p id="left-out" class="gridded-left-out"{% if left_out %} data-announce{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>{% if left_out %}{{ left_out.text }}{% endif %}</p>

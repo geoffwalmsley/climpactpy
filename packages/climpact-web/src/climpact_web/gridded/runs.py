@@ -144,25 +144,20 @@ def short_date(value: dt.datetime) -> str:
     return dateformat.format(local, fmt)
 
 
-ROLE_WORDS = {
-    "tasmax": gettext_lazy("maximum temperature"),
-    "tasmin": gettext_lazy("minimum temperature"),
-    "pr": gettext_lazy("precipitation"),
-}
-
-
 def setup_problem(run: GriddedRun) -> str:
     """What stops a run that has not started, in a few words ("precipitation units"), or
     ""."""
     infos = run.file_infos()
     if any(not f.ok for f in infos):
         return _("a file cannot be read")
+    if inspection.no_variables(run.names):
+        return _("no variable chosen")
     problems, _summary = inspection.check_names(infos, run.names)
     for role in inspection.ROLES:
         if role not in problems:
             continue
         found = inspection.find_variable(infos, run.names.get(role, ""))
-        word = str(ROLE_WORDS[role])
+        word = str(inspection.ROLE_WORDS[role])
         if found is not None and inspection.units_problem(role, found[1].units):
             return _("%(variable)s units") % {"variable": word}
         return word
@@ -233,7 +228,17 @@ def kept_until(run: GriddedRun) -> str:
 def chosen_indices(run: GriddedRun) -> list[str]:
     from climpact_web.gridded.forms import all_indices
 
-    return list(run.options.get("indices") or all_indices())
+    return list(run.options.get("indices") or all_indices(inspection.in_data(run.names)))
+
+
+def left_out(run: GriddedRun) -> list[str]:
+    """The indices the run cannot calculate, as its data lack a variable they need (#447)."""
+    from climpact_web.gridded.forms import all_indices
+
+    if run.options.get("task") == "thresholds":
+        return []
+    offered = set(all_indices(inspection.in_data(run.names)))
+    return [i for i in all_indices() if i not in offered]
 
 
 def calculates_text(run: GriddedRun) -> str:
@@ -676,7 +681,8 @@ def record(run: GriddedRun) -> dict:
         "run": run.display_name,
         "id": str(run.pk),
         "inputs": inputs,
-        "variables": run.names,
+        "variables": run.names,  # null: not in the data (#447)
+        "indices_left_out": left_out(run),
         "grid": {
             "cells": [summary.ny, summary.nx],
             "latitude": summary.y_range,

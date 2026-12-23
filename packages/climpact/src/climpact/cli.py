@@ -536,11 +536,23 @@ def build_parser() -> argparse.ArgumentParser:
             help=f"{text}; {_DEFAULT}",
         )
     gi.add_argument(
+        "--season",
+        nargs=2,
+        default=None,
+        metavar=("FIRST", "LAST"),
+        help="also calculate the annual indices (not gsl, hw or hwEHF) over the season from "
+        "the month FIRST to the month LAST (numbers or names: 11 3, nov mar), and write "
+        "each to a file named by the months' initials (txx_NDJFM_...nc), a step per "
+        "season, with the rules of 'climpact run --season' (default: none; Climpact for R "
+        "has no such seasons)",
+    )
+    gi.add_argument(
         "--trends",
         action="store_true",
         help="also write trends.nc: each cell's Sen's slope per decade with its 95%% interval "
-        "and base-period mean, and the grid mean, of every annual index and of each "
-        "calendar month of every monthly index (R has no counterpart)",
+        "and base-period mean, and the grid mean, of every annual index, of each "
+        "calendar month of every monthly index and of every index of --season (R has "
+        "no counterpart)",
     )
     gi.add_argument(
         "--workers",
@@ -872,6 +884,7 @@ def gridded_indices_command(args: argparse.Namespace, parser: argparse.ArgumentP
                 "gdd_base", "rnnmm",
             )
         },
+        season=_season(args, parser),
     )  # fmt: skip
     if args.indices:
         known = {f.index for f in index_files(params)}
@@ -893,6 +906,7 @@ def gridded_indices_command(args: argparse.Namespace, parser: argparse.ArgumentP
             f"{ny} x {nx} cells, {inp.time[0]:%Y-%m-%d} to {inp.time[-1]:%Y-%m-%d}, "
             f"base period {args.base_start}-{args.base_end}"
             + (f", thresholds from {args.thresholds}" if args.thresholds else "")
+            + (f", season {params.season.description}" if params.season else "")
         )
     if not args.indices:  # one asked for by name that cannot be calculated is an error
         left_out = [f.index for f in index_files(params) if not f.needs <= set(inp.variables)]

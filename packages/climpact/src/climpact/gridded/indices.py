@@ -24,6 +24,11 @@ a block together. What differs from a station run:
 - R stores two kinds of missing value: its ``NA`` as the fill value, and ``NaN`` as
   NaN. :func:`block_indices` reproduces where R has ``NaN`` (see :class:`IndexResult`).
 
+With ``IndexParams.season`` (a user-defined season, #409, which R does not have) each
+annual index but gsl and the heatwaves is also calculated over the season, by the station
+code (:func:`climpact.products.seasons.season_values`), and written to a file of its own
+(``txx_NDJFM_...nc``) with a step per season.
+
 One file is written per index and frequency, named after a CMIP5-style template
 (``create.climdex.cmip5.filenames``), with the layout of ``create.ncdf.output.files``:
 one variable per file, except ``hw_ANN`` (10 variables), ``hwEHF_ANN`` (8) and
@@ -40,7 +45,7 @@ import csv
 import os
 from collections.abc import Collection, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import cache
 from importlib import resources
 from pathlib import Path
@@ -49,8 +54,15 @@ import netCDF4
 import numpy as np
 import pandas as pd
 
-from climpact.calendars import CalendarDays, DayAxis, calendar_of, days_per_year, year_range
-from climpact.config import IndexParams
+from climpact.calendars import (
+    _MONTH_LENGTHS,
+    CalendarDays,
+    DayAxis,
+    calendar_of,
+    days_per_year,
+    year_range,
+)
+from climpact.config import IndexParams, Season
 from climpact.gridded.drought import SCALES, spei_values, spi_values
 from climpact.gridded.heatwaves import (
     EHF_FILE_THRESHOLDS,
@@ -72,7 +84,8 @@ from climpact.gridded.thresholds import (
     threshold_variables,
     with_absent,
 )
-from climpact.periods import periods
+from climpact.io.output_files import season_definition
+from climpact.periods import in_season, periods
 from climpact.products.indices import (
     COUNTS,
     EXTREMES,
@@ -91,6 +104,7 @@ from climpact.products.indices import (
     spell_length_max_values,
     valid_values,
 )
+from climpact.products.seasons import season_values
 from climpact.products.tables import FREQS, format_number
 from climpact.progress import Progress
 from climpact.thresholds import (
@@ -150,6 +164,9 @@ _ANNUAL_ONLY = {
 _MONTHLY_ONLY = {"spei", "spi"}
 # exact_date_indices without cdd, cwd and gsl: written with a day_of_<index> variable.
 _DATED = {"tnn", "tnx", "txn", "txx", "rxdday", "rx1day", "rx5day"}
+# Annual indices with no file for a user-defined season: they have seasons of their own.
+_NO_SEASON = {"gsl", "hw", "hwEHF"}
+SEASON_FREQUENCY = "season"  # index_calculation_frequency of a season's file
 
 
 @dataclass(frozen=True)
@@ -158,7 +175,8 @@ class IndexFile:
     ``create.indices.from.files``).
 
     ``index`` is the short name of ``climate.indices.csv`` (``rxdday``), ``name`` the
-    variable and file name (``rx7day``), ``freq`` ``MON``, ``ANN`` or ``DAY``.
+    variable and file name (``rx7day``), ``freq`` ``MON``, ``ANN`` or ``DAY``, or the
+    code of ``season`` (``NDJFM``) for the file of a user-defined season.
     """
 
     index: str
@@ -168,6 +186,7 @@ class IndexFile:
     long_name: str
     definition: str
     expert_team: str
+    season: Season | None = None
 
     @property
     def needs(self) -> frozenset[str]:
@@ -305,6 +324,17 @@ def index_files(
                     expert_team=row["Expert.team"],
                 )
             )
+    if params.season is not None:  # not in R: after R's files, in their order
+        out += [
+            replace(
+                f,
+                freq=params.season.code,
+                definition=season_definition(f.definition, params.season),
+                season=params.season,
+            )
+            for f in out
+            if f.freq == "ANN" and f.index not in _NO_SEASON
+        ]
     return [f for f in out if f.needs <= set(variables)]
 
 
@@ -436,7 +466,10 @@ def cell_indices(
     arrays on the input's time axis ``time``; ``latitude`` is ``(cells,)``.
     ``thresholds`` holds the :data:`THRESHOLD_FILE_VARIABLES` of the cells from a
     thresholds file, ``(cells, dpy)``, ``(cells,)`` or ``(cells, base days)``, or None
-    to compute them. Returns ``{"<name>_<FREQ>": IndexResult}``.
+    to compute them. Returns ``{"<name>_<FREQ>": IndexResult}``, with
+    ``"<name>_<season code>"`` for the indices over ``params.season``: the station's
+    values (:func:`~climpact.products.seasons.season_values`), a missing value being
+    R's ``NA`` and ``day`` the day of the year of the extreme.
     """
     full = filled_dates(time)
     tx = take_dates(tasmax, time, full)
@@ -517,6 +550,14 @@ def cell_indices(
     out.update(
         _separate_indices(tx, tn, prec, full, latitude, base_start, base_end, thresholds, separate)
     )
+    if (season := params.season) is not None and in_season(full, season).any():
+        results = season_values(
+            data, full, season, params, shares, th.precipitation, spell_thresholds, runsums
+        )
+        for name, (values, position) in results.items():
+            dated = position is not None and name not in ("cdd", "cwd")
+            day = _day_numbers(full, position, "ANN") if dated else None
+            out[f"{name}_{season.code}"] = IndexResult(values, day=day)
 
     # compute.indices.for.stripe: a cell with no data at all has no index.
     empty = (
@@ -641,10 +682,37 @@ def block_indices(
 # --- writing -------------------------------------------------------------------------------
 
 
-def _period_bounds(time: DayAxis, freq: str, origin: str) -> tuple[np.ndarray, np.ndarray]:
+def _season_days(time: DayAxis, season: Season) -> tuple[DayAxis, DayAxis]:
+    """The first and the last day of every season of the whole years of ``time``, in its
+    calendar: for November to March of 1971-1972, the seasons starting in 1970 (which
+    the data cut short), 1971 and 1972 (cut short too)."""
+    full = filled_dates(time)
+    years = periods(full[in_season(full, season)], season).labels.year.to_numpy()
+    ends = years + 1 if season.crosses_year else years
+    calendar = calendar_of(time)
+    if calendar is None:
+        first = pd.to_datetime({"year": years, "month": season.first, "day": 1})
+        last = pd.to_datetime({"year": ends, "month": season.last, "day": 1})
+        last = last + pd.to_timedelta(pd.DatetimeIndex(last).days_in_month - 1, unit="D")
+        return pd.DatetimeIndex(first), pd.DatetimeIndex(last)
+    length = _MONTH_LENGTHS[calendar][season.last - 1]
+    months = np.full(years.size, season.first), np.full(years.size, season.last)
+    return (
+        CalendarDays(calendar, years, months[0], np.ones(years.size, dtype=int)),
+        CalendarDays(calendar, ends, months[1], np.full(years.size, length)),
+    )
+
+
+def _period_bounds(
+    time: DayAxis, freq: str, origin: str, season: Season | None = None
+) -> tuple[np.ndarray, np.ndarray]:
     """``get.output.time.data``: bounds ``[first day, last day]`` of every month or year
     from January of the first year to December of the last (``nc.make.time.bounds``),
-    and their midpoints, in days since ``origin``, in the calendar of ``time``."""
+    and their midpoints, in days since ``origin``, in the calendar of ``time``. For a
+    ``season``, of every season of those years (:func:`_season_days`)."""
+    if season is not None:
+        first, last = (_days_since(days, origin) for days in _season_days(time, season))
+        return np.stack([first, last], axis=1), (first + last) / 2
     full = filled_dates(time)
     _, edges = periods(full, FREQS[freq]).grouping()
     first = _days_since(full[edges[:-1]], origin)
@@ -747,7 +815,7 @@ def create_index_file(
             dims = (inp.time_dim, inp.y_dim, inp.x_dim)
             chunks = (dpy, by, bx)
         else:
-            bounds, mid = _period_bounds(inp.time, spec.freq, origin)
+            bounds, mid = _period_bounds(inp.time, spec.freq, origin, spec.season)
             nc.createDimension(layout["bnds_dim"], 2)
             nc.createDimension(inp.time_dim, None)
             nc.createDimension(inp.x_dim, nx)
@@ -789,8 +857,17 @@ def create_index_file(
                 v.setncatts(layout["var_attrs"])
                 v.setncatts({"definition": spec.definition, "expert_team": spec.expert_team})
         nc.setncatts(layout["global_attrs"])
-        frequency = {"MON": "mon", "ANN": "yr", "DAY": "NA"}[spec.freq]
+        frequency = {"MON": "mon", "ANN": "yr", "DAY": "NA"}.get(spec.freq, SEASON_FREQUENCY)
         nc.setncatts(_etccdi_attrs(base_start, base_end, author, frequency))
+        if spec.season is not None:
+            # Not in R: which months the season is, and how its steps are named.
+            nc.setncatts(
+                {
+                    "season": spec.season.description,
+                    "season_code": spec.season.code,
+                    "season_months": np.array(spec.season.months, dtype=np.int32),
+                }
+            )
     except BaseException:
         nc.close()
         raise

@@ -17,6 +17,7 @@ from pathlib import Path
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 
+from climpact_web.core import seasons
 from climpact_web.stations.results import RunResults, RunSource
 
 
@@ -128,9 +129,30 @@ QC_FILES = (
 QC_ORDER = {name: i for i, (name, _label) in enumerate(QC_FILES)}
 
 
+def _season_files(season) -> tuple:
+    """The trend files of the run's season (#408), as :data:`SUMMARY_FILES`."""
+    if season is None:
+        return ()
+    values = {"season": seasons.label(season), "months": seasons.description(season)}
+    return (
+        (
+            "trend",
+            f"trend_{season.code}",
+            _("Trends, %(season)s") % values,
+            _("Sen's slope of every index over %(months)s") % values,
+        ),
+        (
+            "trend",
+            f"trend_{season.code}_prewhitened",
+            _("Trends without autocorrelation, %(season)s") % values,
+            _("Sen's slope and p-value of the values over %(months)s (zyp, zhang)") % values,
+        ),
+    )
+
+
 def summary_downloads(source: RunSource) -> list[Download]:
     out = []
-    for folder, name, label, note in SUMMARY_FILES:
+    for folder, name, label, note in (*SUMMARY_FILES, *_season_files(source.params.season)):
         path = source.station_dir / folder / f"{source.station}_{name}.csv"
         if d := _download(source, path, str(label), "csv", str(note)):
             out.append(d)

@@ -1328,8 +1328,9 @@ their own, such as November to March or a crop's growing season
 `IndexParams(season=Season(11, 3))` in Python. A run with a season writes extra files and
 changes no other file; a run without one writes what it wrote before, so R parity is not
 affected. Gridded data have them too (#409, `climpact gridded-indices --season nov mar`;
-see [On a grid](#seasons-on-a-grid) below). The web app does not yet (#408; the season
-choice on the gridded map is #472).
+see [On a grid](#seasons-on-a-grid) below), and so has the web app for stations (#408; see
+[A season of the workspace's own](#a-season-of-the-workspaces-own)); the season choice on the
+gridded map is #472.
 
 **The rules** (`climpact.products.seasons`, `config.Season`):
 
@@ -3703,6 +3704,8 @@ packages/climpact-web/src/climpact_web/
     tokens.py        reads the design tokens back from the Tailwind source; writes
                      chart-palette.json
     numbers.py       the number rules (#226): minus, places, units, coordinates
+    seasons.py       a workspace's own season (#408): its record, codes and labels, and the
+                     Annual or season choice of a page (`?period=season`)
     tailwind/        the stylesheet's source (#118): climpact.css (the entry: layers,
                      sources, the dark variant, custom utilities), theme.css (the tokens,
                      @theme), base.css (dark token values, element styles),
@@ -4125,7 +4128,8 @@ packages/climpact-web/tests/
                      workspace, staleness and the Inputs panel's edits (test_workspace.py,
                      #179, #198), the workspace overview (test_workspace_overview.py,
                      #234), the workspace's Files (test_workspace_files.py, #239), the
-                     methods text (test_methods.py, #414), the landing page
+                     methods text (test_methods.py, #414), a season of the workspace's own
+                     (test_season_web.py, #408), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
@@ -7116,7 +7120,7 @@ and `clean()` then runs the core's `climpact.batch.validate_params` (R's
 `validate_climdexInputParams`) on the `IndexParams` built from them, so the form accepts
 exactly what the core accepts (a test checks every boundary). Each field has its unit, a
 short hint with R's default. The fields are grouped (plots, spell lengths, degree days,
-precipitation and drought, your own index, trends, the heatwave note, files), each group with its
+precipitation and drought, your own index, season, trends, the heatwave note, files), each group with its
 help in place (a disclosure: the sheet is modal, so the drawer would be behind it), which
 has the groups' `param.*` topics and how the index is named (with 3 days, WSDId
 is written as `wsdi3`; #177). Each group is checked by htmx as it changes
@@ -7136,6 +7140,41 @@ detail pane), an index's page (its method, the years used and the citation), the
 the overview and Compare an index, and Overlay the series. A results page goes by the run it
 shows, not by the setting, so an out-of-date one stays described by its own method. The files
 are below ([Workspace files](#workspace-files)); tests in `tests/test_trend_method.py`.
+
+<a id="a-season-of-the-workspaces-own"></a>**A season of the workspace's own (#408)** is a
+checkbox and two month selects of the sheet (`season_enabled`, `season_first`, `season_last`),
+off by default and offering November to March. On, the settings' `params` have
+`season: {"first": 11, "last": 3}` (`IndexParams.season`, see
+[User-defined seasons](#user-defined-seasons)); off, they have no such key, so nothing
+calculated or saved before it is out of date, and every page and file is as without it. The
+months are checked by the core's `Season`, whose refusal the form says in its own words.
+
+`core/seasons.py` has what the pages share: the season of a record, its codes (`CODES`, the
+120 a season can have, so that `ANN`, `MON` and an index's own name are never taken for one),
+its labels, and the switch between Annual and the season. The choice is the address's:
+`?period=season` on the Indices, the overview's and Compare an index's trend grid and Overlay
+the series (links, so it works without JavaScript; `stations/_period.html`). On an index's page
+it is one more of the page's series, `?series=txx_NDJFM`.
+
+- *What is shown.* `RunResults.over(seasonal)` gives the cards of either; a season's card has
+  the season's table, trend and definition ("Seasonal warmest daily TX (November to March)").
+  An index without values over a season (GSL, the heatwaves, TX95t, SPI, SPEI) is not in the
+  season's table or grid, and the page names them; its overlay shows its annual or monthly
+  values and says so. A station whose results have another season, or none, shows "not
+  calculated over Nov–Mar" in the grid.
+- *The run decides, not the setting*, as for the autocorrelation: a page shows the season its
+  results were calculated over.
+- *Names.* A season is called as the core calls it (`Season.year_label`): "2000/01", or "2000"
+  inside one year. The charts' data have `step` "season" when it crosses the new year
+  (`charts/data.py`), which `charts.js` and `chart-readout.js` read the same way.
+- *Left out.* `index_page.season_missing` counts a season's missing days by the season's rule
+  (3 in a month, `Season.max_missing_days` in all) and finds the seasons that the record's
+  start or end cuts, or that lie outside it.
+- *The base period* on a season's chart counts a season by the year it starts in.
+- *Elsewhere the annual trends stay*: the count of significant trends on the overview and the
+  default of every page.
+
+The files are below ([Workspace files](#workspace-files)); tests in `tests/test_season_web.py`.
 
 The form (`_settings_fields.html` in the sheet's `_input_form.html`) was "Adjust and
 recalculate", a disclosure after the catalogue on Results, until #199; it is now the Inputs
@@ -8158,9 +8197,9 @@ and belong to one browser; the file keeps one, or moves it to another computer.
 - **Save file** (`/w/<id>/workspace.zip`, `stations:workspace_file`, on each row of
   Workspaces) downloads `climpact_workspace.zip`, made in a temporary file and streamed:
   - `workspace.json`: `format` `climpact-workspace`, `format_version` 2
-    (since #367, which added break detection), or 3 (`FORMAT_VERSION`) for a workspace whose
-    trends allow for autocorrelation (#474), which an older version would calculate without
-    saying so; the software, when it was saved, the
+    (since #367, which added break detection), 3 for a workspace whose trends allow for
+    autocorrelation (#474), or 4 (`FORMAT_VERSION`) for one with a season (#408), which an
+    older version would calculate without saying so (`_format_version`); the software, when it was saved, the
     workspace's name, its settings with every value filled in (`base_period`,
     `quality_thresholds`, `indices` in `workspace_settings` form, and `break_detection`:
     `on`, `methods`, `variables`, `series`, `level`, `min_years` and `station_history`,
@@ -8258,14 +8297,18 @@ A workspace of one station has none: the address leads to its station's Files.
   of a station whose results are from before a change (`workspace_files.Entry.out_of_date`:
   its recalculation failed, was not run or was cancelled), no otherwise. `autocorrelation`
   (#474) is `zhang` for a trend calculated with it, whose `years_used` are those left to test,
-  and empty otherwise. A station
+  and empty otherwise. With a season (#408) in any of the results, each station's
+  rows are followed by its season's, `TXx_NDJFM`, whose `years_used` are seasons, and the file
+  has a last column, `season` (`November to March`, empty in the other rows). The annual rows and the columns before it are
+  as without one, and so is the whole file when no results have a season. A station
   without results, or whose run made no index table (#298), has no row.
 - **Indices, all stations** (`workspace_files.indices_csv`): `station, index, year, month,
   value`, long format: every yearly value (month empty) and monthly value of each
   station's index tables, from the values the charts read (`results.RunResults.plots`),
   written with 15 significant digits as R's tables, a missing value empty. The daily
   tables and TX95t stay in the stations' folders. `index` is the code the app shows
-  (`TXx`, `SPI3`, `TX90-HWN`); `station` the station's name.
+  (`TXx`, `SPI3`, `TX90-HWN`); `station` the station's name. A season's values (#408) are rows
+  `TXx_NDJFM`, `year` the year the season starts in, and the last column `season` its name (`2000/01`).
 - **By station** (`workspace_files.table`): a data table of each station's R files:
   Folder (zip) (the station's zip with its provenance file, below), Report (PDF), All
   plots (PDF), Trends (`<station>_trend.csv`), Thresholds (`<station>_thres.csv`),
@@ -9549,7 +9592,7 @@ framed form with its groups and the station history file (`components/settings.c
 214,000 bytes, 204,000 before): the search box, the list with its bars, the map and a record's
 years (`components/find-station.css`). Its first page, with the world map, is 79.9 KB of HTML
 (29.7 KB gzipped); a search is 16.8 KB (4.7 KB). `find-station.js` is 1.5 of 1.75 KB.
-#78 added `results.css` (2 KB) and `results.js` (1 KB; 1.5 KB since #113 made the groups collapse; 2.25 KB since #200 added the column sorting, 2.0 KB used); #90 `sector.css` (1.5 KB) and
+#78 added `results.css` (2 KB) and `results.js` (1 KB; 1.5 KB since #113 made the groups collapse; 2.25 KB since #200 added the column sorting, 2.0 KB used; 3 KB, all of it used, since #408 kept the season's choice on the filters); #90 `sector.css` (1.5 KB) and
 `sector.js` (0.75 KB) and the sector comparison's results page (R's sample wheat file against the Sydney
 run: 42 bars, four scatter plots and their tables as inline SVG, no chart code). #79 added the station
 downloads page (Files since #176, which grouped its files in closed disclosures and added

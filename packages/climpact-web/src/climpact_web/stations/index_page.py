@@ -1,6 +1,7 @@
 """One index's page (#237, the Index board): where an expert checks a trend.
 
-The page shows one series of the index (annual, or monthly where the index has it) as a
+The page shows one series of the index (annual, monthly where the index has it, or over
+the workspace's season, #408) as a
 chart drawn here on the server, in an ``CHART_W`` x ``CHART_H`` box: the values, or their
 anomalies from the base-period mean; the base period as a band; an 11-year running mean;
 Sen's slope dashed, with its 95% interval as a shaded band; and the years (or months) left
@@ -16,10 +17,12 @@ calculates an index: the values and the trend are the core's
 
 from __future__ import annotations
 
+import calendar
 import datetime
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
+from django.utils.dates import MONTHS
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
@@ -325,11 +328,16 @@ def _x_ticks(plot, x) -> list[dict]:
         # A month's value sits in the middle of its month: a year's tick at its January.
         offset = 0.5 / 12 if plot.step == "month" else 0.0
         years = _year_ticks(math.floor(xs[0]), math.floor(xs[-1]))
-        ticks = [{"x": at(year + offset), "text": str(year), "anchor": "middle"} for year in years]
+        step = chart_data.step_of(plot)
+        name = "season" if step == "season" else "year"
+        ticks = [
+            {"x": at(year + offset), "text": chart_data._x_label(name, year), "anchor": "middle"}
+            for year in years
+        ]
     else:
         n = len(xs)
         ticks = [
-            {"x": x(i), "text": chart_data._x_label(plot.step, xs[i]), "anchor": "middle"}
+            {"x": x(i), "text": chart_data.when(plot, i), "anchor": "middle"}
             for i in sorted({0, n // 4, n // 2, 3 * n // 4, n - 1})
         ]
     if ticks:
@@ -438,7 +446,7 @@ def payload(card, plot, base, gone: list[dict], day_plot=None, name: str = "") -
         "title": card.code,
         "units": units,
         "axis": views["values"]["axis"],
-        "step": step,
+        "step": chart_data.step_of(plot),
         "bars": bool(plot.bars),
         "x": x,
         "y": views["values"]["y"],
@@ -448,9 +456,7 @@ def payload(card, plot, base, gone: list[dict], day_plot=None, name: str = "") -
         "layers": {
             "base": band,
             "smooth_label": _("11-year running mean"),
-            "gap_label": _("Month left out: incomplete")
-            if step == "month"
-            else _("Year left out: incomplete"),
+            "gap_label": gap_label(plot),
             "notes": [[i, note] for i, note in sorted(notes.items())] or None,
             "anomaly_label": _("Anomaly"),
             "interval": trend is not None,
@@ -459,6 +465,8 @@ def payload(card, plot, base, gone: list[dict], day_plot=None, name: str = "") -
     }
     if dates and any(dates):
         out["dates"] = dates
+    if plot.period:
+        out["when"] = _("Season")  # the table view's first column
     if trend is not None:
         out["trend"] = {
             "slope": trend.slope,
@@ -468,6 +476,15 @@ def payload(card, plot, base, gone: list[dict], day_plot=None, name: str = "") -
             "label": _("Sen's slope, with 95% interval shaded"),
         }
     return out
+
+
+def gap_label(plot) -> str:
+    """The legend's words for the values left out."""
+    if plot.period:
+        return _("Season left out: incomplete")
+    if plot.step == "month":
+        return _("Month left out: incomplete")
+    return _("Year left out: incomplete")
 
 
 def chart_label(card, plot, base, anomaly: bool = False) -> str:
@@ -498,6 +515,118 @@ def missing_days(analysis, needs: tuple[str, ...]) -> dict[int, int]:
     return out
 
 
+@dataclass(frozen=True)
+class SeasonGap:
+    """Why a season fails its missing-data rule (climpact.missing.valid_seasons): what it
+    misses of the variable that misses most."""
+
+    days: int  # the season's missing days, those outside the record included
+    month_days: int  # the most missing in one month, and which month
+    month: int
+    # "start" or "end": the record starts or ends inside the season; "outside": it has no
+    # day of it.
+    cut: str = ""
+
+
+def season_missing(analysis, needs: tuple[str, ...], season) -> dict[int, SeasonGap]:
+    """The seasons that fail the missing-data rule, by the year each starts in, from the
+    station's file: more than 3 days missing in a month, or more in all than
+    ``season.max_missing_days``. {} without a file to read."""
+    from climpact.io.station import merged_rows, read_station_file
+    from climpact.missing import MAX_MISSING_DAYS
+
+    try:
+        rows = merged_rows(read_station_file(analysis.station_file))
+    except (OSError, ValueError):
+        return {}
+    rows = rows.drop_duplicates(subset="date", keep="last").set_index("date")
+    first, last = rows.index[0].date(), rows.index[-1].date()
+    counts = {
+        v: rows[v].notna().groupby([rows.index.year, rows.index.month]).sum().to_dict()
+        for v in needs
+        if v in rows
+    }
+    out = {}
+    for year in range(first.year - 1, last.year + 1):
+        months = [(year + (m < season.first), m) for m in season.months]
+        (y0, m0), (y1, m1) = months[0], months[-1]
+        begins = datetime.date(y0, m0, 1)
+        ends = datetime.date(y1, m1, calendar.monthrange(y1, m1)[1])
+        worst = None
+        for present in counts.values():
+            gone = [
+                (calendar.monthrange(y, m)[1] - int(present.get((y, m), 0)), m) for y, m in months
+            ]
+            most, month = max(gone, key=lambda g: g[0])
+            days = sum(n for n, _m in gone)
+            fails = days > season.max_missing_days or most > MAX_MISSING_DAYS["monthly"]
+            if fails and (worst is None or days > worst.days):
+                worst = SeasonGap(days, most, month)
+        if worst is None:
+            continue
+        if begins > last or ends < first:  # the core's first and last years are whole ones
+            cut = "outside"
+        else:
+            cut = "start" if begins < first else "end" if ends > last else ""
+        out[year] = replace(worst, cut=cut)
+    return out
+
+
+def _season_left_out(when: str, gap: SeasonGap | None, season) -> tuple[str, str]:
+    """The table's note and the statistics' sentence for a season without a value."""
+    if gap is None:
+        return _("No value"), _("%(when)s has no value.") % {"when": when}
+    if gap.cut == "outside":
+        return _("Left out: outside the record"), _(
+            "%(when)s left out: the record has no day of this season."
+        ) % {"when": when}
+    if gap.cut == "start":
+        return _("Left out: the record starts in this season"), _(
+            "%(when)s left out: the record starts in this season."
+        ) % {"when": when}
+    if gap.cut == "end":
+        return _("Left out: the record ends in this season"), _(
+            "%(when)s left out: the record ends in this season."
+        ) % {"when": when}
+    note = ngettext(
+        "Left out: %(days)s day missing", "Left out: %(days)s days missing", gap.days
+    ) % {"days": gap.days}
+    if gap.days > season.max_missing_days:
+        sentence = ngettext(
+            "%(when)s left out: %(days)s day missing, and a season of %(months)s months may "
+            "miss %(most)s.",
+            "%(when)s left out: %(days)s days missing, and a season of %(months)s months may "
+            "miss %(most)s.",
+            gap.days,
+        )
+    else:
+        sentence = ngettext(
+            "%(when)s left out: %(month_days)s day missing in %(month)s, and a month may miss 3.",
+            "%(when)s left out: %(month_days)s days missing in %(month)s, and a month may miss 3.",
+            gap.month_days,
+        )
+    return note, sentence % {
+        "when": when,
+        "days": gap.days,
+        "months": len(season.months),
+        "most": season.max_missing_days,
+        "month_days": gap.month_days,
+        "month": MONTHS[gap.month],
+    }
+
+
+def seasons_left_out(plot, gaps: dict[int, SeasonGap], season) -> list[dict]:
+    """:func:`left_out` for a season's series (#408): by the season's own rule
+    (:func:`season_missing`), never the year's 15 days."""
+    out = []
+    for i, v in enumerate(_values(plot)):
+        if v is None:
+            when = chart_data.when(plot, i)
+            note, sentence = _season_left_out(when, gaps.get(_year(plot, i)), season)
+            out.append({"index": i, "when": when, "note": note, "sentence": sentence})
+    return out
+
+
 def left_out(plot, missing: dict[int, int]) -> list[dict]:
     """The values left out (missing) and why, in the series' order: for a year, the days
     the file misses, which fail the completeness rule (more than 15 days, or more than 3
@@ -510,7 +639,7 @@ def left_out(plot, missing: dict[int, int]) -> list[dict]:
     for i, v in enumerate(values):
         if v is not None:
             continue
-        when = chart_data._x_label(plot.step, float(plot.x[i]))
+        when = chart_data.when(plot, i)
         days = missing.get(_year(plot, i), 0) if plot.step == "year" else 0
         if days:
             note = ngettext(
@@ -541,7 +670,13 @@ def left_out_summary(plot, gone: list[dict]) -> list[str]:
         return []
     if len(gone) <= LEFT_OUT_NAMED:
         return [g["sentence"] for g in gone]
-    if plot.step == "month":
+    if plot.period:
+        text = ngettext(
+            "%(count)s season has no value. The table says why.",
+            "%(count)s seasons have no value. The table says why.",
+            len(gone),
+        )
+    elif plot.step == "month":
         text = ngettext(
             "%(count)s month has no value. The table says why.",
             "%(count)s months have no value. The table says why.",
@@ -568,7 +703,10 @@ def _ranks(values: list[float | None], low: bool) -> list[int | None]:
 
 def _date(plot, day_plot, i: int) -> str:
     """The date of the ``i``-th value's extreme, from its ``day_of_`` series: the day of
-    the year (annual) or of the month (monthly)."""
+    the year (annual) or of the month (monthly). A season's table has the dates themselves
+    (``RunResults.dates``), so ``day_plot`` is then the list of them."""
+    if isinstance(day_plot, list):
+        return day_plot[i] if i < len(day_plot) else ""
     if day_plot is None or i >= len(day_plot.values):
         return ""
     day = day_plot.values[i]
@@ -599,7 +737,7 @@ def table(card, plot, day_plot, base, gone: list[dict]) -> list[dict]:
         v = values[i]
         rows.append(
             {
-                "when": chart_data._x_label(plot.step, float(plot.x[i])),
+                "when": chart_data.when(plot, i),
                 "value": "–" if v is None else numbers.number(v),
                 "anomaly": "–"
                 if anomaly is None or anomaly[i] is None
@@ -624,7 +762,7 @@ def record(card, plot) -> str:
     value, i = (min if low_is_record(card.key) else max)(present, key=lambda p: (p[0], -p[1]))
     return _("%(value)s, %(when)s") % {
         "value": numbers.with_unit(numbers.number(value), card.units),
-        "when": chart_data._x_label(plot.step, float(plot.x[i])),
+        "when": chart_data.when(plot, i),
     }
 
 
@@ -634,11 +772,15 @@ def citation(analysis, card, plot, base, version: str, today: datetime.date) -> 
     from climpact.io.output_files import CITE_URL, SOFTWARE_NAME
 
     station = analysis.station_name or analysis.file_name
-    first = chart_data._x_label("year", float(plot.x[0])) if plot.step != "day" else ""
-    last = chart_data._x_label("year", float(plot.x[-1])) if plot.step != "day" else ""
+    first = last = ""
+    if plot.period:
+        first, last = chart_data.when(plot, 0), chart_data.when(plot, len(plot.x) - 1)
+    elif plot.step != "day":
+        first = chart_data._x_label("year", float(plot.x[0]))
+        last = chart_data._x_label("year", float(plot.x[-1]))
     parts = {
         "station": station,
-        "code": card.code,
+        "code": f"{card.season} {card.code}" if plot.period else card.code,
         "name": card.title,
         "first": first,
         "last": last,

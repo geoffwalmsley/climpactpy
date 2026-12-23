@@ -49,6 +49,7 @@ page, #274). Context from views_files.files_page.
             <li>{% translate "qc: the quality-control diagnostics." %}</li>
           </ul>
           <p>{% translate "Beside the folders: climpact_run.json (how the files were made), and the trends and indices of all stations as above. The indices file has every yearly and monthly value; the daily tables (EHF, ECF) and TX95t are only in the stations' folders." %}</p>
+          {% if season_column %}<p>{% translate "The values over your season are in the same two files, after each station's others: TXx_NDJFM is TXx from November to March, and its year is the one the season starts in." %}</p>{% endif %}
         </div>
       </details>
     </section>

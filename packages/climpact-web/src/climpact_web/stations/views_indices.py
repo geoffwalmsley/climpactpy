@@ -37,7 +37,7 @@ from django.utils.translation import ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 from climpact_web.core.limits import human_required
 from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Job, Status
@@ -244,7 +244,7 @@ def render_results(request, analysis):
     # ?index= opens that index; while a recalculation runs the page stays here, under its
     # progress, which opens the index once the new results are ready.
     if index and (running is None or running.is_finished):
-        card = run.find(index)
+        card = run.any_card(index) or run.find(index)
         if card is not None:
             return redirect(analysis.url("result", card.key))
     if not analysis.reached(Step.RESULTS):
@@ -307,6 +307,9 @@ def params_summary(params) -> list[dict]:
     def trend_text(method):
         return _("removed (%(method)s)") % {"method": method} if method else _("not removed")
 
+    def season_text(season):
+        return seasons.description(season) if season else _("none")
+
     default = IndexParams()
     rows = [
         ("wsdi_days", _("Days for WSDId"), days),
@@ -319,6 +322,7 @@ def params_summary(params) -> list[dict]:
         ("rnnmm", _("Precipitation amount for Rnnmm"), lambda v: unit(v, _("mm"))),
         ("spei_months", _("Extra SPI and SPEI time scale"), months),
         ("custom", _("Custom threshold index"), custom_text),
+        ("season", _("Season"), season_text),
         ("trend_method", _("Autocorrelation in trends"), trend_text),
     ]
     return [
@@ -439,7 +443,7 @@ def _row(analysis, source, run, card, theme_label: str, base) -> dict:
     trend = card.trend if card.trend and card.trend.get("valid") else None
     mean = index_detail.mean(plot.values) if plot is not None else None
     places = numbers.slope_decimals(card.units)
-    page = analysis.url("result", card.key)
+    page = card_url(analysis, card)
     job = source.job
     links = {"page": page}
     if not card.daily:
@@ -454,7 +458,9 @@ def _row(analysis, source, run, card, theme_label: str, base) -> dict:
             "",
         )
         if monthly:
-            links["monthly"] = f"{page}?{urlencode({'series': monthly})}"
+            links["monthly"] = (
+                f"{analysis.url('result', card.key)}?{urlencode({'series': monthly})}"
+            )
     row = {
         "card": card,
         "key": card.key,
@@ -502,7 +508,14 @@ def dashboard_context(request, analysis, source, run) -> dict:
     by column and opening sorted by the size of the trend, and the selected index in a
     detail pane beside it (``?show=<key>``, the first row shown by default). Without
     JavaScript the filters are a form sent to this page, the column headers links and each
-    row's code a link to ``?show=``; js/results.js does the same in place."""
+    row's code a link to ``?show=``; js/results.js does the same in place.
+
+    With a season of the user's own (#408) a control beside the answer chooses the annual
+    values or the season's (``?period=season``) for the whole page: the table, its counts
+    and trends, and the detail."""
+    annual = run
+    seasonal = seasons.asked(request) and run.seasonal is not None
+    run = run.over(seasonal)
     q = request.GET.get("q", "").strip()[:100]
     theme = request.GET.get("theme", "")
     significant = request.GET.get("significant") == "1"
@@ -552,7 +565,7 @@ def dashboard_context(request, analysis, source, run) -> dict:
         rows[selected]["selected"] = True
     # Each header links to the page sorted by its column, the filters kept: the first
     # click in the column's own direction, a second the other way.
-    filters = {k: v for k, v in (("q", q), ("theme", theme)) if v}
+    filters = {**seasons.kept(seasonal), **{k: v for k, v in (("q", q), ("theme", theme)) if v}}
     if significant:
         filters["significant"] = "1"
     # Each row's code shows its detail, the filters and the order kept.
@@ -575,6 +588,18 @@ def dashboard_context(request, analysis, source, run) -> dict:
             "first": first,
             "href": f"{page}?{urlencode({**filters, 'sort': key, 'dir': to, 'show': selected})}",
         }
+    periods = []
+    if annual.seasonal is not None:
+        # The choice keeps the filters, the order and the index shown.
+        same = {k: v for k, v in kept.items() if k != seasons.PARAM}
+        if selected:
+            same["show"] = selected
+        periods = seasons.switch(
+            annual.season_label,
+            seasonal,
+            f"{page}?{urlencode(same)}" if same else page,
+            f"{page}?{urlencode({**seasons.kept(True), **same})}",
+        )
     summary = analysis.summary or {}
     first_year = summary.get("first_year", "")
     last_year = summary.get("last_year", "")
@@ -585,6 +610,11 @@ def dashboard_context(request, analysis, source, run) -> dict:
     return {
         "source": source,
         "run": run,
+        "periods": periods,
+        "seasonal": seasonal,
+        "season_text": seasons.description(run.season) if run.season is not None else "",
+        "season_empty": run.season is not None and annual.seasonal is None,
+        "seasonless": ", ".join(results_model.seasonless_names()) if seasonal else "",
         "rows": table,
         "columns": columns,
         "sort": sort,
@@ -643,7 +673,7 @@ def result(request, workspace_id, slug, key):
     if source is None:
         return redirect(analysis.url("results"))
     run = load_results(analysis, source)
-    card = run.card(key)
+    card = run.any_card(key)
     if card is None:
         found = run.find(key)
         if found is None:
@@ -658,10 +688,18 @@ def result(request, workspace_id, slug, key):
     )
     name = series.name
     plot = run.plots.get(name)
+    # The season's values (#408) come with their own card, whose definition, trend and
+    # name are the season's. Without it "Annual" would describe them.
+    seasonal = plot is not None and bool(plot.period)
+    first_series = card.main
+    if seasonal:
+        card = run.seasonal.card(card.key)
+    over = run.over(seasonal)
+    kept_period = seasons.kept(seasonal)
     view = "anomaly" if request.GET.get("view") == "anomaly" else "values"
     base = run_base(analysis, job)
     page = analysis.url("result", card.key)
-    previous, following = run.neighbours(card)
+    previous, following = over.neighbours(card)
     theme = themes.by_key().get(card.theme)
     links = {"csv": reverse("jobs:file", args=[job.pk, source.table_file(name)])}
     if png := source.plot_file(name):
@@ -689,7 +727,8 @@ def result(request, workspace_id, slug, key):
             {"label": station, "url": analysis.url()},
             {
                 "label": _("Indices"),
-                "url": f"{results_page}?{urlencode({'show': card.key})}#index-{card.key}",
+                "url": f"{results_page}?{urlencode({**kept_period, 'show': card.key})}"
+                f"#index-{card.key}",
             },
         ],
         "step_previous": _step(analysis, previous),
@@ -699,12 +738,18 @@ def result(request, workspace_id, slug, key):
     if plot is None:
         context["citation"] = ""
         return render(request, "stations/result.html", context)
-    day_plot = run.plots.get(f"day_of_{name}")
+    # A season's table has the dates of its extremes themselves.
+    day_plot = run.dates.get(name) if seasonal else run.plots.get(f"day_of_{name}")
     anomaly_ok = index_page.has_anomalies(plot, base)
     if not anomaly_ok:
         view = "values"
     needs = results_model.needs(results_model._info_for(card.key))
-    gone = index_page.left_out(plot, index_page.missing_days(analysis, needs))
+    if seasonal:
+        missing = any(v != v for v in plot.values)
+        gaps = index_page.season_missing(analysis, needs, run.season) if missing else {}
+        gone = index_page.seasons_left_out(plot, gaps, run.season)
+    else:
+        gone = index_page.left_out(plot, index_page.missing_days(analysis, needs))
     charts = []
     for v in ("values", "anomaly") if anomaly_ok else ("values",):
         drawn = index_page.chart(card, plot, base, anomaly=v == "anomaly")
@@ -717,7 +762,7 @@ def result(request, workspace_id, slug, key):
                     "shown": v == view,
                 }
             )
-    kept = {"series": name} if name != card.main else {}
+    kept = {"series": name} if name != first_series else {}
     views = []
     if anomaly_ok and charts:
         views = [
@@ -734,18 +779,24 @@ def result(request, workspace_id, slug, key):
     if len(shown) > 1:
         labels = {"year": _("Annual"), "month": _("Monthly")}
         for s in shown:
-            query = {**({"series": s.name} if s.name != card.main else {})}
+            query = {**({"series": s.name} if s.name != first_series else {})}
             if view == "anomaly":
                 query["view"] = "anomaly"
             periods.append(
                 {
-                    "label": labels.get(s.step, s.label),
+                    "label": s.label if seasons.code_of(s.name) else labels.get(s.step, s.label),
                     "href": f"{page}?{urlencode(query)}" if query else page,
                     "current": s.name == name,
                 }
             )
     mean = index_page.base_mean(plot, base)
     when = {"year": _("Year"), "month": _("Month")}.get(plot.step, _("Day"))
+    table_title = {"year": _("Annual values"), "month": _("Monthly values")}.get(
+        plot.step, _("Values by day of the year")
+    )
+    if seasonal:
+        when = _("Season")
+        table_title = _("%(season)s values") % {"season": card.season}
     rows = index_page.table(card, plot, day_plot, base, gone)
     # ?at=1944 (a year picked on the Indices' chart, #283): its row is selected and the
     # interactive chart reads it out.
@@ -776,9 +827,9 @@ def result(request, workspace_id, slug, key):
         )
         if charts
         else None,
-        table_title={"year": _("Annual values"), "month": _("Monthly values")}.get(
-            plot.step, _("Values by day of the year")
-        ),
+        table_title=table_title,
+        gap_label=index_page.gap_label(plot),
+        season_named=seasonal and run.season.crosses_year,
         when_label=when,
         value_label=f"{card.code} {numbers.unit_label(card.units)}".strip(),
         has_anomaly=anomaly_ok,
@@ -798,12 +849,18 @@ def context_runs(analysis, path: str) -> list:
     return workspace.inputs_panel(analysis, path)["input_runs"]
 
 
+def card_url(analysis, card) -> str:
+    """The index page of a card, at the season's values when they are what it shows."""
+    page = analysis.url("result", card.key)
+    return f"{page}?{urlencode({'series': card.main})}" if card.season else page
+
+
 def _step(analysis, card) -> dict | None:
     """The previous or next index for the context bar, named codes first (#218)."""
     if card is None:
         return None
     return {
-        "url": analysis.url("result", card.key),
+        "url": card_url(analysis, card),
         "code": card.code,
         "name": card.title,
         "label": card.code,

@@ -47,6 +47,11 @@ element: h3 under the sheet's h2 title, h2 on the sheet's own page under its h1)
   {% include "stations/_indices_unit.html" with group="custom" %}
 </section>
 
+<section class="stack stack--sm settings-group" aria-labelledby="settings-season-title">
+  <{{ heading }} class="settings-group__title" id="settings-season-title">{% translate "Season" %}</{{ heading }}>{% section_help "calculate.season" inline=True %}
+  {% include "stations/_indices_unit.html" with group="season" %}
+</section>
+
 <section class="stack stack--sm settings-group" aria-labelledby="settings-trends-title">
   <{{ heading }} class="settings-group__title" id="settings-trends-title">{% translate "Trends" %}</{{ heading }}>{% section_help "calculate.trends" inline=True %}
   {% include "stations/_indices_unit.html" with group="trends" %}

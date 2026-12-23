@@ -978,8 +978,9 @@ def base_period_text(workspace_) -> str:
 def settings_changed(analysis: Station) -> int:
     """How many of the station's index settings and output options (its workspace's, with
     its own index values) differ from the defaults: each parameter, the custom index, a
-    plot title of the user's, and each of the plots, zip and report switched off. From the
-    settings form's defaults, without importing the core."""
+    season, trends that allow for autocorrelation, a plot title of the user's, and each of
+    the plots, zip and report switched off. From the settings form's defaults, without
+    importing the core."""
     return settings_count(station_settings(analysis))
 
 
@@ -1000,7 +1001,7 @@ def settings_count(settings: dict) -> int:
     }
     if "custom" in params and params["custom"] != default_custom:
         count += 1
-    count += bool(params.get("trend_method"))
+    count += bool(params.get("season")) + bool(params.get("trend_method"))
     count += bool(plot_title) + (not plots) + (not zip_) + (not report)
     return count
 

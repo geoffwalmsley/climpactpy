@@ -33,7 +33,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. For gridded
   data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
   the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
-  `trends.nc`. Not yet in the web app (#408, #472).
+  `trends.nc` (not yet on the web app's map, #472). In the web app (#408) it is "Season" in a
+  workspace's index settings. The Indices, the trends of all stations and "Overlay the series"
+  then have a choice between Annual and the season, and an index's page shows it beside Annual
+  and Monthly. The files of all stations have the season's rows too (`TXx_NDJFM`), with a new
+  last column, `season`. Without a season, every page and file is as before.
 - **Trends that allow for one year resembling the next** (#410). Sen's slope and its 95%
   interval, as in Climpact for R, find too many significant trends in a series where one year
   resembles the next. `climpact run --trend-method zhang`, `climpact batch --trend-method

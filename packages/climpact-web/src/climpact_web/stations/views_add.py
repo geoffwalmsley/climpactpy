@@ -663,8 +663,9 @@ def queue_batch(
         "folder": run.folder_name,
         ADDED: True,  # the workspace's stations are added now (batch/fill.py)
     }
-    if shared.get("trend_method"):
-        params["trend_method"] = shared["trend_method"]
+    for name in ("season", "trend_method"):  # there only when they are on (#408, #474)
+        if shared.get(name):
+            params[name] = shared[name]
     if names:
         params["names"] = names
     job = create_job(request, "batch", params, files, title=title, change=change)

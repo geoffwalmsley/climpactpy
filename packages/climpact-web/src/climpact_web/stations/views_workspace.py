@@ -155,6 +155,7 @@ def trends_context(request, space: Workspace, table: list, page: str) -> dict:
         "trends": found,
         "trends_page": page,
         "trends_csv": f"{csv_url}?{query}",
+        "trends_table": f"{reverse('stations:workspace_table', args=[space.pk])}?{query}",
         "trends_waiting": False,
     }
 
@@ -293,6 +294,88 @@ def compare_csv(request, workspace_id):
     code = workspace_files._UNSAFE.sub("_", codes[0])
     name = f"{base}_{code}_trend.csv" if len(codes) == 1 else f"{base}_trend_grid.csv"
     response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+# ---- the trend table (#415) -----------------------------------------------------------------
+
+
+def _trend_table(request, space: Workspace, items: list):
+    """The table asked for: ``?cols=`` the indices (else those of the grid), and
+    ``?intervals=no`` without the intervals."""
+    from climpact_web.stations import trend_table
+
+    wanted = [c for c in request.GET.getlist("cols") if c][:200]
+    if not wanted:
+        wanted = request.session.get(trend_grid.SESSION_KEY.format(space.pk))
+    base = (space.base_start, space.base_end)
+    shown = request.GET.get("intervals") != "no"
+    return trend_table.table(items, wanted, base, workspace.core_version(), shown)
+
+
+@never_cache
+@require_safe
+def table_page(request, workspace_id):
+    """The trend table (#415): the grid's indices as a table to paste into a paper, with
+    Copy and its files. It waits, as the trends do, while a station is calculated."""
+    from climpact_web.stations import trend_table
+    from climpact_web.stations.views_files import items_of
+
+    space = get_workspace(request, workspace_id)
+    items = items_of(request, space)
+    if len(items) == 1:
+        return redirect(items[0].station.url("results"))
+    if not items:
+        raise Http404
+    waiting = workspace_files.busy(items)
+    found = None if waiting else _trend_table(request, space, items)
+    page = reverse("stations:workspace_table", args=[space.pk])
+    cols = [("cols", c.code) for c in found.columns] if found else []
+    without = [("intervals", "no")]
+    asked = urlencode(cols + ([] if found is None or found.intervals else without))
+    context = {
+        **bar_context(request, space, "compare"),
+        "space": space,
+        "space_export": not waiting and any(e.source is not None for e in items),
+        "table": found,
+        "waiting": waiting,
+        "compare_url": reverse("stations:workspace_compare", args=[space.pk]) + "#trends",
+        "toggle_url": f"{page}?{urlencode(cols + (without if found and found.intervals else []))}",
+        "files": [
+            {
+                "label": label,
+                "url": f"{reverse('stations:workspace_table_file', args=[space.pk, kind])}?{asked}",
+            }
+            for kind, label in zip(
+                trend_table.FILES, (_("Word"), _("Excel"), "LaTeX", "CSV"), strict=True
+            )
+        ],
+    }
+    return render(request, "stations/workspace_table.html", context)
+
+
+@never_cache
+@require_safe
+def table_file(request, workspace_id, kind):
+    """The trend table as a file, in English as the workspace's other files are."""
+    from django.conf import settings
+    from django.utils import translation
+
+    from climpact_web.stations import trend_table
+    from climpact_web.stations.views_files import items_of
+
+    space = get_workspace(request, workspace_id)
+    items = items_of(request, space)
+    if kind not in trend_table.FILES or workspace_files.busy(items):
+        raise Http404
+    write, content_type = trend_table.FILES[kind]
+    with translation.override(settings.LANGUAGE_CODE):
+        found = _trend_table(request, space, items)
+        if found is None:
+            raise Http404
+        response = HttpResponse(write(found), content_type=content_type)
+    base = workspace_files.download_name(space, "trends").removesuffix(".csv")
+    response["Content-Disposition"] = f'attachment; filename="{base}_table.{kind}"'
     return response
 
 

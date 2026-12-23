@@ -69,6 +69,7 @@ ASSET_BUDGETS = {
     # before #200, 2.25 KB before #236
     "js/results.js": 3 * KB,
     "js/copy.js": 0.75 * KB,  # Files' "Copy methods text" (#239)
+    "js/copy-table.js": 1 * KB,  # the trend table's "Copy table" (#415)
     "js/trends.js": 0.75 * KB,  # the trend grid: a column's interval plot in place (#238)
     # the index page: anomalies in place, Copy citation (#237), the interactive chart
     # follows them and ?at='s row in view (#283); 1.25 KB before #283

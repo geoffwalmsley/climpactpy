@@ -42,6 +42,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
   whether the series was pre-whitened, and the number of years the test used. Off by
   default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+- **A trend table for a paper** (#415). "Table for a paper", beside the trend grid's CSV,
+  shows the grid as a paper prints it: a station a row, an index a column, Sen's slope per
+  decade with its 95% interval and an asterisk when the interval excludes zero, and a caption
+  and notes that say the years, the method and the software. Copy it into Word or a
+  spreadsheet, or download it for Word, Excel, LaTeX or as CSV.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

@@ -3733,6 +3733,7 @@ packages/climpact-web/src/climpact_web/
                      button that copies it
       js/index-page.js  an index's page (#237): Values / Anomaly in place, Copy citation
       js/trends.js   the trend grid (#238): a column's interval plot in place
+      js/copy-table.js  the trend table's "Copy table" (#415)
       js/sheet.js    opens an Inputs panel's side sheet, a modal dialog (#198), the
                      sheet an old address asks for as the page loads (#199), and the
                      phone's Inputs sheet from the Inputs bar (#203), loaded by
@@ -3903,6 +3904,8 @@ packages/climpact-web/src/climpact_web/
     trend_grid.py    trends across stations (#238): the trend grid of the stations'
                      results (`grid`: columns, cells on the trend scale, every column's
                      interval plot, `interval_plot`) and its CSV (`grid_csv`)
+    trend_table.py   the trend table (#415): the grid as a table for a paper (`table`),
+                     and its Word, Excel, LaTeX and CSV files (`FILES`)
     overlay.py       Overlay the series (#276): an index's series at every station on
                      shared axes (`overlay`, `for_index`), drawn on the server (`chart`)
                      and for charts.js (`payload`, kind `overlay`), its summary, table
@@ -4107,7 +4110,7 @@ packages/climpact-web/tests/
                      #234), the workspace's Files (test_workspace_files.py, #239), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
-                     (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
+                     (test_trend_grid.py, #238; the trend table, test_trend_table.py, #415; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
                      stations with only rain or only temperature (test_rain_only.py, #400), the
                      gridded pages (test_gridded_web.py), the help (test_help.py),
                      the size budget (test_page_budget.py), the charts (test_charts.py),
@@ -8349,6 +8352,22 @@ Stations table and alone on Compare an index, `/w/<id>/compare/`
   (`workspace_files.trends_csv`, same columns, `out_of_date` included) for the grid's indices, a column of the grid
   a block of rows, the stations in the overview's order; one index for the plot's "CSV,
   all stations". `test_trend_grid.py` checks it against R's per-station trend files.
+- **Table for a paper** (#415; `stations/trend_table.py`, `stations/workspace_table.html`,
+  `views_workspace.table_page` and `table_file`). The link beside "Grid as CSV" opens
+  `/w/<id>/compare/table?cols=…`: the grid's indices as columns, the stations with results
+  as rows (the others are named under the table), each cell the grid's slope as every page
+  rounds it, `*` when the 95% interval excludes zero, and the interval under it
+  (`?intervals=no` leaves the intervals out). The caption says the years and the method; the
+  notes say what the marks and codes mean, the base period when a percentile index is there,
+  the autocorrelation method when the workspace has one, the stations out of date, and the
+  software's version and DOI. "Copy table" (`js/copy-table.js`) puts the caption, the table
+  and the notes on the clipboard as HTML and as text with tabs. `/w/<id>/compare/table.<kind>`
+  is the same `Table` as a file, in English: `docx` (OOXML written by hand, since a table
+  needs little of it: a real table with three rules and a header that repeats, on its side
+  for more than 6 indices), `xlsx` (openpyxl: numbers whose format carries the sign and the
+  asterisk, the interval's ends in columns of their own, names never read as formulas),
+  `tex` (booktabs, everything escaped) and `csv` (plain numbers, a `significant` column).
+  Values are rounded once, as the pages show them; the Trends file has them unrounded.
 - **Overlay the series** (#276; `stations/overlay.py`, `stations/workspace_overlay.html`
   with `stations/_overlay_chart.html`, also on `/patterns/`,
   `views_workspace.overlay_page`). The interval plot's "Overlay the series" opens

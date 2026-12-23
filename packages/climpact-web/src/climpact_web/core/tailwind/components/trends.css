@@ -414,6 +414,66 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* == The trend table (#415; stations/workspace_table.html), as it will be in the paper:
+     its own three rules, scrolling inside its frame when it is wide. == */
+  .paper-table__tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: --spacing(2) --spacing(4);
+  }
+
+  .paper-table {
+    overflow-x: auto;
+    padding: --spacing(4) --spacing(5);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    font-size: var(--text-sm);
+  }
+
+  .paper-table p {
+    max-inline-size: var(--container-prose);
+    margin: 0 0 --spacing(3);
+  }
+
+  .paper-table p:last-child {
+    margin: --spacing(3) 0 0;
+    color: var(--color-text-muted);
+  }
+
+  .paper-table table {
+    border-block: 1.5px solid var(--color-text);
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .paper-table :is(th, td) {
+    padding: --spacing(1) --spacing(1.5);
+    font-weight: var(--font-weight-normal);
+    text-align: center;
+    vertical-align: top;
+    white-space: nowrap;
+  }
+
+  .paper-table :is(th, td):first-child {
+    padding-inline-start: 0;
+    text-align: start;
+  }
+
+  .paper-table thead th {
+    border-block-end: 1px solid var(--color-text);
+    font-weight: var(--font-weight-medium);
+  }
+
+  .paper-table thead span {
+    font-weight: var(--font-weight-normal);
+  }
+
+  .paper-table td small {
+    color: var(--color-text-muted);
+  }
+
   /* == Overlay the series (#276; stations/workspace_overlay.html): one index's series at
      every station, a page of its own under Compare an index. The chart's frame, its
      legend of stations and the values table as the index page draws them (#237); each

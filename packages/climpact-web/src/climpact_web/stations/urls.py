@@ -157,6 +157,13 @@ urlpatterns = [
         views_workspace.compare_csv,
         name="workspace_compare_csv",
     ),
+    # The trend table (#415): the grid as a table for a paper, and its files.
+    path("w/<uuid:workspace_id>/compare/table", views_workspace.table_page, name="workspace_table"),
+    path(
+        "w/<uuid:workspace_id>/compare/table.<str:kind>",
+        views_workspace.table_file,
+        name="workspace_table_file",
+    ),
     # Overlay the series (#276): an index's series at every station, and its CSV.
     path(
         "w/<uuid:workspace_id>/compare/<str:code>/overlay",

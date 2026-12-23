@@ -914,7 +914,7 @@ as it finishes. The pipeline passes it only when a callback was given.
 standard output and the files written are unchanged, as does `climpact sector-correlation
 --progress`. `climpact gridded-thresholds` and `climpact gridded-indices` print
 `[done/total] time slabs rechunked` and `[done/total] blocks done`, and `climpact
-gridded-indices --trends` then `[done/total] trends` (one step per annual series), unless
+gridded-indices --trends` then `[done/total] trends` (one step per series), unless
 `--quiet`.
 
 `tests/test_progress.py` checks that every stage arrives once, in order, numbered 1 to
@@ -1313,8 +1313,9 @@ their own, such as November to March or a crop's growing season
 `climpact run --season nov mar`, `climpact batch --season 11 3`, or
 `IndexParams(season=Season(11, 3))` in Python. A run with a season writes extra files and
 changes no other file; a run without one writes what it wrote before, so R parity is not
-affected. The web app (#408) and gridded data (#409) do not have seasons yet:
-`gridded-indices` ignores `IndexParams.season`.
+affected. Gridded data have them too (#409, `climpact gridded-indices --season nov mar`;
+see [On a grid](#seasons-on-a-grid) below). The web app does not yet (#408; the season
+choice on the gridded map is #472).
 
 **The rules** (`climpact.products.seasons`, `config.Season`):
 
@@ -1340,15 +1341,20 @@ one for the season (`Seasonal warmest daily TX (November to March)`), and the tr
 without a season. `Results.seasonal` gives the values by index, `--plots` and `--report`
 draw them (see [Plots and zip archive](#plots-and-zip-archive), [PDF report](#pdf-report)).
 
-**How it is calculated.** `season_tables(run, season)` takes the days of the season out of
-the daily series (`periods.in_season`) and calls the annual index functions with the
-`Season` as the period. `periods(days, season)` groups them
+**How it is calculated.** `season_values(data, time, season, params, ...)` takes the days
+of the season out of the daily series (`periods.in_season`) and calls the annual index
+functions with the `Season` as the period, for one series (a station) or many (the cells
+of a grid block). `periods(days, season)` groups them
 (see [Monthly and annual reductions](#monthly-and-annual-reductions)) and
-`missing.valid_seasons` masks them. Three things are taken from the whole series first, so
+`missing.valid_seasons` masks them. Three things are given for the whole series, so
 that they do not depend on the season: the base-period thresholds, the daily exceedances
 of the temperature percentiles with their bootstrap (`days_op_threshold`), and the running
-totals of Rx{n}day (`running_sums`). The longest dry and wet spells are found season by
-season (`season_spell_values`).
+totals of Rx{n}day (`running_sums`). The longest dry and wet spells are the largest spell
+length reached in each season, counted from the last day without the condition or from the
+season's first day (`season_spell_values`, vectorised over the series). It returns each
+index's values and, for the extremes and the spells, the place in the daily series of the
+day they occurred on; `season_tables(run, season)` makes the station's tables from them and
+adds the custom index.
 
 **How it is checked** (`tests/test_seasons.py`; R has nothing to compare a custom season
 with):
@@ -1362,6 +1368,34 @@ with):
 
 See [User-defined seasons](#user-defined-seasons-not-in-r) under the differences for how
 this compares with climdex.pcic's own seasons.
+
+### Seasons on a grid
+
+`climpact gridded-indices --season FIRST LAST` (`write_grid_indices(..., params=replace(
+WRAPPER_PARAMS, season=Season(11, 3)))`, #409) also calculates the indices over the season
+for every cell, by the same rules and the same function as a station
+(`season_values`, called by `cell_indices` with the cells of a batch). R's gridded code has
+no counterpart. Without `--season` nothing changes: the same files, in the same order.
+
+| | |
+| --- | --- |
+| Files | One per annual index except gsl, hw and hwEHF, after R's files: `<index>_<code>_<model>_<emissions>_<run>_<years>.nc` (`txx_NDJFM_climpact_historical_NA_1971-2000.nc`), 49 with all three variables (`index_files(params)`; `IndexFile.season`). `--indices` selects them with their annual files, and a season file needs the variables its annual file needs |
+| Variables | As the annual file: the index under its own name (`txx`), float32, and `day_of_<index>` for the extremes, the day of the year the extreme fell on (the station file has the date). The `definition` is the season's (`Seasonal warmest daily TX (November to March)`) |
+| Time | A step per season of the data's whole years, those the data cut short included (missing): for November to March of 1971-2000, the 31 seasons starting in 1970 to 2000. `time_bnds` holds each season's first and last day in the input's calendar, also where the data do not reach, and `time` their middle (`_season_days`) |
+| Attributes | `index_calculation_frequency = "season"` (R's files: `mon`, `yr`), `season` (`November to March`), `season_code` (`NDJFM`) and `season_months` (`11, 12, 1, 2, 3`) |
+| Missing values | The fill value. R's distinction between `NA` and `NaN` (see [Gridded indices](#gridded-indices)) has no meaning for a file R does not write |
+| Calendars | `noleap` and `360_day` inputs have seasons of their own months: 151 and 150 days for November to March, the last day of a 360-day March being the 30th |
+| Trends | With `--trends`, `trends.nc` has `<index>_<code>_slope`, `_lower`, `_upper`, `_base_mean` and `_grid_mean` for each season file (see [Gridded trends](#gridded-trends)) |
+
+A season adds about a third to the time of the indices of a cell without heatwaves, SPI and
+SPEI (Dublin's 60 years as one cell: 0.75 s without, 0.98 s with November to March), and
+its arrays are those of a batch of cells, so memory stays bounded by the block.
+`tests/test_gridded_seasons.py` checks that a cell's 49 season indices are the station's,
+value for value in double precision, for Dublin with November to March and with June to
+August; the two calendars against each season's days; the files, their steps and
+attributes; that blocks, batches and threads do not change them; the memory bound; data
+outside the base period with a thresholds file; the trends; and that every other file and
+variable is what a run without a season writes.
 
 ## Gridded data
 
@@ -1498,6 +1532,8 @@ follow the wrapper's settings: input files and variable names as for the thresho
 (`WRAPPER_PARAMS`: `--wsdi-days`, `--csdi-days` 5, `--rx-days` 7, `--txtn-days` 3,
 `--hdd-base`, `--cdd-base` 18, `--gdd-base` 10, `--rnnmm` 30). `EHF_DEF` is always
 `NF13`, the only definition `climdex.hwEHF` accepts.
+`--season FIRST LAST`, which R does not have, adds the files of a user-defined season
+(see [Seasons on a grid](#seasons-on-a-grid)).
 
 The files written are those the grid's variables allow, as in R's
 `get.climdex.variable.list` (`index_files(params, variables)`): with precipitation alone 22
@@ -1644,6 +1680,8 @@ index files of one run
        per series, per stripe of rows (max_cells, default 100,000 cells):
                   sen_trends -> slope, lower, upper   batches of 512 cells on worker threads
                   base_means, and the weighted sums of the grid mean
+       season_series        the series of a user-defined season's files (#409), computed
+                            as the annual ones, over their own steps
        monthly_series       the monthly files' series (#348)
        per series, per stripe of rows (max_cells / 12 cells):
                   the stripe read once, split into its 12 months' series,
@@ -1670,6 +1708,16 @@ monthly file with a year the annual files lack is refused (`ValueError`). SPI an
 their one annual series (above). The rules, the arithmetic and `x` (whole years) are the
 annual series', so each month's slope is `sen_trend` of that month's values.
 
+**Season series** (#409). Every index variable of each file of a user-defined season
+(`index_calculation_frequency` `season`; `season_series`) gives one series a cell, a value
+per season, treated as an annual series: `x` counts the seasons, so the slope is per year.
+Its variables are named after the file (`txx_NDJFM_slope`), as the monthly ones are. A
+season that crosses the new year has one step more than the years, so the grid mean runs
+along a dimension of its own, `season`: the season files' `time` and bounds (`season`,
+`season_bnds`), with `season_year`, the year each season starts in, which is what the base
+period is counted by. The annual and monthly variables are the same with and without
+season files (`tests/test_gridded_seasons.py`).
+
 **Per cell**, for each series `<name>`:
 
 | Variable | Dimensions | What |
@@ -1680,6 +1728,8 @@ annual series', so each month's slope is `sen_trend` of that month's values.
 | `<name>_grid_mean` | time | the mean over the cells with a value, weighted by the cosine of the cell's latitude (`cell_weights`; the input's `cell_latitude()`, or the files' Y coordinate) |
 | `<name>_MON_slope`, `_lower`, `_upper`, `_base_mean` | month, Y, X | the same of each calendar month's series of a monthly file, float32 (#348) |
 | `<name>_MON_grid_mean` | month, time | the grid mean of each month in each year, float32 |
+| `<name>_<code>_slope`, `_lower`, `_upper`, `_base_mean` | Y, X | the same of a season file's series (`txx_NDJFM_slope`), float64 as the annual ones (#409) |
+| `<name>_<code>_grid_mean` | season | the grid mean of each season |
 
 The monthly variables are named after the monthly files (`txx_MON_…`) because a monthly
 file's variable has its annual file's name (`txx`): `<name>_slope` stays the annual

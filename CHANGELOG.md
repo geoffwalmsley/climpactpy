@@ -13,8 +13,10 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   index for the season (`sydney_txx_NDJFM.csv`) and their trends (`sydney_trend_NDJFM.csv`),
   with plots and report pages, and change no other file. In Python,
   `IndexParams(season=Season(11, 3))` and `Results.seasonal`; `Season` is a new public name.
-  A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. Not yet in
-  the web app (#408) or for gridded data (#409).
+  A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. For gridded
+  data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
+  the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
+  `trends.nc`. Not yet in the web app (#408, #472).
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

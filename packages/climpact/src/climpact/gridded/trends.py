@@ -16,7 +16,10 @@ cos-latitude weighted mean over the grid.
 - :func:`write_grid_trends` reads the index files and writes ``trends.nc``: the annual
   series' variables (``<index>_slope(y, x)`` and the like, in float64) and, for each
   monthly file, the same per calendar month (``<index>_MON_slope(month, y, x)`` and the
-  like, in float32).
+  like, in float32). The files of a user-defined season (#409) give
+  ``<index>_<code>_slope(y, x)`` and the like (``txx_NDJFM_slope``), as the annual ones,
+  with their grid mean along a ``season`` dimension of their own: a season that crosses
+  the new year has one more step than the years.
 """
 
 from __future__ import annotations
@@ -52,6 +55,7 @@ _Z = qnorm(1 - (1 - 0.95) / 2)  # confint.zyp's zstat at level 0.95
 _SCALE_12 = 2  # position of the 12-month scale in the files' scale dimension (3, 6, 12)
 MONTHS = 12
 MONTHLY = "_MON"  # a monthly file's variables in trends.nc: <index>_MON_slope(month, y, x)
+SEASON = "season"  # index_calculation_frequency of a season's file, and its dimension here
 
 
 # --- the calculation --------------------------------------------------------------------------
@@ -221,7 +225,9 @@ class Series:
     """One annual series of an index file: variable ``name`` of ``path``, with its
     ``units`` and ``long_name``; ``months`` selects the December values of the 12-month
     scale of a monthly SPI or SPEI file (None for an annual file). With ``monthly``, the
-    twelve series (one per calendar month) of a monthly file's variable."""
+    twelve series (one per calendar month) of a monthly file's variable. With ``season``
+    (its code, ``NDJFM``), the series of a user-defined season's file, a value per
+    season."""
 
     path: Path
     name: str
@@ -229,10 +235,14 @@ class Series:
     long_name: str
     months: np.ndarray | None = None
     monthly: bool = False
+    season: str = ""
 
     @property
     def key(self) -> str:
-        """The start of its variables' names in trends.nc: ``txx``, ``txx_MON``."""
+        """The start of its variables' names in trends.nc: ``txx``, ``txx_MON``,
+        ``txx_NDJFM``."""
+        if self.season:
+            return f"{self.name}_{self.season}"
         return f"{self.name}{MONTHLY}" if self.monthly else self.name
 
 
@@ -296,6 +306,24 @@ def monthly_series(paths: Iterable[str | Path]) -> list[Series]:
     return out
 
 
+def season_series(paths: Iterable[str | Path]) -> list[Series]:
+    """The series of the files of a user-defined season among ``paths``, in their order:
+    the index variable of each (``txx`` of ``txx_NDJFM_...nc``; the ``day_of_`` variables
+    are dates), a value per season."""
+    out = []
+    for path in map(Path, paths):
+        with netCDF4.Dataset(path) as nc:
+            if _attr(nc, "index_calculation_frequency") != SEASON:
+                continue
+            code, months = _attr(nc, "season_code"), _attr(nc, "season")
+            for name, var in nc.variables.items():
+                if name in nc.dimensions or name.startswith("day_of_") or var.ndim != 3:
+                    continue
+                long_name = f"{_attr(var, 'long_name', name)} ({months})"
+                out.append(Series(path, name, _attr(var, "units"), long_name, season=code))
+    return out
+
+
 def _month_steps(series: Series, years: np.ndarray) -> np.ndarray:
     """``(12, years)``: the time step of each calendar month of each of ``years`` in the
     monthly series' file, -1 where the file has none."""
@@ -332,6 +360,8 @@ def _layout(series: Series) -> dict:
         times = np.asarray(t[:], dtype=float)
         dates = _dates(nc, time_dim)
         bounds_name = _attr(t, "bounds")
+        if series.season and not bounds_name:
+            bounds_name = f"{time_dim}_bnds"  # as the index files name them
         bounds = (
             np.asarray(nc.variables[bounds_name][:], dtype=float)
             if bounds_name in nc.variables
@@ -347,6 +377,11 @@ def _layout(series: Series) -> dict:
                 np.asarray(v[:], dtype=float),
                 {k: v.getncattr(k) for k in v.ncattrs() if k not in ("_FillValue", "bounds")},
             )
+        if series.season and bounds is not None:
+            # A season is counted by the year it starts in, the year of its first day:
+            # the middle of November to March is in the year after.
+            calendar = _attr(t, "calendar", "standard")
+            dates = netCDF4.num2date(bounds[:, 0], t.getncattr("units"), calendar)
         return {
             "time_dim": time_dim,
             "y_dim": y_dim,
@@ -362,7 +397,7 @@ def _layout(series: Series) -> dict:
 
 
 def _create(path: Path, layout: dict, series: list[Series], base: tuple[int, int],
-            month_rows: int = 1):  # fmt: skip
+            month_rows: int = 1, season_layout: dict | None = None):  # fmt: skip
     nc = netCDF4.Dataset(path, "w", format="NETCDF4")
     try:
         td, yd, xd = layout["time_dim"], layout["y_dim"], layout["x_dim"]
@@ -390,11 +425,32 @@ def _create(path: Path, layout: dict, series: list[Series], base: tuple[int, int
             m = nc.createVariable("month", "i4", ("month",))
             m.setncatts({"long_name": "calendar month", "units": "1"})
             m[:] = np.arange(1, MONTHS + 1)
+        if season_layout is not None:
+            # The seasons of the season files: their middles, as in those files, their
+            # bounds, and the year each starts in (what a season is counted by).
+            nc.createDimension(SEASON, len(season_layout["times"]))
+            st = nc.createVariable(SEASON, "f8", (SEASON,))
+            st.setncatts(season_layout["time_attrs"])
+            st.setncatts(season_layout["season_attrs"])
+            st[:] = season_layout["times"]
+            if season_layout["bounds"] is not None:
+                if "bnds" not in nc.dimensions:
+                    nc.createDimension("bnds", 2)
+                st.setncattr("bounds", f"{SEASON}_bnds")
+                nc.createVariable(f"{SEASON}_bnds", "f8", (SEASON, "bnds"))[:] = season_layout[
+                    "bounds"
+                ]
+            elif "bounds" in st.ncattrs():
+                st.delncattr("bounds")
+            sy = nc.createVariable(f"{SEASON}_year", "i4", (SEASON,))
+            sy.setncatts({"long_name": "year the season starts in", "units": "1"})
+            sy[:] = season_layout["years"]
         for s in series:
             # A monthly file's variables are per calendar month and in float32 (#348):
             # the month first, one month of a stripe of rows a chunk, so a month reads
             # alone and each stripe writes whole chunks.
             month, of = (("month",), " in each calendar month") if s.monthly else ((), "")
+            along = SEASON if s.season else td
             for suffix, dims, units, long_name in (
                 ("slope", (*month, yd, xd), f"{s.units} per decade",
                  f"Sen's slope per decade of {s.long_name}{of}, {first}-{last}"),
@@ -406,7 +462,7 @@ def _create(path: Path, layout: dict, series: list[Series], base: tuple[int, int
                  f"{s.long_name}{of}"),
                 ("base_mean", (*month, yd, xd), s.units,
                  f"Mean of {s.long_name}{of} over the base period {b0}-{b1}"),
-                ("grid_mean", (*month, td), s.units,
+                ("grid_mean", (*month, along), s.units,
                  f"Mean of {s.long_name}{of} over the grid's cells with a value, weighted "
                  "by the cosine of latitude"),
             ):  # fmt: skip
@@ -418,12 +474,12 @@ def _create(path: Path, layout: dict, series: list[Series], base: tuple[int, int
                     )  # fmt: skip
                 else:
                     v = nc.createVariable(
-                        f"{s.name}_{suffix}", "f8", dims, fill_value=FILL_VALUE, zlib=True,
+                        f"{s.key}_{suffix}", "f8", dims, fill_value=FILL_VALUE, zlib=True,
                         complevel=4,
                     )  # fmt: skip
                 v.setncatts({"units": units, "long_name": long_name, "index_file": s.path.name})
                 if suffix == "base_mean":
-                    v.setncattr("cell_methods", f"{td}: mean (base period {b0}-{b1})")
+                    v.setncattr("cell_methods", f"{along}: mean (base period {b0}-{b1})")
                 elif suffix == "grid_mean":
                     v.setncattr("cell_methods", f"{yd}: {xd}: mean (weighted by cos(latitude))")
         nc.setncatts(
@@ -440,6 +496,13 @@ def _create(path: Path, layout: dict, series: list[Series], base: tuple[int, int
                         "; for each monthly file, the same of each calendar month's series "
                         "(the <index>_MON_ variables, with a month dimension, in float32)"
                         if any(s.monthly for s in series)
+                        else ""
+                    )
+                    + (
+                        "; for each file of a user-defined season, the same of its series, a "
+                        "value per season counted by the year it starts in (the "
+                        "<index>_<season code>_ variables)"
+                        if season_layout is not None
                         else ""
                     )
                 ),
@@ -504,8 +567,12 @@ def write_grid_trends(
     (:func:`monthly_series`), in float32 with a ``month`` dimension:
     ``<name>_MON_slope(month, y, x)``, ``_lower``, ``_upper``, ``_base_mean`` and
     ``<name>_MON_grid_mean(month, time)``, each month's series over the annual files'
-    years. Rows of cells are read ``max_cells`` cells at a time (a twelfth of that for a
-    monthly file, whose stripes hold twelve times the steps) and computed by ``workers``
+    years. And, as for an annual series, for the series of each file of a user-defined
+    season (:func:`season_series`): ``<name>_<code>_slope`` and the like, with
+    ``<name>_<code>_grid_mean(season)``; the base-period mean is over the seasons that
+    start in the base period. Rows of cells are read ``max_cells`` cells at a time (a
+    twelfth of that for a monthly file, whose stripes hold twelve times the steps) and
+    computed by ``workers``
     threads; ``progress("trends", done, total)`` is called after each series. The file
     is written under a temporary name and renamed when complete. Returns its path, or
     None (nothing written) when no file has an annual series.
@@ -521,6 +588,23 @@ def write_grid_trends(
         other = _layout(s)
         if other["shape"] != (ny, nx) or not np.array_equal(other["years"], years):
             raise ValueError(f"{s.path.name}: its grid or years differ from {series[0].path.name}")
+    seasons = season_series(index_paths)
+    season_layout = None
+    if seasons:
+        season_layout = _layout(seasons[0])
+        with netCDF4.Dataset(seasons[0].path) as src:
+            season_layout["season_attrs"] = {
+                "long_name": f"{_attr(src, 'season')} ({seasons[0].season})",
+                "season_code": seasons[0].season,
+            }
+        for s in seasons:
+            other = _layout(s)
+            if other["shape"] != (ny, nx) or not np.array_equal(
+                other["years"], season_layout["years"]
+            ):
+                raise ValueError(
+                    f"{s.path.name}: its grid or seasons differ from {seasons[0].path.name}"
+                )
     months = monthly_series(index_paths)
     month_steps = {}
     for s in months:
@@ -541,8 +625,10 @@ def write_grid_trends(
     month_rows = min(ny, max(1, max_cells // max(MONTHS * nx, 1)))
     month_stripes = [slice(y, min(y + month_rows, ny)) for y in range(0, ny, month_rows)]
     base = (base_start, base_end)
-    nc = _create(tmp, layout, [*series, *months], base, month_rows)
-    total_series = len(series) + len(months)
+    nc = _create(tmp, layout, [*series, *seasons, *months], base, month_rows, season_layout)
+    total_series = len(series) + len(seasons) + len(months)
+    # A season's series is a value a year, as an annual one, over its own steps.
+    yearly = [(s, years) for s in series] + [(s, season_layout["years"]) for s in seasons]
     try:
         with ThreadPoolExecutor(max_workers=max(workers, 1)) as pool:
 
@@ -551,30 +637,30 @@ def write_grid_trends(
                     cells, pool=pool if workers > 1 else None, cells_per_chunk=cells_per_chunk
                 )
 
-            for done, s in enumerate(series, start=1):
-                wsum = np.zeros(len(years))
-                total = np.zeros(len(years))
+            for done, (s, steps) in enumerate(yearly, start=1):
+                wsum = np.zeros(len(steps))
+                total = np.zeros(len(steps))
                 for ys in stripes:
                     values = _read(s, ys)  # (time, rows, x)
-                    cells = values.reshape(len(years), -1).T  # (cells, time)
+                    cells = values.reshape(len(steps), -1).T  # (cells, time)
                     lower, slope, upper = run(cells)
                     shape = (ys.stop - ys.start, nx)
                     for suffix, result in (
                         ("slope", slope * DECADE),
                         ("lower", lower * DECADE),
                         ("upper", upper * DECADE),
-                        ("base_mean", base_means(cells, years, base_start, base_end)),
+                        ("base_mean", base_means(cells, steps, base_start, base_end)),
                     ):
-                        nc.variables[f"{s.name}_{suffix}"][ys, :] = np.ma.masked_invalid(
+                        nc.variables[f"{s.key}_{suffix}"][ys, :] = np.ma.masked_invalid(
                             result.reshape(shape)
                         )
                     t, w = _weighted_sums(cells.T, weights[ys].reshape(-1))
                     total += t
                     wsum += w
-                nc.variables[f"{s.name}_grid_mean"][:] = np.ma.masked_invalid(_ratio(total, wsum))
+                nc.variables[f"{s.key}_grid_mean"][:] = np.ma.masked_invalid(_ratio(total, wsum))
                 if progress is not None:
                     progress("trends", done, total_series)
-            for done, s in enumerate(months, start=len(series) + 1):
+            for done, s in enumerate(months, start=len(yearly) + 1):
                 sums = (np.zeros((MONTHS, len(years))), np.zeros((MONTHS, len(years))))
                 for ys in month_stripes:
                     _write_monthly(nc, s, month_steps[s], ys, years, base, weights, run, sums)
@@ -600,6 +686,7 @@ __all__ = [
     "cell_weights",
     "grid_means",
     "monthly_series",
+    "season_series",
     "sen_trends",
     "write_grid_trends",
 ]

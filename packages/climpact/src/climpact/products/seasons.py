@@ -60,7 +60,6 @@ from climpact.products.indices import (
     running_sums,
     rx_days,
     rxnday_values,
-    series_lengths_at_ends,
     spell_duration_values,
     valid_values,
 )
@@ -92,24 +91,24 @@ def season_dated_table(labels: list[str], values: np.ndarray, dates: np.ndarray)
 def season_spell_values(
     pr: np.ndarray, time, season: Season, condition: str
 ) -> tuple[np.ndarray, np.ndarray]:
-    """The longest spell of each season (cdd for ``"<"``, cwd for ``">="``) of one
-    series, cut at the season's ends: ``(durations, ends)``, ``ends`` the position in
-    ``time`` of the last day of the first longest spell (-1 where there is none).
-    ``time`` holds the season's days. A missing day is neither dry nor wet, so it ends a
-    spell, as in the annual index."""
-    flags = OPERATORS[condition](pr, 1.0)  # NaN compares False
+    """The longest spell of each season (cdd for ``"<"``, cwd for ``">="``), cut at the
+    season's ends, along the last axis: ``(durations, ends)``, each ``(..., seasons)``,
+    ``ends`` the position in ``time`` of the last day of the first longest spell (-1
+    where there is none). ``time`` holds the season's days. A missing day is neither dry
+    nor wet, so it ends a spell, as in the annual index."""
+    flags = OPERATORS[condition](np.asarray(pr, dtype=float), 1.0)  # NaN compares False
     p = periods(time, season)
-    order, bounds = p.grouping()
-    durations = np.zeros(p.size)
-    ends = np.full(p.size, -1, dtype=np.int64)
-    for i in range(p.size):
-        days = order[bounds[i] : bounds[i + 1]]
-        if not days.size:
-            continue
-        lengths = series_lengths_at_ends(flags[days])
-        durations[i] = lengths.max()
-        if durations[i] > 0:
-            ends[i] = days[int(np.argmax(lengths))]
+    day = np.arange(flags.shape[-1])
+    # The length of the spell up to each day: the days since the last day outside it,
+    # which is the last day without the condition or the day before the season started.
+    last_without = np.maximum.accumulate(np.where(flags, -1, day), axis=-1)
+    first_of_season = np.r_[True, p.codes[1:] != p.codes[:-1]]
+    before_season = np.maximum.accumulate(np.where(first_of_season, day, 0)) - 1
+    length = np.where(flags, day - np.maximum(last_without, before_season), 0).astype(float)
+    durations = p.reduce(length, "max")
+    # A spell reaches its length on its last day, so the first day with the season's
+    # largest length ends the first longest spell.
+    ends = np.where(durations > 0, p.first_extreme(length, "max"), -1)
     valid = valid_values(time, season, pr)
     return np.where(valid, durations, np.nan), np.where(valid, ends, -1)
 
@@ -132,75 +131,135 @@ def season_spell_table(
     return df
 
 
-def season_tables(run: StationRun, season: Season) -> dict[str, pd.DataFrame]:
-    """Every index of ``season``, ``{index name: table}``, in the order of the annual
-    files (see the module)."""
-    ds, params = run.data, run.params
-    time = pd.DatetimeIndex(ds.time.values)
+def season_values(
+    data: Mapping[str, np.ndarray],
+    time,
+    season: Season,
+    params,
+    shares: Mapping[str, np.ndarray] | None = None,
+    precipitation: Mapping[float, np.ndarray] | None = None,
+    out_of_base: Mapping[tuple[str, float], np.ndarray] | None = None,
+    runsums: Mapping[int, np.ndarray] | None = None,
+) -> dict[str, tuple[np.ndarray, np.ndarray | None]]:
+    """Every index of ``season`` for one series or many (the cells of a grid block):
+    ``{index name: (values, position)}``, both ``(..., seasons)``.
+
+    ``data`` holds ``tasmax``, ``tasmin``, ``tas`` and ``pr``, ``(..., time)`` on the whole
+    daily axis ``time``. What does not depend on the season is given for that axis too:
+    ``shares``, the daily exceedances of the temperature percentiles
+    (:func:`~climpact.products.indices.days_op_threshold_values`, by index name);
+    ``precipitation``, the wet-day percentiles of the base period; ``out_of_base``, the
+    daily temperature thresholds of the spell durations, by ``(variable, quantile)``; and
+    ``runsums``, the running totals of Rx{n}day by number of days (calculated if not
+    given). An index whose thresholds are not given is left out.
+
+    ``position`` is the place in ``time`` of the day the value occurred on, for the
+    extremes, and of the last day of the longest spell, for cdd and cwd (-1 where there
+    is none); None for the other indices.
+    """
     inside = in_season(time, season)
     days = time[inside]
-    if not days.size:
-        return {}
-    labels = [season.year_label(int(year)) for year in periods(days, season).labels.year]
-    data = {var: ds[var].values[inside] for var in ("tasmax", "tasmin", "tas", "pr")}
-    out: dict[str, pd.DataFrame] = {}
+    where = np.flatnonzero(inside)
+    of_season = {var: np.asarray(x)[..., inside] for var, x in data.items()}
+    out: dict[str, tuple[np.ndarray, np.ndarray | None]] = {}
 
-    def add(name: str, values: np.ndarray) -> None:
-        out[name] = season_table(name, labels, values)
+    def on_axis(position: np.ndarray) -> np.ndarray:
+        return np.where(position >= 0, where[np.maximum(position, 0)], -1)
 
     counts = dict(COUNTS)
     counts[f"r{format_number(params.rnnmm)}mm"] = ("pr", float(params.rnnmm), ">=")
     for name, (var, threshold, condition) in counts.items():
-        add(name, count_values(data[var], threshold, condition, days, season))
-
-    if (spec := params.custom) is not None:
-        hits, mask_vars = custom_hits(ds, spec)
-        counted = periods(days, season).count(hits.values[inside]).astype(float)
-        valid = valid_values(days, season, *(m.values[inside] for m in mask_vars))
-        add(spec.name, np.where(valid, counted, np.nan))
+        out[name] = (count_values(of_season[var], threshold, condition, days, season), None)
 
     means = means_and_totals_values(
-        data["tasmax"], data["tasmin"], data["tas"], data["pr"], days, season
+        of_season["tasmax"], of_season["tasmin"], of_season["tas"], of_season["pr"], days, season
     )
     for name, values in means.items():
-        add(name, values)
-    for name, values in degree_day_values(data["tas"], days, params, season).items():
-        add(name, values)
+        out[name] = (values, None)
+    for name, values in degree_day_values(of_season["tas"], days, params, season).items():
+        out[name] = (values, None)
 
     for name, (var, stat) in EXTREMES.items():
-        values, position = extreme_values(data[var], days, season, stat)
-        out[name] = season_dated_table(labels, values, _dates(days, position))
+        values, position = extreme_values(of_season[var], days, season, stat)
+        out[name] = (values, on_axis(position))
     for ndays in rx_days(params):
         # The running totals are those of the whole series, as for the monthly index.
-        runsum = running_sums(ds.pr.values, ndays)[inside]
-        values, position = rxnday_values(data["pr"], days, ndays, season, runsum)
-        out[f"rx{ndays}day"] = season_dated_table(labels, values, _dates(days, position))
+        runsum = (runsums or {}).get(ndays)
+        if runsum is None:
+            runsum = running_sums(data["pr"], ndays)
+        values, position = rxnday_values(of_season["pr"], days, ndays, season, runsum[..., inside])
+        out[f"rx{ndays}day"] = (values, on_axis(position))
 
     for name, condition in (("cdd", "<"), ("cwd", ">=")):
-        durations, ends = season_spell_values(data["pr"], days, season, condition)
-        out[name] = season_spell_table(labels, days, durations, ends)
+        durations, ends = season_spell_values(of_season["pr"], days, season, condition)
+        out[name] = (durations, on_axis(ends))
 
+    if precipitation is not None:
+        for name, values in precipitation_percentile_values(
+            of_season["pr"], days, precipitation, season
+        ).items():
+            out[name] = (values, None)
+    if shares is not None:
+        for name, (var, _, _) in TEMPERATURE_PERCENTILES.items():
+            valid = valid_values(days, season, of_season[var])
+            daily = np.asarray(shares[name])[..., inside]
+            out[name] = (percent_days_values(daily, days, season, valid), None)
+    if out_of_base is not None:
+        for name, values in spell_duration_values(
+            of_season["tasmax"], of_season["tasmin"], days, out_of_base, params, season
+        ).items():
+            out[name] = (values, None)
+    return out
+
+
+def season_labels(time, season: Season) -> list[str]:
+    """The names of the seasons of the daily axis ``time``: ``2000/01``, or ``2000``."""
+    days = time[in_season(time, season)]
+    return [season.year_label(int(year)) for year in periods(days, season).labels.year]
+
+
+def season_tables(run: StationRun, season: Season) -> dict[str, pd.DataFrame]:
+    """Every index of ``season`` for a station, ``{index name: table}`` (see the
+    module)."""
+    ds, params = run.data, run.params
+    time = pd.DatetimeIndex(ds.time.values)
+    inside = in_season(time, season)
+    if not inside.any():
+        return {}
+    data = {var: ds[var].values for var in ("tasmax", "tasmin", "tas", "pr")}
+    shares = precipitation = out_of_base = None
     try:
         thresholds = run.thresholds
     except InsufficientBaseData:
-        return out
-    for name, values in precipitation_percentile_values(
-        data["pr"], days, thresholds.precipitation, season
-    ).items():
-        add(name, values)
-    for name, (var, q, condition) in TEMPERATURE_PERCENTILES.items():
-        daily = days_op_threshold(run, var, q, condition).values[inside]
-        valid = valid_values(days, season, data[var])
-        add(name, percent_days_values(daily, days, season, valid))
-    out_of_base = {
-        (v, q): thresholds.outbase(v, q)
-        for v in ("tasmax", "tasmin")
-        for q in (0.05, 0.1, 0.9, 0.95)
-    }
-    for name, values in spell_duration_values(
-        data["tasmax"], data["tasmin"], days, out_of_base, params, season
-    ).items():
-        add(name, values)
+        pass
+    else:
+        shares = {
+            name: days_op_threshold(run, var, q, condition).values
+            for name, (var, q, condition) in TEMPERATURE_PERCENTILES.items()
+        }
+        precipitation = thresholds.precipitation
+        out_of_base = {
+            (v, q): thresholds.outbase(v, q)
+            for v in ("tasmax", "tasmin")
+            for q in (0.05, 0.1, 0.9, 0.95)
+        }
+    labels = season_labels(time, season)
+    out: dict[str, pd.DataFrame] = {}
+    results = season_values(data, time, season, params, shares, precipitation, out_of_base)
+    for name, (values, position) in results.items():
+        if position is None:
+            out[name] = season_table(name, labels, values)
+        elif name in ("cdd", "cwd"):
+            out[name] = season_spell_table(labels, time, values, position)
+        else:
+            out[name] = season_dated_table(labels, values, _dates(time, position))
+
+    if (spec := params.custom) is not None:
+        days = time[inside]
+        hits, mask_vars = custom_hits(ds, spec)
+        counted = periods(days, season).count(hits.values[inside]).astype(float)
+        valid = valid_values(days, season, *(m.values[inside] for m in mask_vars))
+        out[spec.name] = season_table(spec.name, labels, np.where(valid, counted, np.nan))
     return out
 
 

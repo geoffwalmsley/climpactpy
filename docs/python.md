@@ -35,6 +35,27 @@ proportion to its length (6 days of 5 months). `write` adds a file per index
 (`oxford_txx_NDJFM.csv`) and their trends (`oxford_trend_NDJFM.csv`), and changes no other
 file. Growing season length, the heatwave indices, SPI and SPEI have no season file.
 
+## Trends that allow for autocorrelation
+
+Sen's slope and its interval take each year to be independent of the last. Where one year
+resembles the next, they find too many significant trends. `IndexParams(trend_method="zhang")`
+also calculates each trend with that resemblance (the lag-1 autocorrelation) removed first,
+by the `zhang` method of the R package zyp, which Climpact for R uses for its trends.
+
+```python
+oxford = climpact.calculate(
+    "oxford.txt", latitude=51.77, longitude=-1.27, params=IndexParams(trend_method="zhang")
+)
+oxford.tables["trend/trend_prewhitened"]  # slope and bounds per year, p-value, values used
+```
+
+The table has a row for each annual index, each of the four seasons of a monthly index and
+each SPI and SPEI month, with the columns of Climpact's trend file and then the p-value,
+whether the series was pre-whitened, the autocorrelation, and the number of years the test
+used: pre-whitening loses the first year and the year after each gap. `write` adds it as
+`oxford_trend_prewhitened.csv`. `oxford.trends`, the trend file and every other file stay as
+they are.
+
 ## Notebooks
 
 They run as they are in a checkout of this repository, and GitHub shows them with their

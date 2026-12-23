@@ -41,13 +41,22 @@ from collections.abc import Callable, Mapping
 import numpy as np
 import pandas as pd
 
-from climpact.io.output_files import index_files
+from climpact.io.output_files import FileFormat, index_files, with_file_format
 from climpact.outputs import derived
 from climpact.rnumerics import r_mean, r_sum
 from climpact.station import StationRun
-from climpact.trends import NA_TREND, sen_trend
+from climpact.trends import NA_TREND, prewhitened_trend, sen_trend
 
 COLUMNS = ("Index", "Frequency", "StartYear", "EndYear", "Lower bound", "Slope", "Upper bound")
+# trend/trend_prewhitened (not in R): the trend file's columns, then the test's.
+PREWHITENED_COLUMNS = (
+    *COLUMNS,
+    "P-value",
+    "Pre-whitened",
+    "Autocorrelation",
+    "Values used",
+    "Method",
+)
 SEASONS = ("DJF", "MAM", "JJA", "SON")
 MIN_MONTHS = 3  # months a season needs to have a value
 
@@ -68,7 +77,7 @@ _PRECINDEX_ROWS = {
     12: ((1, "JUN"), (12, "DEC")),
 }
 
-Trend = tuple[float, float, float]
+Trend = tuple  # (lower, slope, upper), and more for the pre-whitened trends
 
 
 def season_function(name: str) -> Callable[[np.ndarray], float]:
@@ -121,10 +130,24 @@ def _months_years(table: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 class _TrendWriter:
-    """R's trend globals and the rows written so far."""
+    """R's trend globals and the rows written so far.
 
-    def __init__(self, start: int, end: int) -> None:
+    ``trend`` is the statistic of a series (the trend file's :func:`sen_trend`, or
+    another with more fields, ``missing`` being its value for a season with no series).
+    With ``yearly``, only the rows of series with a value a year are written: not the
+    whole monthly series, nor ``tx95t``.
+    """
+
+    def __init__(
+        self,
+        start: int,
+        end: int,
+        trend: Callable[[np.ndarray], Trend] = sen_trend,
+        missing: Trend = NA_TREND,
+        yearly: bool = False,
+    ) -> None:
         self.start, self.end = start, end
+        self.trend, self.missing, self.yearly = trend, missing, yearly
         self.rows: list[tuple] = []
         self.mktrend: Trend | None = None
         self.seasons: dict[str, Trend] = {}
@@ -132,31 +155,34 @@ class _TrendWriter:
     def row(self, name: str, frequency: str, trend: Trend) -> None:
         self.rows.append((name, frequency, self.start, self.end, *trend))
 
-    def plot_call(self, name: str, table: pd.DataFrame | None) -> None:
-        """``plot.call``: set ``mktrend`` (and the seasonal trends of a monthly series)."""
+    def plot_call(self, name: str, table: pd.DataFrame | None, annual: bool = True) -> None:
+        """``plot.call``: set ``mktrend`` (and the seasonal trends of a monthly series).
+        ``annual`` says whether the series has a value a year; with ``yearly`` the
+        trend of any other is not calculated, as its row is not written."""
         if table is None:
             return
         values = _value_column(table)
         if np.isnan(values).all():
             return  # "NO DATA FOR ...": returns before any trend
-        self.mktrend = sen_trend(values)
+        self.mktrend = self.trend(values) if annual or not self.yearly else self.missing
         time = table["time"]
         if time.dtype == object and time.astype(str).str.len().eq(7).all():
             months, years = _months_years(table)
             for season, series in seasonal_series(
                 values, months, years, season_function(name)
             ).items():
-                self.seasons[season] = sen_trend(series)  # NA unless min_trend_data passes
+                self.seasons[season] = self.trend(series)  # NA unless min_trend_data passes
 
     def index(self, name: str, frequency: str, table: pd.DataFrame | None, seasonal: bool):
         """One index of ``index.calc`` (or ``calculate.custom.index``)."""
-        self.plot_call(name, table)
+        self.plot_call(name, table, annual=frequency == "annual")
         if self.mktrend is None:
             return
-        self.row(name, frequency, self.mktrend)
+        if frequency == "annual" or not self.yearly:
+            self.row(name, frequency, self.mktrend)
         if seasonal:
             for season in SEASONS:
-                self.row(name, season, self.seasons.get(season, NA_TREND))
+                self.row(name, season, self.seasons.get(season, self.missing))
         self.mktrend = None
 
     def precindex(self, index: str, scales: tuple[int, ...], tables: Mapping[str, pd.DataFrame]):
@@ -170,15 +196,12 @@ class _TrendWriter:
                 continue
             months, _ = _months_years(table)
             for month, label in _PRECINDEX_ROWS.get(scale, ()):
-                self.row(f"{index}{scale}", label, sen_trend(values[months == month]))
+                self.row(f"{index}{scale}", label, self.trend(values[months == month]))
             self.mktrend = None  # remove(mktrend)
 
 
-@derived
-def trend_file(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
-    """``trend/trend``: one row per trend R writes, in R's order."""
-    years = pd.DatetimeIndex(run.data.time.values).year
-    writer = _TrendWriter(int(years[0]), int(years[-1]))
+def _write_rows(writer: _TrendWriter, run: StationRun, tables: Mapping[str, pd.DataFrame]):
+    """``index.calc``'s sequence of plots and trend rows, into ``writer``."""
     for short, name, suffix, frequency, _ in index_files(run.params, special=True):
         if short == "hw":
             # plot.hw computes a trend for each aspect with a value, writes none, and
@@ -211,4 +234,65 @@ def trend_file(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[str,
                 seasonal=frequency == "monthly",
             )
 
+
+@derived
+def trend_file(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
+    """``trend/trend``: one row per trend R writes, in R's order."""
+    years = pd.DatetimeIndex(run.data.time.values).year
+    writer = _TrendWriter(int(years[0]), int(years[-1]))
+    _write_rows(writer, run, tables)
     return {"trend/trend": pd.DataFrame(writer.rows, columns=list(COLUMNS))}
+
+
+@derived
+def prewhitened_trend_file(
+    run: StationRun, tables: Mapping[str, pd.DataFrame]
+) -> dict[str, pd.DataFrame]:
+    """``trend/trend_prewhitened`` (#410, not in R): the trends of the yearly series with
+    their lag-1 autocorrelation removed, by ``IndexParams.trend_method``; nothing
+    without one.
+
+    Sen's slope and its 95% interval find too many significant trends when one year
+    resembles the next. The rows are those of the trend file whose series has a value a
+    year: the annual indices, DJF, MAM, JJA and SON, and the months of SPI and SPEI; not
+    the whole monthly series, whose autocorrelation is mostly the seasons', nor
+    ``tx95t``. Each has the trend file's columns for the pre-whitened series
+    (:func:`climpact.trends.prewhitened_trend`, zyp's ``zyp.trend.vector``), then its
+    Mann-Kendall p-value, whether the series was pre-whitened (``yes`` or ``no``), the
+    lag-1 autocorrelation zyp reports, the number of values the test was made on
+    (pre-whitening loses the first value and the value after each gap) and the method.
+    A series with an autocorrelation below 0.05 is left as it is (``no``), so its slope
+    and bounds are the trend file's, and its autocorrelation is the series' own; for a
+    pre-whitened one it is that of the series without its trend, which may be lower.
+    As in the trend file, a series without a trend (fewer than 10 values or 70% of the
+    years) has ``NA``; so has one zyp gives no trend: a constant series, or one with
+    fewer than three values that are not zero, where the trend file has a slope of 0.
+    """
+    method = run.params.trend_method
+    if method is None:
+        return {}
+
+    def trend(values: np.ndarray) -> Trend:
+        result = prewhitened_trend(values, method)
+        if not result.valid:
+            return missing
+        present = int(np.count_nonzero(~np.isnan(np.asarray(values, dtype=float))))
+        return (
+            result.lower,
+            result.slope,
+            result.upper,
+            result.p_value,
+            "yes" if result.used < present else "no",  # every pre-whitening loses a value
+            result.autocorrelation,
+            float(result.used),
+            method,
+        )
+
+    missing = (*NA_TREND, np.nan, None, np.nan, np.nan, method)
+    years = pd.DatetimeIndex(run.data.time.values).year
+    writer = _TrendWriter(int(years[0]), int(years[-1]), trend, missing, yearly=True)
+    _write_rows(writer, run, tables)
+    table = pd.DataFrame(writer.rows, columns=list(PREWHITENED_COLUMNS))
+    description = f"Linear trend statistics of pre-whitened series (zyp, method {method})"
+    file_format = FileFormat(description, sep=",", na="NA")
+    return {"trend/trend_prewhitened": with_file_format(table, file_format)}

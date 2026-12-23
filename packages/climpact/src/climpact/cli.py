@@ -29,7 +29,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from climpact.config import CustomIndex, IndexParams, Season, StationMetadata
+from climpact.config import TREND_METHODS, CustomIndex, IndexParams, Season, StationMetadata
 from climpact.io.output_files import software_credit
 from climpact.modules import (
     DEFAULT_HOMOGENEITY,
@@ -363,6 +363,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     custom.add_argument("--no-custom", action="store_true", help="skip the custom index")
     _season_argument(params)
+    _trend_method_argument(params)
     _module_arguments(run)
     _output_arguments(
         run,
@@ -419,6 +420,7 @@ def build_parser() -> argparse.ArgumentParser:
         "or <= (default: none, as in R's batch mode)",
     )
     _season_argument(batch)
+    _trend_method_argument(batch)
     _module_arguments(batch)
     _output_arguments(
         batch,
@@ -656,6 +658,18 @@ def _season_argument(parser) -> None:
     )
 
 
+def _trend_method_argument(parser) -> None:
+    parser.add_argument(
+        "--trend-method",
+        choices=TREND_METHODS,
+        default=None,
+        help="also write NAME_trend_prewhitened.csv: the trends of the yearly series with "
+        "their lag-1 autocorrelation removed (zhang: the iterative pre-whitening of the R "
+        "package zyp), with their p-values; the trend file itself stays as R writes it "
+        "(default: none)",
+    )
+
+
 def _season(args: argparse.Namespace, parser: argparse.ArgumentParser) -> Season | None:
     if args.season is None:
         return None
@@ -710,6 +724,7 @@ def run_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> in
         spei_months=args.spei_months,
         custom=_custom(args, parser),
         season=_season(args, parser),
+        trend_method=args.trend_method,
     )
     modules = _modules(args, parser)
     _plots_available(args, parser)
@@ -805,6 +820,7 @@ def batch_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         base_end=args.base_end,
         custom=custom,
         season=season,
+        trend_method=args.trend_method,
         workers=args.workers,
         on_result=report,
         modules=modules,

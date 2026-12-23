@@ -28,9 +28,10 @@ architecture, parity testing and the differences between the Python and R implem
   until a pytest-xdist release fixes `--dist loadgroup` for pytest 9.2 (pytest-xdist#1386).
 - The browser accessibility checks (`packages/climpact-web/tests/test_accessibility.py`,
   marker `browser`, about 2.5 minutes, needs Chrome) are deselected by default
-  (`-m "not browser"` in `addopts`); CI's `web-accessibility` job runs them. Run them
-  locally with `uv run pytest -m browser` before a pull request that touches templates,
-  CSS or JavaScript. Naming the file without `-m browser` collects nothing.
+  (`-m "not browser"` in `addopts`); CI's `web-accessibility` job runs them. Leave them
+  to CI: they keep every core busy for several minutes, so don't run them locally unless
+  the user asks (`uv run pytest -m browser`; one test with `-k <name> -n 0`). Naming the
+  file without `-m browser` collects nothing.
 - The web stylesheet is built with the pinned standalone Tailwind CLI: after changing a
   template's classes or `packages/climpact-web/src/climpact_web/core/tailwind/`, run
   `scripts/build-css.sh` (get the CLI once with `scripts/fetch-tailwind.sh`; never install

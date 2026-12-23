@@ -90,16 +90,22 @@ def test_read_sector_file(tmp_path):
         read_sector_file(path)
 
 
-def test_detrend_counts_rows_from_the_middle_row():
+def test_detrend_by_year_from_the_middle_row():
     # Even number of rows: the middle is (n + 2) / 2, not (n + 1) / 2.
     years = np.array([2000.0, 2001, 2002, 2003])
     values = np.array([1.0, 2, 3, 4])  # slope 1
     np.testing.assert_array_equal(detrend(years, values), [3.0, 3, 3, 3])
     # Odd: the middle row (row 2 of 3) is unchanged.
     np.testing.assert_array_equal(detrend(years[:3], values[:3]), [2.0, 2, 2])
-    # A gap in the years: the slope is per year, but the distance is counted in rows.
-    out = detrend(np.array([2000.0, 2001, 2010]), np.array([0.0, 1, 10]))
-    np.testing.assert_array_equal(out, [1.0, 1, 9])
+    # A year skipped: a straight line leaves nothing (#428). R counts the distance in rows.
+    gap = np.array([2000.0, 2001, 2010]), np.array([0.0, 1, 10])
+    np.testing.assert_array_equal(detrend(*gap), [1.0, 1, 1])
+    np.testing.assert_array_equal(detrend(*gap, r_compatible=True), [1.0, 1, 9])
+    # Without one they are the same.
+    sector = read_sector_file(SECTOR_FILE)
+    np.testing.assert_array_equal(
+        detrend(sector.years, sector.values), detrend(sector.years, sector.values, True)
+    )
     # A missing value is left out of the slope and stays missing.
     out = detrend(years, np.array([1.0, np.nan, 3, 4]))
     assert np.isnan(out[1]) and out[0] == 1 + 2 * 1.0
@@ -111,11 +117,13 @@ def test_annual_temperature_pools_tx_and_tn():
     rows = pd.DataFrame(
         {
             "year": [2000.0, 2000, 2000, 2001],
+            "month": 1.0,
+            "day": [1.0, 2, 3, 1],
             "tmax": [31.0, 20.0, np.nan, np.nan],
             "tmin": [10.0, np.nan, np.nan, np.nan],
         }
     )
-    t = annual_temperature(rows)
+    t = annual_temperature(rows, r_compatible=True)
     assert t["avg_tmax"][0] == 25.5 and t["avg_tmin"][0] == 10
     assert t["avg_t"][0] == pytest.approx(61 / 3)  # not (25.5 + 10) / 2
     assert t["above30"].tolist() == [1, 0]
@@ -123,9 +131,47 @@ def test_annual_temperature_pools_tx_and_tn():
 
 
 def _rows(years):
+    """Every day of the years; every second one is above 30 °C."""
+    days = pd.date_range(f"{int(min(years))}-01-01", f"{int(max(years))}-12-31")
+    days = days[days.year.isin(years)]
     return pd.DataFrame(
-        {"year": np.repeat(years, 2), "tmax": np.tile([20.0, 32.0], len(years)), "tmin": 10.0}
+        {
+            **{part: getattr(days, part).astype(float) for part in ("year", "month", "day")},
+            "tmax": np.resize([20.0, 32.0], len(days)),
+            "tmin": 10.0,
+        }
     )
+
+
+def test_a_year_with_more_than_15_days_missing_has_no_temperatures():
+    """#428: R averages the days there are, so a year with only its summer is a hot one."""
+    rows = _rows([2001, 2002, 2003, 2004])
+    year, day = rows["year"], rows.groupby("year").cumcount()
+    rows.loc[(year == 2002) & (day < 15), "tmax"] = np.nan  # 15 days: still summarised
+    rows.loc[(year == 2003) & (day < 16), "tmax"] = np.nan  # 16: not
+    rows = rows[(year != 2004) | (day < 300)]  # a file that ends in October
+    t = annual_temperature(rows).set_index("year")
+    assert t["avg_tmax"].notna().tolist() == [True, True, False, False]
+    assert t["above30"].notna().tolist() == [True, True, False, False]
+    assert t["avg_tmin"].notna().tolist() == [True, True, True, False]
+    assert t["avg_t"].notna().tolist() == [True, True, False, False]
+    assert t["above30"][2001] == 182 and t["avg_tmin"][2003] == 10
+    assert annual_temperature(rows, r_compatible=True).notna().all(axis=None)
+    # A repeated day counts once, and a day that does not exist not at all.
+    first = rows[(year == 2003) & (day == 20)]
+    more = pd.concat([rows, first, first.assign(month=2.0, day=30.0)], ignore_index=True)
+    assert np.isnan(annual_temperature(more).set_index("year")["avg_tmax"][2003])
+
+
+def test_years_left_out_of_the_scatter_plots():
+    years = np.arange(2000.0, 2012)
+    rows = _rows(years)
+    rows.loc[rows["year"] == 2005, "tmax"] = np.nan
+    sector = SectorData(years, years**2, "Y")
+    tables = {"indices/su_ANN": pd.DataFrame({"time": years, "su": years})}
+    result = sector_correlation(rows, tables, sector, "st")
+    left_out = {s.name: int(s.table.iloc[:, 1].isna().sum()) for s in result.scatters}
+    assert left_out == {"tmin": 0, "tmax": 1, "t": 1, "above30": 1}
 
 
 def test_missing_years_are_left_out():

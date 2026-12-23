@@ -49,7 +49,8 @@ is in the technical notes.
 A few results differ on purpose:
 
 - **Correlations with sector data.** Climpact for R correlates a missing index year as the
-  number -99.9. Here the year is left out. See
+  number -99.9, and uses the mean temperature of years with many days missing. Here those
+  years are left out. See
   [Missing years](guide:sector#missing-years). `climpact sector-correlation --r-compatible`
   gives R's numbers.
 - **A station without any heatwave** has 0 heatwaves. Climpact for R gives it missing values.

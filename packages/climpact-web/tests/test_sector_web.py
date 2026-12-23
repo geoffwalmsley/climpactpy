@@ -346,6 +346,30 @@ def test_a_comparison_made_before_missing_years_were_left_out_says_so(client):
     assert html.count('class="sector-plot__bar ') == 42
 
 
+def test_partial_years_are_left_out_and_counted(client):
+    """#428: a year with more than 15 days missing has no temperature in the plots."""
+    analysis, _job = finished_analysis(client)
+    lines = analysis.station_file.read_text().splitlines()
+    summer_only = [
+        n for n in lines if not (n.startswith("1950") and int(n.split()[1]) in range(3, 12))
+    ]
+    assert len(lines) - len(summer_only) == 275
+    analysis.station_file.write_text("\n".join(summer_only) + "\n")
+    client.post(url(analysis), {"sample": "1", "detrend": "on"})
+    job = run_next()
+    html = client.get(url(analysis)).content.decode()
+    assert html.count("1 year left out: more than 15 days missing.") == 4
+    assert "with many days missing" not in html
+    tmax = (job.output_dir / job.result["scatters"][1]["file"]).read_text().splitlines()
+    assert [row.split(",")[1] for row in tmax if row.startswith("1950")] == ["NA"]
+    # A comparison kept from an earlier version, which used every year, says so.
+    job.result = {k: v for k, v in job.result.items() if k != "complete_years"}
+    job.save()
+    html = client.get(url(analysis)).content.decode()
+    assert "which used the temperatures of years with many days missing" in html
+    assert "left out: more than 15 days" not in html
+
+
 def test_a_failed_job_shows_r_s_message(client):
     analysis, station_job = finished_analysis(client)
     client.post(url(analysis), {"sample": "1", "detrend": "on"})

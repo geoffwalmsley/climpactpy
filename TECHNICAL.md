@@ -1112,10 +1112,18 @@ correlates a missing index value as the number -99.9 (below); `r_compatible=True
 (`climpact sector-correlation --r-compatible`) does what R does, writes R's table, and is
 what the parity tests run.
 
+**Partial years have no temperatures** (#428). `annual_temperature` gives a year's `avg_tmax`
+and `above30` only with at most 15 days without a TX (`missing.MAX_MISSING_DAYS`, the annual
+rule of the indices, without its monthly part), `avg_tmin` the same for TN, and `avg_t` only
+with both. Such a year is `NA` in the scatter files and left out of the regression, and the
+page says how many there are under each plot. A sector job records `complete_years`; the page
+says of an older one to calculate it again.
+
 R's behaviour reproduced (each covered by `tests/test_sector.py` where the reference run
 does not show it):
 
-- The temperature summaries come from the **raw station file**, not the QC'd data:
+- The temperature summaries come from the **raw station file**, not the QC'd data (with
+  `r_compatible`; otherwise a year with more than 15 days missing has none, below):
   `avg_tmax`, `avg_tmin` are yearly means of the values present, `avg_t` is the mean of
   every TX and TN value of the year pooled (`mean(c(tmax, tmin))`, not the mean of the
   two means), `above30` counts days with TX > 30. Means use R's `mean` (`r_mean`).
@@ -1125,8 +1133,9 @@ does not show it):
   index has no year in common.
 - **Detrending** (`detrend`, R's `calculateDeTrendValues`) is done on the whole sector
   file before it is cut to the station's years: each value minus the `lm` slope times its
-  distance from the middle row, counted in **rows, not years**, from row `(n + 1) / 2`
-  when `n` is odd and `(n + 2) / 2` when even. Rows with a missing value are left out of
+  distance from the middle row, row `(n + 1) / 2` when `n` is odd and `(n + 2) / 2` when
+  even. R counts that distance in **rows**, Python in years unless `r_compatible` (#428);
+  the two are the same in a file that skips no year. Rows with a missing value are left out of
   the slope and stay missing.
 - The indices correlated are R's fixed list of 42 file names (`SECTOR_INDICES`), in its
   order, with its categories. A file R did not write (all missing) is skipped, and so is
@@ -2985,6 +2994,8 @@ file must be text-identical.
 | R behaviour | Python | Effect |
 | --- | --- | --- |
 | `create.correlation.plots` reads the indices back from their CSV files without `na.strings`, so a missing index value is correlated as the number -99.9; `cor` has no `use =`, so one missing sector value makes every correlation `NA` | the years with both values are correlated, and the table gives their number and the 95% interval (#404). `r_compatible` / `--r-compatible` gives R's numbers | Sydney's temperature indices miss one of the 64 years in common, and with the sample wheat data (detrended) that year alone gives fd, tnlt2, tnltm2, tnltm20 and tmlt5, constant in every year they have, R's -0.25; Python gives `NA`. dtr goes from -0.26 to -0.40, tn90p from -0.19 to 0.21. The 10 indices with every year are the same. R's ten files are identical with `r_compatible` |
+| `create.correlation.plots` averages the days a year has, and counts a missing day as not above 30 °C | a year with more than 15 days missing for the variable has no summary (#428). `r_compatible` / `--r-compatible` gives R's | none for Sydney. Of the other reference stations, Beijing leaves out 8 of 60 years (its mean TX of 2017 is 13.2 °C from the mean of the complete years, whose standard deviation is 0.7), Dublin 6, Yakutsk 3, Darwin 1, New Delhi 36 and Nairobi all |
+| `calculateDeTrendValues` multiplies the slope by the distance in rows, so a sector file that skips a year has the wrong correction on one side of the gap | the distance is in years (#428); R's with `r_compatible` | none for a file with every year, as the sample |
 | `calculateDeTrendValues` takes the slope from `lm`, whose QR decomposition runs in the image's OpenBLAS (`dnrm2`, `ddot` in SIMD order) | `detrend` uses the exact least-squares slope, rounded once to a double (`fractions`), the same on every platform | R's slope for the sample wheat file is 1 ulp above the exact one (0.016154604888782106 against ...103). One detrended value of 64 (1994) differs in the 15th significant digit; the detrended column is compared at `CLOSE`. Correlations, rounded to 2 decimals, are identical |
 | `cbind` pairs the station's years (sorted) with the sector rows **by position**, so a sector file not in year order, or with a year twice, silently pairs values with the wrong years (or stops on a row-count mismatch) | `SectorData` refuses years that do not increase from row to row (`SectorCorrelationError`) | an error instead of wrong numbers; files in year order, as the sample, are unaffected |
 | With more than two columns, R's detrended column is the file's third column and the file names take its name (`[2:3]`) | `read_sector_file` refuses a file without exactly two columns | an error instead of wrong numbers |

@@ -71,12 +71,14 @@ absent (those it does not, "TX or TN").
   <div class="section-header"><h2 id="sector-scatter-title">{% translate "Your data against the station's temperatures" %}</h2>{% section_help "sector.scatter" %}</div>
   {% if not scatters %}<p>{% blocktranslate %}The file has no {{ absent }}, so there are no temperatures to compare your data with.{% endblocktranslate %}</p>
   {% elif scatters|length < results.scatters|length %}<p class="text-sm text-text-muted">{% blocktranslate %}The file has no {{ absent }}: the plots that need it are left out.{% endblocktranslate %}</p>{% endif %}
+  {% if scatters and not results.complete_years %}<p class="text-sm text-text-muted">{% translate "This comparison was made by an earlier version, which used the temperatures of years with many days missing. Calculate the correlations again." %}</p>{% endif %}
   {% if scatters %}<div class="grid gap-5 grid-cols-fill-88">
     {% for s in scatters %}
     <figure class="stack stack--sm m-0 min-w-0" aria-labelledby="scatter-{{ s.name }}-title" aria-describedby="scatter-{{ s.name }}-fit">
       <figcaption class="grid gap-1">
         <span id="scatter-{{ s.name }}-title" class="font-semibold">{{ s.label }}</span>
         <span id="scatter-{{ s.name }}-fit" class="font-mono text-sm">{% if s.equation %}{{ s.equation }} <span class="ms-3">{% blocktranslate with r2=s.r_squared_text %}R² = {{ r2 }}{% endblocktranslate %}</span>{% else %}{% translate "No regression: fewer than two years with both values." %}{% endif %}</span>
+        {% if results.complete_years and s.left_out %}<span class="text-sm text-text-muted">{% blocktranslate trimmed count counter=s.left_out %}{{ counter }} year left out: more than 15 days missing.{% plural %}{{ counter }} years left out: more than 15 days missing.{% endblocktranslate %}</span>{% endif %}
       </figcaption>
       {{ s.svg }}
       <details class="disclosure">

@@ -7,6 +7,12 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+- **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
+  15 days missing no longer has a mean temperature or a number of days above 30 °C in the
+  scatter plots: Climpact for R averages the days there are, so a year with only its summer
+  looks very hot. A sector file that skips a year is detrended by year instead of by row.
+  **Calculate again any comparison of a station or a sector file with such years.** The Sydney
+  sample's results are the same. `--r-compatible` gives R's numbers.
 - **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
   latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
   methods text" and "How to cite it" give it instead of the repository's address.

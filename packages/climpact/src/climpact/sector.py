@@ -21,13 +21,18 @@ series is detrended (the app's default). The download is ``<out>/<station>_corr.
 **Missing years are left out** of each index's correlation (#404), which is then given with
 the number of years it uses and its 95% interval. R reads the indices back from their CSV
 files and correlates a missing value as the number ``-99.9`` it is written as, which can
-make a correlation out of nothing but the missing years. ``r_compatible=True``
-(``--r-compatible``) does what R does and writes R's table.
+make a correlation out of nothing but the missing years.
+
+**A year with more than 15 days missing has no temperature summary** (#428), as it has no
+annual index. R averages whatever days a year has, so a year with only its summer is a hot
+one. **Detrending is by year** (#428): R multiplies the slope by the distance in rows, which
+is wrong after a year the sector file skips.
+
+``r_compatible=True`` (``--r-compatible``) does what R does in all three, and writes R's table.
 
 The rest of R's behaviour is reproduced, including its quirks (see TECHNICAL.md, "Sector
 correlation"): the temperature summaries come from the raw station file, not the QC'd
-data; detrending subtracts the regression slope times the *row number* from the middle
-row; and the indices correlated are a fixed list of file names (``hddheat18``,
+data; and the indices correlated are a fixed list of file names (``hddheat18``,
 ``tx2tn2``, ``wsdi``, ...), so those written under other names (another base temperature,
 ``wsdi3``) are left out.
 
@@ -40,6 +45,7 @@ sector-correlation`` and the web app call.
 
 from __future__ import annotations
 
+import calendar
 import csv
 import math
 import re
@@ -53,6 +59,7 @@ import pandas as pd
 
 from climpact.io.climpact_csv import MISSING_VALUE, format_r_number, read_climpact_csv
 from climpact.io.output_files import is_all_missing, software_credit
+from climpact.missing import MAX_MISSING_DAYS
 from climpact.progress import Progress, Steps
 from climpact.rdist import qnorm
 from climpact.rnumerics import r_mean, r_round
@@ -238,16 +245,16 @@ def file_part(column: str) -> str:
     return re.sub(r"\.{2}.*$", "", column, count=1).lower()
 
 
-def detrend(years: np.ndarray, values: np.ndarray) -> np.ndarray:
-    """R's ``calculateDeTrendValues``: each value minus the regression slope times its
-    row's distance from the middle row.
+def detrend(years: np.ndarray, values: np.ndarray, r_compatible: bool = False) -> np.ndarray:
+    """Each value minus the regression slope times its year's distance from the year of the
+    middle row. Without a year skipped it is R's ``calculateDeTrendValues``.
 
     The slope is that of ``lm(values ~ years)`` (rows with a missing value left out), here
     the exact least-squares slope rounded once to a double; R's QR decomposition can
-    differ from it in the last bit. The distance is counted in rows, not years, from row
-    ``(n + 1) / 2`` when the number of rows ``n`` is odd and ``(n + 2) / 2`` when it is
-    even. A missing value stays missing; with fewer than two values, or one year only, R's
-    slope is ``NA`` and so is every result.
+    differ from it in the last bit. The middle row is ``(n + 1) / 2`` when the number of
+    rows ``n`` is odd and ``(n + 2) / 2`` when it is even. ``r_compatible`` counts the
+    distance in rows, as R does (#428). A missing value stays missing; with fewer than two
+    values, or one year only, R's slope is ``NA`` and so is every result.
     """
     years = np.asarray(years, dtype=float)
     values = np.asarray(values, dtype=float)
@@ -262,24 +269,39 @@ def detrend(years: np.ndarray, values: np.ndarray) -> np.ndarray:
     if sxx == 0:
         return np.full(n, np.nan)
     slope = float(sum((x - mx) * (y - my) for x, y in zip(xs, ys, strict=True)) / sxx)
-    middle = (n + 1) / 2 if n % 2 == 1 else (n + 2) / 2
-    rows = np.arange(1, n + 1, dtype=float)
-    return values - (rows - middle) * slope
+    middle = n // 2  # counted from 0
+    at = np.arange(n, dtype=float) if r_compatible else years
+    return values - (at - at[middle]) * slope
 
 
 # ------------------------------------------------------------------ station temperatures
 
 
-def annual_temperature(rows: pd.DataFrame) -> pd.DataFrame:
+def _nearly_complete(group: pd.DataFrame, dates: pd.Series, column: str) -> bool:
+    """Whether at most 15 days of the year have no value, the annual rule of the indices. A
+    day given twice counts once, and one that does not exist not at all."""
+    days = dates[group.index[group[column].notna()]].nunique()
+    in_year = 366 if calendar.isleap(int(group["year"].iloc[0])) else 365
+    return in_year - days <= MAX_MISSING_DAYS["annual"]
+
+
+def annual_temperature(rows: pd.DataFrame, r_compatible: bool = False) -> pd.DataFrame:
     """The yearly temperature summaries R correlates with the sector data.
 
-    ``rows`` has ``year``, ``tmax`` and ``tmin`` columns (NaN for missing), one row per
-    day, as R's ``read_user_file`` reads the station file
+    ``rows`` has ``year``, ``month``, ``day``, ``tmax`` and ``tmin`` columns (NaN for
+    missing), one row per day, as R's ``read_user_file`` reads the station file
     (:func:`climpact.io.station.read_station_rows`). Returns, per year in increasing order:
     ``avg_tmax`` and ``avg_tmin`` (means of the values present), ``avg_t`` (the mean of
     every TX and TN value of the year together) and ``above30`` (days with TX > 30).
+
+    A year with more than 15 days missing has NaN for what needs that variable (``avg_t``
+    needs both). ``r_compatible`` summarises the days there are, as R does, so a missing day
+    is not above 30.
     """
     out = []
+    rows = rows.reset_index(drop=True)
+    if not r_compatible:
+        dates = pd.to_datetime(rows[["year", "month", "day"]], errors="coerce")
     for year, group in rows.groupby("year", sort=True):
         tmax = group["tmax"].to_numpy(dtype=float)
         tmin = group["tmin"].to_numpy(dtype=float)
@@ -293,6 +315,14 @@ def annual_temperature(rows: pd.DataFrame) -> pd.DataFrame:
                 "above30": int(np.count_nonzero(tmax > 30)),
             }
         )
+        if r_compatible:
+            continue
+        if not (has_tmax := _nearly_complete(group, dates, "tmax")):
+            out[-1] |= {"avg_tmax": math.nan, "above30": math.nan}
+        if not (has_tmin := _nearly_complete(group, dates, "tmin")):
+            out[-1] |= {"avg_tmin": math.nan}
+        if not (has_tmax and has_tmin):
+            out[-1] |= {"avg_t": math.nan}
     columns = ["year", "avg_tmax", "avg_tmin", "avg_t", "above30"]
     return pd.DataFrame(out, columns=columns)
 
@@ -425,7 +455,7 @@ def sector_correlation(
     """Correlate annual sector data with a station's temperatures and indices, as R's
     ``create.correlation.plots``.
 
-    ``rows`` are the station's daily rows (``year``, ``tmax``, ``tmin``; R uses the raw
+    ``rows`` are the station's daily rows (:func:`annual_temperature`; R uses the raw
     station file, :func:`climpact.io.station.read_station_rows`), ``index_tables`` the
     run's index tables keyed ``indices/<name>_ANN`` (as ``build_all`` returns them, or read
     back from the files). Tables missing in every year are left out, as R writes no file
@@ -436,19 +466,20 @@ def sector_correlation(
     (``years``) and its 95% interval (``lower``, ``upper``; :func:`correlation_interval`).
     ``r_compatible`` gives R's table instead: a missing index value correlated as the
     number -99.9, a missing sector value making every correlation missing, and neither
-    the years nor the interval.
+    the years nor the interval. It also summarises the temperatures of incomplete years
+    (:func:`annual_temperature`) and detrends by row (:func:`detrend`), as R does.
 
     Raises :class:`SectorCorrelationError` with R's message when the station and the
     sector data have fewer than 10 years in common, or no index has any (R: or one index
     has none).
     """
-    temperature = annual_temperature(rows)
+    temperature = annual_temperature(rows, r_compatible)
     common = np.intersect1d(temperature["year"].to_numpy(), sector.years)
     if len(common) < MIN_COMMON_YEARS:
         raise SectorCorrelationError(NO_COMMON_DATA)
 
     # Detrended over the whole sector file, then cut to the station's years.
-    detrended = detrend(sector.years, sector.values)
+    detrended = detrend(sector.years, sector.values, r_compatible)
     in_common = np.isin(sector.years, common)
     years = sector.years[in_common]
     raw, detrended = sector.values[in_common], detrended[in_common]
@@ -611,7 +642,7 @@ def run_sector_correlation(
     ``<out_dir>/<station>_corr.zip`` (under ``"zip"`` in the result). ``title`` defaults
     to the station name and ``y_label`` to :func:`default_y_label`, as in the app.
     ``progress(stage, step, total)`` is called after each stage of :func:`sector_steps`.
-    ``r_compatible`` correlates missing index values as -99.9, as R does (see
+    ``r_compatible`` treats missing values and skipped years as R does (see
     :func:`sector_correlation`).
 
     Raises :class:`SectorCorrelationError` when R would show an error instead.

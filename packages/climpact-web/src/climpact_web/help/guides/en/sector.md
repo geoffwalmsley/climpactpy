@@ -21,7 +21,7 @@ again once they are up to date.
 
 A CSV file of **yearly** values with two columns: the year and your data. The first row
 holds the column names; the first must be `Year`, and the second names your data. Write a
-missing year as -99.9; do not leave years out.
+missing year as -99.9, or leave its row out.
 
 ```
 Year,Wheat yield (t/ha)
@@ -88,12 +88,23 @@ A year without a value for the index, or without one in your data, is left out o
 index's correlation. An index with fewer than 10 years left, or with the same value every
 year, has no correlation (NA).
 
-Climpact for R does this differently: it correlates a missing index value as the number
--99.9. One missing year is then enough to create a correlation, or to hide one. For the
-Sydney sample and its wheat yields, R gives FD (frost days) a correlation of -0.25,
-although every year on record there has none. If you need R's numbers, to compare with
+A year with **more than 15 days missing** has no mean temperature and no number of days above
+30 °C, as it has no yearly index. The scatter plots leave it out and say how many years that is.
+
+Climpact for R does this differently, in three ways:
+
+- It correlates a missing index value as the number -99.9.
+- It uses the temperatures of every year, whatever is missing. A year with only its summer
+  months then looks very hot, and a missing day counts as one that was not above 30 °C.
+- It detrends by row. If your file skips a year, every year after it gets the wrong
+  correction. Here detrending goes by the year.
+
+Any of these can create a link that is not there, or hide one that is. For the Sydney sample
+and its wheat yields, one missing year is enough for R to give FD (frost days) a correlation
+of -0.25, although every year on record there has none. If you need R's numbers, to compare with
 earlier work, use `--r-compatible` on the [command line](guide:command-line#sector-correlation).
-Version 0.2.0 of this app and earlier gave R's numbers too.
+Version 0.2.0 of this app and earlier gave R's numbers too. Version 0.3.0 left out the missing
+index values only.
 
 ## The files
 

@@ -1462,7 +1462,8 @@ netCDF files
   and left out if it is not there. That last case is an error when the files have another
   daily variable on the grid, which may be the missing one by another name, so that hours of
   calculation do not end without the precipitation indices because it is called `rain`. The
-  web app names all three, so it still needs them all. `block_indices` and
+  web app names all three, or gives None for one said to be "Not in my data" (#447, see
+  [Gridded pages](#gridded-pages)). `block_indices` and
   `block_thresholds` stand NaN in for an absent variable (`with_absent`), and what depends
   on it is neither calculated at length (`compute_block_thresholds` skips the percentiles of
   a block with no data) nor written: `IndexFile.needs` and `ThresholdVariable.needs` say
@@ -4189,7 +4190,8 @@ packages/climpact-web/tests/
                      (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
                      stations with only rain or only temperature (test_rain_only.py, #400), the
-                     gridded pages (test_gridded_web.py), the help (test_help.py),
+                     gridded pages (test_gridded_web.py; data without all three variables,
+                     test_gridded_missing.py, #447), the help (test_help.py),
                      the size budget (test_page_budget.py), the charts (test_charts.py),
                      the index settings and the Indices (test_indices_results.py), the sector comparison (test_sector_web.py),
                      the Files page and the PDF report jobs (test_downloads.py),
@@ -9076,7 +9078,8 @@ files read in place are never touched (`test_gridded_web.py`:
    memory by path, size and modification time (`listing.describe`, up to 4,096 files), so
    moving between folders reads nothing again. A file that cannot be chosen is greyed with
    its checkbox off and says why in the variables column: "no time axis", "no daily grid",
-   "thresholds file" (it holds `THRESHOLD_FILE_VARIABLES`; its dates are its
+   "thresholds file" (it holds some of `THRESHOLD_FILE_VARIABLES`,
+   `inspection.threshold_names`; its dates are its
    `base_period`), its calendar when unsupported, "dates cannot be read" or "cannot be
    opened". "Paste paths or a pattern instead" (a native `<details>`, open when it holds
    text) is the paths box: a path or a pattern a line, `*` and `?` expanded with `glob`,
@@ -9130,7 +9133,8 @@ files read in place are never touched (`test_gridded_web.py`:
      (`inspection.check_names`: one file, or files that join along time as the core joins
      them, `inspection.join_problem`: the same grid, calendar and units, no overlap, no
      gap; not chosen twice; units the core converts; the same grid and dates as the
-     others).
+     others). A variable may be "Not in my data"; see **Data without all three
+     variables**, below.
    - **What to calculate**: indices, a thresholds file only, or both, as three radio
      cards; for the indices, "Percentile thresholds": from the base period of these
      files, or read from a thresholds file (a path locally, with Browse; an upload
@@ -9178,8 +9182,9 @@ files read in place are never touched (`test_gridded_web.py`:
    `listing.picking`) under its field: at the folder of the path typed (or the nearest
    folder above it, for a copy folder still to be made), else the folder of the run's
    files, else the folder New run listed last or the home folder. For the thresholds file
-   every netCDF file is listed but only thresholds files (a thresholds variable, the
-   base period as their dates) can be chosen, by their name; the copy folder's listing
+   every netCDF file is listed but only thresholds files (the base period as their dates)
+   with the thresholds of the variables in the data can be chosen, by their name; the copy
+   folder's listing
    has folders only and "Choose this folder". Its folder links and folder field post
    `browse:<field>:<folder>` and `open:<field>`; choosing posts `pick:<field>:<path>`
    (which also sets the thresholds to come from a file) and Close posts `close`. Without
@@ -9197,6 +9202,39 @@ files read in place are never touched (`test_gridded_web.py`:
    mode; `test_accessibility.py` opens both listings, chooses a folder and closes one by
    keyboard, with axe on an open listing.
 
+   **Data without all three variables** (#447). Each variable's menu ends with "Not in my
+   data" (the form's value `inspection.NOT_IN_DATA`, `-`, which no netCDF variable can be
+   called). `GriddedRun.names` and the jobs' `names` then hold None, which `open_grid`
+   leaves out; `""` is still a variable to be chosen. `inspection.in_data(names)` gives the
+   others. `inspection.guess_names` chooses it when nothing fits, every file was read and
+   every daily variable in the files has its role; otherwise the menu says "Choose a
+   variable", as `open_grid` stops for the same doubt. Nothing starts until Start. With all
+   three missing the page says "Choose at least one of the three variables." and does not
+   start (`inspection.check_names`).
+
+   What is left out comes from the core's `IndexFile.needs` (`forms.index_needs`,
+   `forms.all_indices(variables)`), never from a second table. Under the Variables table one
+   sentence says which indices are left out and why, with their number
+   (`setup_page.left_out`, a sentence for each of the six cases), and "Which indices are
+   left out" lists them by the variables they need. For a thresholds file only, the
+   sentence says which thresholds are left out. With JavaScript they follow each choice (htmx swaps the
+   sentence and the list, not the `<details>` round it, so it stays open); without, they
+   are drawn when the form is sent. The checkboxes of indices that need a missing variable
+   are hidden by the stylesheet: each group, and SPEI in the precipitation group, carries
+   its variables in `data-needs`, and `:has()` matches the menus. A browser without `:has()`
+   shows them all. Either way `SetupForm.clean_indices` drops the ones that cannot be
+   calculated. They stay ticked while hidden, and a run that calculated every index its
+   variables allow opens with them ticked (`views.initial_setup`), so choosing the variable
+   later brings its indices back. The counts, the estimates (`estimate(variables=)`) and
+   the number of values read at once follow the variables in the data. `run.json` has null for the variable, and `indices_left_out`.
+
+   A thresholds file is checked at set-up, in both modes (`SetupForm._check_thresholds`,
+   `inspection.lacking_thresholds`, from the core's `ThresholdVariable.needs`): it must have
+   the thresholds of every variable in the data, as `check_thresholds_file` requires in the
+   job, or the field names the variables it lacks. Its grid and calendar are
+   still checked in the job. The run's Map, Files, `trends.nc` views and new start needed no
+   change: they list what the job wrote. Tests: `tests/test_gridded_missing.py`.
+
    On "Start", the form is validated, and the files are opened with the
    core's `open_grid` (`inspection.preflight`), so a file the core would refuse fails
    here, its message in the panel, rather than in the job.
@@ -9213,16 +9251,16 @@ files read in place are never touched (`test_gridded_web.py`:
 | R gridded screens | Python |
 | --- | --- |
 | Input files: upload only (`fileInput`, so the files are copied into Shiny's temporary folder) | local mode: files ticked in a folder listing that shows each one's variables and dates, or paths and `*` patterns, read in place; hosted: uploads |
-| Variable names typed in, defaults `precip`, `tmax`, `tmin` | chosen from the files' daily grid variables; guessed from R's defaults, then CMIP and other common names, then units and standard names; checked at once |
+| Variable names typed in, defaults `precip`, `tmax`, `tmin` | chosen from the files' daily grid variables, or "Not in my data" (#447); guessed from R's defaults, then CMIP and other common names, then units and standard names; checked at once |
 | Two screens: indices, or thresholds | "What to calculate": indices, thresholds file only, or thresholds file then indices (two jobs on the same files; the indices compute their own thresholds, as R's indices screen does) |
-| Thresholds file for the indices (`thresholdFiles`, several allowed) | "Read them from a thresholds file": one file, by path (local) or upload (hosted); refused when the data have a day in its base period, as `check_thresholds_file` (and R) require |
+| Thresholds file for the indices (`thresholdFiles`, several allowed) | "Read them from a thresholds file": one file, by path (local) or upload (hosted); refused when it lacks the thresholds of a variable in the data (#447) or the data have a day in its base period, as `check_thresholds_file` (and R) require |
 | Output file name pattern, default `var_daily_climpact.sample_historical_NA_1991-2010.nc` | the same CMIP5 form, checked (six parts, years, `.nc`), default the core's `var_daily_climpact_historical_NA_<first>-<last>.nc`; example names shown |
 | Thresholds output file name, default `sample_data.thresholds.1991-2010.nc` | default `<first file's name>.thresholds.<base start>-<base end>.nc`; letters, digits and `._+-` only |
 | Output written to `www/output/<institute ID>_ncdf` (or `_thres`) inside the app | each job's own folder, downloaded from the page; local mode can also copy the files to a chosen folder (`copy_to`) |
 | Institute name and ID, required | the same |
 | Base period, default 1991-2010 | 1971-2000 when the data cover it, else 1991-2010, else the data's first 30 years; fewer than 360 days of it in the data is an error (R stops in the run); with a thresholds file, any overlap with the data is an error |
 | Number of cores, default 1 | default up to 4, one left free; 1 to the number of cores (local mode only) |
-| Indices to calculate, a comma-separated list, empty for all | checkboxes in four columns by variable, codes first, all ticked; the heatwave, SPI and SPEI indices marked as slow; at least one needed |
+| Indices to calculate, a comma-separated list, empty for all | checkboxes in four columns by variable, codes first, all ticked; only those the variables in the data allow (#447); the heatwave, SPI and SPEI indices marked as slow; at least one needed |
 | EHF definition: Perkins and Alexander (PA13) or Nairn and Fawcett (NF13) | NF13 only, stated in the index parameters' help: `climdex.hwEHF` accepts only NF13 (see [Gridded indices](#gridded-indices)) |
 | Number of data values to process at once (millions), default 10 | the same field; default the core's 5, or less for a small grid, so that it is read in about 20 blocks (`default_max_values`): progress is reported after each block, and a grid of one or two blocks would show none for most of the run |
 | The wrapper script's index parameters (wsdi, csdi, rx, txtn days, base temperatures, rnnmm) are fixed in the screen | editable in one row under the indices, defaults `WRAPPER_PARAMS`; ranges as `validate_params` |
@@ -9550,7 +9588,8 @@ the guide. The gridded guide (`help/guides/en/gridded.md`) describes the screens
 **Data model.** `GriddedRun` (`gridded/models.py`): UUID; `owner` (the job owner token);
 `name` (given on Rename, #289; blank: `runs.default_name`, through `display_name`);
 `source` (`path`, `upload`, `sample`); `files` (each file's inspection as JSON); `names`
-(the netCDF variable of `tasmax`, `tasmin`, `pr`); `options` (the set-up form's values and
+(the netCDF variable of `tasmax`, `tasmin`, `pr`; null when it is not in the data, #447);
+`options` (the set-up form's values and
 the pre-flight result, plus what is worked out once: `checksums`, kept when the run is
 started again, and `cells_with_data`, by indices job); `thresholds_job`, `indices_job`;
 `next_thresholds_job`, `next_indices_job` and `next_settings` (`{"options", "names"}`),

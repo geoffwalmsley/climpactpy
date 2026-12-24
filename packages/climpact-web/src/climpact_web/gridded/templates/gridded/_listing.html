@@ -8,7 +8,8 @@ a file that cannot be chosen (no daily grid, a thresholds file, an unreadable ti
 is greyed, its checkbox off; files ticked in other folders ride along as hidden fields.
 
 The set-up page's Browse (#320; pick "file" or "folder", pick_field the field it fills):
-a thresholds file is chosen by its name, every other netCDF file greyed; a folder by
+a thresholds file with the thresholds of the variables in the data is chosen by its name,
+every other netCDF file greyed; a folder by
 "Choose this folder" under the subfolders. Close leaves the field as it was. Without
 JavaScript these post the set-up form (action "pick:<field>:<path>", "close"), which
 fills the field and draws the page again; js/gridded.js fills the field in place.
@@ -58,9 +59,9 @@ folder_error, listing_url, browse_action, listing_target, listing_swap, pick, pi
         {% endfor %}
         {% for f in browse.files %}
         {% if pick %}
-        <tr{% if not f.thresholds %} class="gridded-listing__unusable"{% endif %}>
-          <th scope="row" class="code font-normal">{% if f.thresholds %}<button type="submit" name="action" value="pick:{{ pick_field }}:{{ f.path }}" class="link-button" data-browse-pick="{{ f.path }}"><span class="sr-only">{% translate "Choose" %} </span>{{ f.name }}</button>{% else %}{{ f.name }}{% endif %}</th>
-          <td class="code">{% if f.thresholds %}{% translate "Percentile thresholds" %}{% else %}{% blocktranslate with note=f.note %}– ({{ note }}){% endblocktranslate %}{% endif %}</td>
+        <tr{% if not f.usable %} class="gridded-listing__unusable"{% endif %}>
+          <th scope="row" class="code font-normal">{% if f.usable %}<button type="submit" name="action" value="pick:{{ pick_field }}:{{ f.path }}" class="link-button" data-browse-pick="{{ f.path }}"><span class="sr-only">{% translate "Choose" %} </span>{{ f.name }}</button>{% else %}{{ f.name }}{% endif %}</th>
+          <td class="code">{% if f.usable %}{% translate "Percentile thresholds" %}{% else %}{% blocktranslate with note=f.note %}– ({{ note }}){% endblocktranslate %}{% endif %}</td>
         {% else %}
         <tr{% if not f.usable %} class="gridded-listing__unusable"{% endif %}>
           <td class="gridded-listing__tick"><input type="checkbox" name="file" value="{{ f.path }}" id="listed-{{ forloop.counter }}"{% if f.path in browse.chosen and f.usable %} checked{% endif %}{% if not f.usable %} disabled{% endif %}></td>

@@ -36,5 +36,6 @@ If you did give all three, check that their files cover the same days and have t
 ## In this app {#here}
 
 `climpact gridded-thresholds` and `climpact gridded-indices` work with one, two or three of the
-variables. They list the thresholds or indices they leave out. The Gridded pages still need all
-three. See [Gridded input files](guide:format-gridded-inputs#some-variables).
+variables. They list the thresholds or indices they leave out. On the Gridded pages, choose
+**Not in my data** for a variable you do not have. See
+[Gridded input files](guide:format-gridded-inputs#some-variables).

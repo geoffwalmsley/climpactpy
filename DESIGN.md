@@ -581,11 +581,15 @@ strips, worklist and detail pane.
     hairlines, without cards or numbers: Files (the Gridded files table, below: a row for
     each variable's files, so a variable split by year is one row, "20 files, 1991–2010",
     that opens to its list; Header opens a file's `ncdump -h` in a dialog), Variables (a
-    data table: Climpact needs, Variable in the files, Units in the file, Read as, Check;
-    then one mono line, "Together: …"), What to calculate (three radio cards; Percentile
+    data table: Climpact uses, Variable in the files, Units in the file, Read as, Check;
+    then one mono line, "Together: …"; each menu ends with "Not in my data", whose row's
+    Check is a muted "Left out", and one sentence under the table says which indices are
+    left out and why, with their list in a disclosure: #447, built without a board, not yet
+    agreed), What to calculate (three radio cards; Percentile
     thresholds under them, the thresholds file's path with Browse locally, #320), Base
     period (the years beside a timeline of the data's years, then the coverage line),
-    Indices (four columns by the variable needed, codes first; the numbered indices'
+    Indices (four columns by the variable needed, codes first, without those that need a
+    variable not in the data; the numbered indices'
     parameters in one row), Output files ("Also copy the results to" with Browse locally)
     and Computing (closed, its values in its summary). Beside them the summary panel (Gridded summary panel, below;
     22.5rem, sticky; under the form below 64rem). Units are never converted silently: each

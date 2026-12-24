@@ -336,6 +336,10 @@
     color: var(--color-danger);
   }
 
+  .gridded-vars__check--absent {
+    color: var(--color-text-muted);
+  }
+
   .gridded-vars tr:has(.gridded-vars__check--bad) {
     background: color-mix(in oklab, var(--color-danger-soft) 35%, var(--color-surface));
   }
@@ -390,6 +394,34 @@
     font-family: var(--font-mono);
     font-size: var(--text-xs);
     overflow-wrap: anywhere;
+  }
+
+  /* What the run leaves out for want of a variable (#447), and the list of it. */
+  .gridded-left-out {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
+
+  .gridded-left-out:empty,
+  .gridded-left-out__more:has(#left-out-list:empty) {
+    display: none;
+  }
+
+  .gridded-left-out__more {
+    font-size: var(--text-sm);
+  }
+
+  .gridded-left-out__more p {
+    margin: 0;
+  }
+
+  .gridded-left-out__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 --spacing(4);
+    margin: 0 0 --spacing(3);
+    padding: 0;
+    list-style: none;
   }
 
   /* One mono line: what the files make together; and the base period's coverage. */
@@ -813,7 +845,10 @@
   .gridded-setup:has([name="task"][value="indices"]:checked) [data-for~="thresholds"],
   .gridded-setup:has([name="task"][value="thresholds"]:checked) [data-for~="source"],
   .gridded-setup:has([name="task"][value="both"]:checked) [data-for~="source"],
-  .gridded-setup:has([name="thresholds_source"][value="compute"]:checked) [data-for~="file"] {
+  .gridded-setup:has([name="thresholds_source"][value="compute"]:checked) [data-for~="file"],
+  .gridded-setup:has([name="tasmax"] [value="-"]:checked) [data-needs~="tasmax"],
+  .gridded-setup:has([name="tasmin"] [value="-"]:checked) [data-needs~="tasmin"],
+  .gridded-setup:has([name="pr"] [value="-"]:checked) [data-needs~="pr"] {
     display: none;
   }
 

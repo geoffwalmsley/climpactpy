@@ -685,7 +685,8 @@ HAND_WRITTEN = (
         _("Variable names"),
         _(
             "The names of the maximum temperature, minimum temperature and precipitation "
-            "variables in your files, for example tasmax, tasmin and pr."
+            "variables in your files, for example tasmax, tasmin and pr. Choose “Not in my "
+            "data” for one you do not have: the indices that need it are left out."
         ),
         "gridded",
         "input-files",

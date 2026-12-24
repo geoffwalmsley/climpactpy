@@ -49,7 +49,9 @@ Parameters (``Job.params``) of each kind; file names are relative to the job's
 ``gridded-thresholds`` and ``gridded-indices`` (``climpact gridded-thresholds`` and
 ``gridded-indices``)
     ``input_files`` (absolute paths, read in place: files on this computer in local mode,
-    or the gridded run's uploaded copies), ``names`` (``{"tasmax", "tasmin", "pr"}``),
+    or the gridded run's uploaded copies), ``names`` (``{"tasmax", "tasmin", "pr"}``;
+    None for a variable the data do not have, whose indices and thresholds are left out,
+    #447),
     ``base_start``, ``base_end``, ``institution``, ``institution_id``, ``workers``,
     ``max_values`` (values read at once), ``rechunk`` (``auto``, ``yes``, ``no``),
     ``tmp_dir`` (for the rechunked copy; default the job's own folder), ``copy_to`` (a

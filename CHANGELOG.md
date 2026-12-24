@@ -47,6 +47,9 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   (a), (b), (c), one or two columns wide, as PDF, SVG or a 600 dpi PNG: shared axes, Sen's
   slope and its interval, no text under 7 points, and a caption to start from. The command
   and the app make the same file. Climpact for R's plots are a page each, for the screen.
+- **Compare an index opens at once with more than eight stations** (#489). Every page that
+  compares stations calculated all their trends again: about 9 seconds a page with ten
+  stations. Now only the first page does, in about 6 seconds.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

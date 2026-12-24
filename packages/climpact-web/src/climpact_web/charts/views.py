@@ -143,14 +143,17 @@ def job_stations(job) -> dict[str, tuple[Path, object]]:
     if job.kind == "batch":
         folder = output / result.get("folder", "")
         ok = {s["name"] for s in result.get("stations", []) if s.get("ok")}
-        custom = custom_index(job.params.get("custom"))
+        shared = {
+            "custom": custom_index(job.params.get("custom")),
+            "trend_method": job.params.get("trend_method"),
+        }
         try:
             listed = read_batch_metadata(job.input_dir / job.params["metadata_file"])
         except (KeyError, OSError, ValueError):
             return {}
         from dataclasses import replace
 
-        return {s.name: (folder, replace(s.params, custom=custom)) for s in listed if s.name in ok}
+        return {s.name: (folder, replace(s.params, **shared)) for s in listed if s.name in ok}
     return {}
 
 

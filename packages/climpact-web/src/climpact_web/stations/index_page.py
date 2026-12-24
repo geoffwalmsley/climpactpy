@@ -665,4 +665,9 @@ def citation(analysis, card, plot, base, version: str, today: datetime.date) -> 
             "%(station)s, %(code)s (%(name)s). Calculated with %(software)s "
             "%(version)s (%(url)s), ET-SCI indices. Accessed %(date)s."
         )
-    return text % parts
+    text = text % parts
+    if plot.trend is not None and plot.trend.valid and plot.trend.prewhitened:
+        text += " " + _("Autocorrelation removed from the trend (zyp, %(method)s).") % {
+            "method": plot.trend.method
+        }
+    return text

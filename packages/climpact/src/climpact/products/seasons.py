@@ -64,7 +64,12 @@ from climpact.products.indices import (
     valid_values,
 )
 from climpact.products.tables import STANDARDISED, format_number, standardise
-from climpact.products.trends import COLUMNS, _value_column
+from climpact.products.trends import (
+    COLUMNS,
+    _value_column,
+    prewhitened_fields,
+    prewhitened_table,
+)
 from climpact.station import StationRun
 from climpact.thresholds import InsufficientBaseData
 from climpact.trends import sen_trend
@@ -298,13 +303,16 @@ def season_trends(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[s
 
     As there, an index has a row when it has a value, and its bounds are ``NA`` with
     fewer than 10 values or less than 70% of the series. The trend is per year, a
-    season having one value a year.
+    season having one value a year. With ``IndexParams.trend_method``,
+    ``trend/trend_<code>_prewhitened`` has the same rows with the autocorrelation removed,
+    laid out as ``trend/trend_prewhitened`` (:mod:`climpact.products.trends`).
     """
     season = run.params.season
     if season is None:
         return {}
     years = pd.DatetimeIndex(run.data.time.values).year
-    rows = []
+    method = run.params.trend_method
+    rows, prewhitened = [], []
     for name in season_index_names(run.params):
         table = tables.get(f"indices/{name}_{season.code}")
         if table is None:
@@ -312,8 +320,18 @@ def season_trends(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[s
         values = _value_column(table)
         if np.isnan(values).all():
             continue
-        rows.append((name, season.code, int(years[0]), int(years[-1]), *sen_trend(values)))
+        labels = (name, season.code, int(years[0]), int(years[-1]))
+        rows.append((*labels, *sen_trend(values)))
+        if method is not None:
+            prewhitened.append((*labels, *prewhitened_fields(values, method)))
     table = pd.DataFrame(rows, columns=list(COLUMNS))
     description = f"Linear trend statistics, {season.description}"
     file_format = FileFormat(description, sep=",", na="NA")
-    return {f"trend/trend_{season.code}": with_file_format(table, file_format)}
+    out = {f"trend/trend_{season.code}": with_file_format(table, file_format)}
+    if method is not None:
+        out[f"trend/trend_{season.code}_prewhitened"] = prewhitened_table(
+            prewhitened,
+            f"Linear trend statistics of pre-whitened series (zyp, method {method}), "
+            f"{season.description}",
+        )
+    return out

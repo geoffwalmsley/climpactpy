@@ -47,6 +47,11 @@ element: h3 under the sheet's h2 title, h2 on the sheet's own page under its h1)
   {% include "stations/_indices_unit.html" with group="custom" %}
 </section>
 
+<section class="stack stack--sm settings-group" aria-labelledby="settings-trends-title">
+  <{{ heading }} class="settings-group__title" id="settings-trends-title">{% translate "Trends" %}</{{ heading }}>{% section_help "calculate.trends" inline=True %}
+  {% include "stations/_indices_unit.html" with group="trends" %}
+</section>
+
 <section class="stack stack--sm settings-group" aria-labelledby="settings-ehf-title">
   <{{ heading }} class="settings-group__title" id="settings-ehf-title">{% translate "Heatwave definition" %}</{{ heading }}>{% section_help "calculate.ehf" inline=True %}
   <p class="text-sm">{% translate "Heatwaves use the excess heat factor of Nairn and Fawcett (2013). There is nothing to choose." %}</p>

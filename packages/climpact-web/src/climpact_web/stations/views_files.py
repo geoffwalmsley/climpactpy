@@ -88,7 +88,12 @@ def files_page(request, workspace_id):
         "columns": [names[k] for k in model.COLUMNS],
         "rows": model.table(items, built, names),
         "trends_columns": ", ".join(
-            (*model.TRENDS_COLUMNS, model.TRENDS_UNITS, model.TRENDS_OUT_OF_DATE)
+            (
+                *model.TRENDS_COLUMNS,
+                model.TRENDS_UNITS,
+                model.TRENDS_OUT_OF_DATE,
+                model.TRENDS_METHOD,
+            )
         ),
         "indices_columns": ", ".join(model.INDICES_COLUMNS),
     }

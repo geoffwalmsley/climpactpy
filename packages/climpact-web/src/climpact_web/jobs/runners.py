@@ -108,6 +108,8 @@ def index_params(values: dict[str, Any] | None, base=None):
     changes = {k: values[k] for k in INDEX_PARAM_FIELDS if k in values}
     if "custom" in values:
         changes["custom"] = custom_index(values["custom"])
+    if "trend_method" in values:
+        changes["trend_method"] = values["trend_method"]
     return replace(params, **changes)
 
 
@@ -356,6 +358,7 @@ def run_batch_job(ctx: JobContext) -> dict:
     if not stations:
         raise JobError("The metadata file lists no stations.")
     custom = custom_index(p.get("custom"))
+    trend_method = p.get("trend_method")  # the workspace's, as the custom index (#474)
     modules = module_selection(p.get("modules"))
     plots, zip_, report = bool(p.get("plots")), bool(p.get("zip")), bool(p.get("report"))
     folder = safe_station_name(p.get("folder") or "batch")
@@ -365,7 +368,9 @@ def run_batch_job(ctx: JobContext) -> dict:
     from dataclasses import replace
 
     totals = {
-        s.name: station_steps(replace(s.params, custom=custom), modules, plots, report)
+        s.name: station_steps(
+            replace(s.params, custom=custom, trend_method=trend_method), modules, plots, report
+        )
         for s in stations
     }
     total = sum(totals.values()) + (1 if zip_ else 0)
@@ -395,6 +400,7 @@ def run_batch_job(ctx: JobContext) -> dict:
         base_start=int(p.get("base_start", 1971)),
         base_end=int(p.get("base_end", 2000)),
         custom=custom,
+        trend_method=trend_method,
         workers=int(p.get("workers", 1)),
         on_result=on_result,
         modules=modules,

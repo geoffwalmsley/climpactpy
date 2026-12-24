@@ -233,9 +233,12 @@ def caption(card, plot) -> str:
 
 
 def values_used(card, plot) -> str:
-    """ "80 of 80": the values present out of the series' length."""
+    """ "80 of 80": the values present out of the series' length, or those the trend was
+    calculated on where removing autocorrelation cost some (#474)."""
     total = len(plot.values)
     present = sum(1 for v in plot.values if v == v)
+    if plot.trend is not None and plot.trend.valid and plot.trend.prewhitened:
+        present = plot.trend.used
     return _("%(present)s of %(total)s") % {"present": present, "total": total}
 
 

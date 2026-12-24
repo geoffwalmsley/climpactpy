@@ -79,7 +79,8 @@ width; the provenance line says what made it.{% endcomment %}
       </dl>
       {% if trend and not trend.valid %}<p class="index-stats__note">{% translate "A trend needs at least 10 values and 70% of the series." %}</p>{% endif %}
       {% for line in left_out %}<p class="index-stats__note">{{ line }}</p>{% endfor %}
-      <p class="index-stats__note">{% translate "Method: Sen's slope (zyp), as Climpact for R." %}</p>
+      {% if trend.prewhitened %}<p class="index-stats__note">{% translate "Removing autocorrelation leaves out the first year and the year after each gap." %}</p>{% endif %}
+      {% if not source.params.trend_method %}<p class="index-stats__note">{% translate "Method: Sen's slope (zyp), as Climpact for R." %}</p>{% elif trend.valid %}<p class="index-stats__note">{% blocktranslate with method=trend.method_text %}Method: {{ method }}.{% endblocktranslate %}</p>{% endif %}
     </aside>
   </div>
 

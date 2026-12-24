@@ -254,6 +254,8 @@ def summary(result: Overlay, cards: dict) -> str:
         )
         % {"significant": significant, "total": len(with_trend)}
     )
+    if any(t.get("method") for t in with_trend):
+        parts.append(_("These trends allow for autocorrelation."))
     stale = [line.name for line in result.lines if line.out_of_date]
     if stale:
         parts.append(

@@ -128,6 +128,7 @@ class Grid:
     selected: str  # the code of the plotted column
     choices: list[dict] = field(default_factory=list)  # by theme: {"label", "items"}
     chosen: set = field(default_factory=set)
+    allows: bool = False  # yearly trends allow for autocorrelation (#474)
     has_results: bool = False
     choice_count: int = 0
 
@@ -419,6 +420,7 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
         chosen=set(codes),
         choice_count=len(choices),
         has_results=any(s.has_results for s in stations),
+        allows=any(c.trend.get("method") for s in stations for c in s.cards.values()),
     )
 
 

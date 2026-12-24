@@ -80,7 +80,7 @@ def job_stations(job: Job) -> dict[str, check.StationCheck]:
 def batch_inputs(station, job: Job, entry: check.StationCheck, file_hash: str, summary) -> dict:
     """The inputs the batch's results for ``station`` were produced from (#179): the file
     (its hash, and its name and ``summary`` for the provenance lines, #269) and details
-    the job was given, the run's base period and custom index, its metadata
+    the job was given, the run's base period, custom index and trend method, its metadata
     line's index values and R's default thresholds (a batch takes no others). The output
     options are the workspace's, as ``plots`` is an option of the run, not an input of its
     results. When the station's or the workspace's differ, the station shows its results
@@ -105,6 +105,9 @@ def batch_inputs(station, job: Job, entry: check.StationCheck, file_hash: str, s
     inputs["qc"] = QCParamsForm.initial_for({})
     settings = workspace_settings(station.workspace)
     settings["params"]["custom"] = params.get("custom")
+    settings["params"].pop("trend_method", None)  # there only when it is on (#474)
+    if params.get("trend_method"):
+        settings["params"]["trend_method"] = params["trend_method"]
     settings["params"].update(entry.params or {})
     inputs["settings"] = settings
     return inputs

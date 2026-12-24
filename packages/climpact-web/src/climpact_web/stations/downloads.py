@@ -101,6 +101,12 @@ def main_downloads(source: RunSource) -> dict:
 # The run's summary files: (folder, file name without the station prefix, label, contents).
 SUMMARY_FILES = (
     ("trend", "trend", gettext_lazy("Trends"), gettext_lazy("Sen's slope of every index")),
+    (
+        "trend",
+        "trend_prewhitened",
+        gettext_lazy("Trends without autocorrelation"),
+        gettext_lazy("Sen's slope and p-value of the yearly series (zyp, zhang)"),
+    ),
     ("thres", "thres", gettext_lazy("Thresholds"), gettext_lazy("Base-period percentiles")),
 )
 # The files of the qc folder: (file name without the station prefix, label), in the order

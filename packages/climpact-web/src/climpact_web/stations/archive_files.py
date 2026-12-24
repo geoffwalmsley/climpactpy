@@ -176,14 +176,6 @@ def fetched_line(files: dict) -> str:
     return text % {"count": len(sources), "day": shown}
 
 
-def citation(files_sources: list[dict]) -> str:
-    """The data citation for the methods text, of the last day anything was fetched."""
-    from climpact.sources import ghcn
-
-    days = [d for s in files_sources if (d := _day(s))]
-    return ghcn.citation(max(days)) if days else ""
-
-
 def saved(value) -> dict:
     """A source from a workspace file: kept for the record, so one that isn't right is left
     out rather than refused."""

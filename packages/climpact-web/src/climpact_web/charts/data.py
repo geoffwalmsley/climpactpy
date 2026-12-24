@@ -32,7 +32,7 @@ from django.utils.formats import number_format
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 
 VARIABLES = ("tmax", "tmin", "prcp")
 # The variables a daily chart can show on its own (the QC screen, #77): DTR is TX - TN.
@@ -326,12 +326,16 @@ class _Tables(Mapping):
 
     def __init__(self, source: IndexSource, only: str | None = None):
         self.source, self.only, self.cache = source, only, {}
+        self.listed: list[str] | None = None
 
     def _names(self) -> list[str]:
         if self.only is not None:
             return [self.only]
-        prefix = f"{self.source.station}_"
-        return sorted(p.stem[len(prefix) :] for p in self.source.indices_dir.glob(f"{prefix}*.csv"))
+        if self.listed is None:  # once: a run's tables are all written before it is read
+            prefix = f"{self.source.station}_"
+            files = self.source.indices_dir.glob(f"{prefix}*.csv")
+            self.listed = sorted(p.stem[len(prefix) :] for p in files)
+        return self.listed
 
     def __getitem__(self, key: str):
         from climpact.io.climpact_csv import read_climpact_csv
@@ -376,7 +380,19 @@ def series_list(source: IndexSource) -> list[dict]:
     ]
 
 
-PER_DECADE = {"year": 10, "month": 120}
+PER_DECADE = {"year": 10, "season": 10, "month": 120}
+
+
+def step_of(plot) -> str:
+    """How a series' values are named (:func:`_x_label`): the plot's step, or ``season``
+    for a user-defined season that crosses the new year (#408), whose values are of two
+    calendar years: ``2000/01``. A season within a year is named by it: ``2000``."""
+    return "season" if plot.period and plot.x_label else plot.step
+
+
+def when(plot, i: int) -> str:
+    """The ``i``-th value's year, season, month or day, as the tables write it."""
+    return _x_label(step_of(plot), float(plot.x[i]))
 
 
 def described(description: str) -> str:
@@ -406,7 +422,7 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
         "title": described(plot.description),
         "units": units,
         "axis": axis,
-        "step": plot.step,
+        "step": step_of(plot),
         "bars": plot.bars,
         "x": [int(x) if float(x).is_integer() else round(float(x), 6) for x in plot.x],
         "y": _finite(plot.values),
@@ -414,6 +430,8 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
         "trend": None,
         "trend_text": trend_text(plot),
     }
+    if plot.period:
+        payload["when"] = _("Season")  # the table view's first column
     if not plot.name.startswith("day_of_"):
         table = _Tables(source, table_name(name))[f"indices/{table_name(name)}"]
         if "ymd" in table:
@@ -428,6 +446,8 @@ def index_payload(source: IndexSource, name: str) -> dict | None:
             "p_value": trend.p_value,
             "label": _("Sen's slope trend"),
         }
+        if trend.prewhitened:
+            payload["trend"]["method"] = trend.method
     payload["summary"] = index_summary(payload, plot.units)
     return payload
 
@@ -437,6 +457,8 @@ def _x_label(step: str, x: float) -> str:
         year = math.floor(x)
         month = round((x - year) * 12 + 0.5)
         return f"{year}-{month:02d}"
+    if step == "season":
+        return seasons.year_label(x, crosses_year=True)
     if step == "day":
         return _("day %(n)s") % {"n": int(x)}
     return str(int(round(x)))
@@ -496,6 +518,8 @@ def index_summary(payload: dict, core_units: str) -> str:
             text += " " + _("The interval excludes zero: significant at the 5% level.")
         else:
             text += " " + _("The interval includes zero: not significant at the 5% level.")
+        if method := trend.get("method"):
+            text += " " + _("Autocorrelation removed (%(method)s).") % {"method": method}
         parts.append(text)
     elif (
         payload.get("trend_note", True)

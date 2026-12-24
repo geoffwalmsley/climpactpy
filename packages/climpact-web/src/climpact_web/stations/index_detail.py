@@ -120,9 +120,9 @@ def chart(plot, base: tuple[int, int] | None = None) -> dict:
     xs = [float(v) for v in plot.x]
     mid = (n - 1) // 2
     out["x_ticks"] = [
-        {"x": x(0, n), "text": chart_data._x_label(plot.step, xs[0]), "anchor": "start"},
-        {"x": x(mid, n), "text": chart_data._x_label(plot.step, xs[mid]), "anchor": "middle"},
-        {"x": x(n - 1, n), "text": chart_data._x_label(plot.step, xs[-1]), "anchor": "end"},
+        {"x": x(0, n), "text": chart_data.when(plot, 0), "anchor": "start"},
+        {"x": x(mid, n), "text": chart_data.when(plot, mid), "anchor": "middle"},
+        {"x": x(n - 1, n), "text": chart_data.when(plot, n - 1), "anchor": "end"},
     ]
     if base and plot.step in ("year", "month") and n > 1 and xs[-1] > xs[0]:
         # The base period's years: whole years, so from the start of its first to the end
@@ -167,14 +167,18 @@ def readout(card, plot, chart: dict, href: str, src: str = "") -> str:
         "high": chart["high"],
         "top": PLOT_TOP,
         "bottom": PLOT_BOTTOM,
-        "when": {"step": plot.step, "first": first, "pattern": _("day %(n)s") % {"n": "%s"}},
+        "when": {
+            "step": chart_data.step_of(plot),
+            "first": first,
+            "pattern": _("day %(n)s") % {"n": "%s"},
+        },
         "label": card.code,
         "unit": numbers.unit_label(card.units),
         "missing": _("no value"),
         "ring": not plot.bars and n <= COLUMNS,
     }
     if href:
-        data["href"] = f"{href}?at="
+        data["href"] = f"{href}{'&' if '?' in href else '?'}at="
     if src:
         data["src"] = src
     else:
@@ -189,18 +193,17 @@ def summary(card, plot) -> str:
     if not present:
         return ""
     (high, hi), (low, lo) = max(present), min(present)
-    when = lambda i: chart_data._x_label(plot.step, float(plot.x[i]))  # noqa: E731
     text = _(
         "%(series)s from %(first)s to %(last)s. Lowest %(low)s in %(low_when)s, highest "
         "%(high)s in %(high_when)s."
     ) % {
         "series": series_name(card, plot),
-        "first": when(0),
-        "last": when(len(plot.values) - 1),
+        "first": chart_data.when(plot, 0),
+        "last": chart_data.when(plot, len(plot.values) - 1),
         "low": numbers.with_unit(numbers.number(low), card.units),
-        "low_when": when(lo),
+        "low_when": chart_data.when(plot, lo),
         "high": numbers.with_unit(numbers.number(high), card.units),
-        "high_when": when(hi),
+        "high_when": chart_data.when(plot, hi),
     }
     if card.trend and card.trend.get("valid"):
         text += " " + _("Sen's slope %(slope)s, 95%% interval %(interval)s.") % {
@@ -211,7 +214,9 @@ def summary(card, plot) -> str:
 
 
 def series_name(card, plot) -> str:
-    """ "Annual SU", "Monthly SPI": the series the detail shows."""
+    """ "Annual SU", "Monthly SPI", "Nov–Mar TXx": the series the detail shows."""
+    if plot.period:
+        return _("%(season)s %(code)s") % {"season": card.season, "code": card.code}
     if plot.step == "year":
         return _("Annual %(code)s") % {"code": card.code}
     if plot.step == "month":
@@ -233,14 +238,19 @@ def caption(card, plot) -> str:
 
 
 def values_used(card, plot) -> str:
-    """ "80 of 80": the values present out of the series' length."""
+    """ "80 of 80": the values present out of the series' length, or those the trend was
+    calculated on where removing autocorrelation cost some (#474)."""
     total = len(plot.values)
     present = sum(1 for v in plot.values if v == v)
+    if plot.trend is not None and plot.trend.valid and plot.trend.prewhitened:
+        present = plot.trend.used
     return _("%(present)s of %(total)s") % {"present": present, "total": total}
 
 
 def used_label(plot) -> str:
-    """What the values are: years, months or days."""
+    """What the values are: years, seasons, months or days."""
+    if plot.period:
+        return _("Seasons used")
     if plot.step == "year":
         return _("Years used")
     if plot.step == "month":

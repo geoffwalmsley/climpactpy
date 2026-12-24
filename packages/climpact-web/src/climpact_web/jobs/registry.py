@@ -72,6 +72,10 @@ BACKGROUND: set[str] = set()
 # What the download lane does at its start and then every hour: functions without arguments.
 # A one-off worker (``--once``) has no lanes, so it does none of it.
 HOURLY: list[Callable[[], None]] = []
+# Called with each job the worker has run to its end, whatever its status, and with a job
+# and the path of its file each time one is downloaded.
+FINISHED: list[Callable[[Any], None]] = []
+DOWNLOADED: list[Callable[[Any, str], None]] = []
 
 
 def register(

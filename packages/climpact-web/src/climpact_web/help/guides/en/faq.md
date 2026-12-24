@@ -85,6 +85,17 @@ In the version on your own computer, everything stays on that computer. On a sha
 server, your files and results are kept for a few days (the page tells you how long) and
 are only visible in your browser session; you can delete them at any time.
 
+[[usage-counts]]
+This site counts a few things to see whether it is useful. For each week it keeps five
+totals: the workspaces that got their first results, the workspaces changed on two or more
+days, the stations added from people's own files, the files that could not be read (by kind
+of problem), and the workspaces whose results were downloaded. A workspace made from public
+records counts; the sample data do not. The totals don't say who you are, which station you
+used or where it is. So that a workspace is counted only once, it keeps a note of what it was
+counted for and of the first day it was changed, which is deleted with the workspace. The
+version on your own computer counts nothing and sends us nothing.
+[[/usage-counts]]
+
 ## The calculation is slow or seems stuck {#slow}
 
 A station takes about 10 seconds with plots. The station's page shows the progress as it

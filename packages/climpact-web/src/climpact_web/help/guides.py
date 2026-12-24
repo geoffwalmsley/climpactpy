@@ -26,6 +26,9 @@ The indices guide has a generated catalogue: the line ``[[index-catalogue]]`` is
 with Markdown built from the core's ``climate.indices.csv`` before rendering, so the
 catalogue's entries are in the search and get anchors (``index-<short name>``).
 
+Lines between ``[[usage-counts]]`` and ``[[/usage-counts]]`` are shown only on a site that
+counts how it is used (#379, ``CLIMPACT_WEB_USAGE_COUNTS``).
+
 The Markdown is the app's own text, never user input, so it is rendered as trusted HTML.
 """
 
@@ -43,6 +46,7 @@ from django.urls import NoReverseMatch, reverse
 from django.utils.translation import get_language, gettext
 
 from climpact_web.help.indices import GROUPS, INDEX_PARAMS, UNITS, catalogue
+from climpact_web.stations import usage
 
 GUIDES_DIR = Path(__file__).with_name("guides")
 DEFAULT_LANGUAGE = "en"
@@ -106,6 +110,7 @@ def guide_slug(path: str) -> str | None:
 
 
 CATALOGUE_MARKER = "[[index-catalogue]]"
+USAGE_COUNTS = re.compile(r"^\[\[usage-counts\]\]\n(.*?)^\[\[/usage-counts\]\]\n", re.M | re.S)
 
 
 def guide_url(slug: str) -> str:
@@ -179,7 +184,8 @@ def get_guide(slug: str, language: str | None = None) -> Guide | None:
     if found is None:
         return None
     path, code = found
-    guide = _render(slug, code, path.stat().st_mtime_ns, get_language() or DEFAULT_LANGUAGE)
+    active = get_language() or DEFAULT_LANGUAGE
+    guide = _render(slug, code, path.stat().st_mtime_ns, active, usage.enabled())
     wanted = language_candidates(language)[0]
     guide.fallback = code != wanted and wanted.split("-")[0] != code
     return guide
@@ -196,11 +202,13 @@ def reference_guides(language: str | None = None) -> list[Guide]:
 
 
 @lru_cache(maxsize=64)
-def _render(slug: str, language: str, mtime: int, active_language: str) -> Guide:
+def _render(slug: str, language: str, mtime: int, active_language: str, counts: bool) -> Guide:
     """Render once per file version, file language and interface language (the generated
-    catalogue is in the interface language)."""
+    catalogue is in the interface language), with or without what a site that counts its use
+    (``counts``) says of it."""
     path = GUIDES_DIR / language / f"{slug}.md"
     text = path.read_text(encoding="utf-8")
+    text = USAGE_COUNTS.sub(r"\1" if counts else "", text)
     if CATALOGUE_MARKER in text:
         text = text.replace(CATALOGUE_MARKER, catalogue_markdown())
     if "[[cli-" in text:

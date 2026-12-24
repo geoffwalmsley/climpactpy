@@ -37,9 +37,8 @@
   }
 
   /* == A popover: a disclosure whose panel floats under its button, at the inline end.
-     The index page's citation (#237), Files' methods text (a disclosure without
-     JavaScript, a copy button with it) and the workspace's Export ▾ (#239). In the ⋯
-     menu on phones it is in place. == */
+     The index page's citation (#237; a disclosure without JavaScript, a copy button with
+     it) and the workspace's Export ▾ (#239). In the ⋯ menu on phones it is in place. == */
   .pop {
     position: relative;
   }

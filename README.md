@@ -128,6 +128,9 @@ climpact batch metadata.txt station_files/ --out outputs
 # Correlate yearly sector data (e.g. crop yields) with a station already run
 climpact sector-correlation station.txt wheat_yield.csv --out outputs
 
+# How heavy the 1-in-50-year day of rain is, with its 95% interval, for the stations already run
+climpact return-levels --out outputs
+
 # Gridded netCDF data: base-period thresholds, then every index of every cell
 climpact gridded-thresholds tasmax.nc tasmin.nc pr.nc --out thresholds.nc
 climpact gridded-indices tasmax.nc tasmin.nc pr.nc --out indices/ --workers 4

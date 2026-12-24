@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 23:42+0000\n"
+"POT-Creation-Date: 2026-12-24 07:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -449,16 +449,16 @@ msgstr[1] ""
 msgid "No values flagged by the quality checks."
 msgstr ""
 
-#: charts/data.py:413
+#: charts/data.py:417
 msgid "Calendar day"
 msgstr ""
 
-#: charts/data.py:425 gridded/templates/gridded/_cell_pane.html:64
+#: charts/data.py:429 gridded/templates/gridded/_cell_pane.html:64
 #: stations/imports_page.py:107 stations/views_indices.py:793
 msgid "Day"
 msgstr ""
 
-#: charts/data.py:430 help/sections.py:250 stations/index_page.py:469
+#: charts/data.py:434 help/sections.py:250 stations/index_page.py:469
 #: stations/templates/stations/_indices_unit.html:43
 #: stations/templates/stations/_overlay_chart.html:66
 #: stations/templates/stations/_settings_fields.html:51
@@ -466,67 +466,67 @@ msgstr ""
 msgid "Season"
 msgstr ""
 
-#: charts/data.py:443
+#: charts/data.py:447
 msgid "Sen's slope trend"
 msgstr ""
 
-#: charts/data.py:459 gridded/map_page.py:389 gridded/map_page.py:920
+#: charts/data.py:463 gridded/map_page.py:389 gridded/map_page.py:920
 #: stations/index_detail.py:173
 #, python-format
 msgid "day %(n)s"
 msgstr ""
 
-#: charts/data.py:467
+#: charts/data.py:471
 #, python-format
 msgid "%(first)s to %(last)s."
 msgstr ""
 
-#: charts/data.py:478
+#: charts/data.py:482
 #, python-format
 msgid "Highest %(high)s in %(high_at)s, lowest %(low)s in %(low_at)s."
 msgstr ""
 
-#: charts/data.py:490
+#: charts/data.py:494
 #, python-format
 msgid "%(n)s of %(total)s values missing."
 msgid_plural "%(n)s of %(total)s values missing."
 msgstr[0] ""
 msgstr[1] ""
 
-#: charts/data.py:506
+#: charts/data.py:510
 #, python-format
 msgid "Trend: rising by %(slope)s per decade"
 msgstr ""
 
-#: charts/data.py:508
+#: charts/data.py:512
 #, python-format
 msgid "Trend: falling by %(slope)s per decade"
 msgstr ""
 
-#: charts/data.py:510
+#: charts/data.py:514
 #, python-format
 msgid "Trend: no change (%(zero)s per decade)"
 msgstr ""
 
-#: charts/data.py:512
+#: charts/data.py:516
 #, python-format
 msgid "(95%% confidence interval %(interval)s)."
 msgstr ""
 
-#: charts/data.py:514
+#: charts/data.py:518
 msgid "The interval excludes zero: significant at the 5% level."
 msgstr ""
 
-#: charts/data.py:516
+#: charts/data.py:520
 msgid "The interval includes zero: not significant at the 5% level."
 msgstr ""
 
-#: charts/data.py:518
+#: charts/data.py:522
 #, python-format
 msgid "Autocorrelation removed (%(method)s)."
 msgstr ""
 
-#: charts/data.py:526
+#: charts/data.py:530
 msgid ""
 "No trend: it needs at least 10 values and 70% of the series to be present."
 msgstr ""

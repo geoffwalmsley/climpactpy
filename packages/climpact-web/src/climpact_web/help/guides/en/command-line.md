@@ -210,6 +210,35 @@ $ climpact run sydney.txt --out results
 $ climpact sector-correlation sydney.txt wheat_yield_nsw_1922-1999.csv --out results --plots
 ```
 
+## `climpact return-levels` {#return-levels}
+
+Says how heavy the 1-in-50-year day of rain is, or how hot the hottest day, for stations
+already calculated with `climpact run` or `climpact batch`. It fits a distribution (GEV) to
+the yearly values of TXx, Rx1day and Rx5day, prints each level, and writes them to
+`OUT/STATION/extremes/STATION_return_levels.csv`.
+
+**These levels are not a substitute for engineering design standards.** They describe one
+station's record. Design standards pool many stations, check the records and add margins.
+
+[[cli-command:return-levels]]
+
+```
+$ climpact return-levels --out outputs --station sydney --index Rx1day --period 10 50 100
+sydney, Rx1day (mm): 80 years with a value, 1936-2015
+  1 in  10 years    175.8   95% interval 155.0 to 210.5
+  1 in  50 years    262.2   95% interval 213.7 to 373.7
+  1 in 100 years    306.0   95% interval 238.5 to 476.5
+```
+
+- **Read the interval, not only the level.** A 1-in-50-year level is one that has a 1 in 50
+  chance of being passed in any year. It does not come once every 50 years.
+- **Short records are refused.** A station needs 30 years with a value, and no return period
+  is longer than twice those years.
+- **When the yearly values have a trend**, the levels are given twice: for the whole record,
+  and in the climate of its last year.
+- **Years are calendar years**, so a wet season that crosses the new year is divided between
+  two of them.
+
 ## `climpact modules` {#modules}
 
 Lists the quality-control, homogeneity and index modules installed, built in or added by

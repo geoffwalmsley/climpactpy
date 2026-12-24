@@ -57,6 +57,13 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
+- **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
+  day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
+  and Rx5day of stations already run, and gives each level with its 95% profile likelihood
+  interval, never without. It refuses records of fewer than 30 years and return periods longer
+  than twice the record, and when the yearly values have a trend it also gives the levels in the
+  climate of the last year. Checked against R's extRemes. They describe one station's record and
+  are not a substitute for engineering design standards. Climpact for R has none.
 - **Compare an index opens at once with more than eight stations** (#489). Every page that
   compares stations calculated all their trends again: about 9 seconds a page with ten
   stations. Now only the first page does, in about 6 seconds.

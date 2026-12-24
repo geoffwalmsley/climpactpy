@@ -41,8 +41,8 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Heatwaves | Tx90/Tn90 (HWM, HWA, HWN, HWD, HWF each), EHF (HWN, HWF, HWD, HWMD, HWPI, HWLI, HWPS, HWLS), daily EHF and ECF | |
 | Drought | SPI, SPEI (3, 6, 12 months and the custom scale `spei_months`) | |
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
-| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
-| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
+| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)), return levels (`extremes/`, not in R; see [Return levels](#return-levels-not-in-r)) | |
+| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), return levels after a station run (`climpact return-levels`, not in R; see [Return levels](#return-levels-not-in-r)), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
 | Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page (#475: it leads into Explore, with one search that opens the map on a station, stations to start with, then a workspace from public records or the visitor's own files, and the parity suite's facts), Get started and Workspaces (#242: every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics and search (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
 
@@ -134,6 +134,7 @@ src/climpact/
                      grid; `--trends` also writes trends.nc), `climpact modules` (list the modules available
                      and their options),
                      `climpact sector-correlation` (sector data against a station already run),
+                     `climpact return-levels` (return levels of stations already run),
                      `climpact convert` (spreadsheets and CSV exports to station files),
                      `climpact stations search` and `climpact stations get` (GHCN-Daily)
   tabular/           reading spreadsheets and CSV exports (#395, not in R; see Spreadsheets
@@ -223,6 +224,8 @@ src/climpact/
   trends.py          Sen's slope and its 95% bounds (zyp.sen, confint.zyp, Kendall's Var(S)),
                      the plots' trend: zyp.sen's intercept, Mann-Kendall p-value; and the
                      trends of pre-whitened series (zyp.trend.vector: zyp_zhang, zyp_yuepilon)
+  extremes.py        return levels of TXx, Rx1day and Rx5day (#416, not in R): the GEV fit, its
+                     profile likelihood intervals, what is refused, the file and the summary
 tests/
   conftest.py        running in parallel: thread limits per worker, xdist groups of the
                      modules with module-scoped fixtures, and the R parity summary hook
@@ -3261,6 +3264,53 @@ in the trend file. At Dublin 73 and 69 (8 lost, 4 gained); at Potsdam 88 and 88 
 gained). The correction changes little at these three stations, as their annual series
 have little autocorrelation; on all 14 reference stations' annual series, with zyp's
 p-value, 40 of 430 significant trends were lost and 2 gained (#410).
+
+### Return levels (not in R)
+
+Climpact for R has no return levels: they were asked for, and left aside because the method
+needed agreement. `climpact return-levels --out OUT` (`climpact.extremes`, #416) reads the
+annual `txx`, `rx1day` and `rx5day` files of stations already run, prints each level with its
+interval, and writes `OUT/<station>/extremes/<station>_return_levels.csv`: two lines starting
+with `#`, the second of which says that the levels are not a substitute for engineering design
+standards, then a row per level (`index`, `units`, `climate`, `return_period`, `level`,
+`lower_95`, `upper_95`, `first_year`, `last_year`, `years`, `location`, `scale`, `shape`,
+`location_trend`, `trend_p`). No other file changes, and the web app does not have them.
+
+| Question | What is done | Why |
+| --- | --- | --- |
+| The distribution | A generalised extreme value (GEV) distribution fitted to the yearly values by maximum likelihood | The usual start for yearly maxima (Coles 2001, *An Introduction to Statistical Modeling of Extreme Values*), and extRemes' default |
+| The uncertainty | The 95% profile likelihood interval, always beside the level. A level whose interval has no end is not given | An estimate plus and minus two standard errors is as wide below as above, which is badly wrong for long return periods |
+| Short records | Fewer than 30 years with a value: refused. A return period longer than twice the years with a value: refused, and the output says so | Past that the level comes from the shape parameter, which so few values hardly fix |
+| A poor fit | A shape at or below -0.5: refused | Below it the likelihood theory behind the interval does not hold |
+| A trend | A second fit whose location moves in a straight line over the years. If it is better (likelihood-ratio test, p < 0.05), the levels in the climate of the last year of the record are given as well, with intervals of their own. `climate` is `whole record` or that year | One level for a record that is warming describes no year in it; which of the two is right depends on the use |
+
+Limits: the maxima are of calendar years, so a wet season that crosses the new year is
+divided between two; the trend test takes the years to be independent; and one station's
+record says little about its shape, which regional methods pool stations to find.
+
+**Checked against extRemes.** `tests/data/r_return_levels.R` runs extRemes 2.2.1's `fevd`
+and `ci` (R 4.6.1) on the three indices of every reference run with at least 30 values: 47
+series, 282 levels, in `tests/data/r_return_levels.txt`. `tests/test_extremes.py` requires:
+
+- every level within 0.5% of extRemes' (the largest difference is 0.14%), and within 1% with
+  the trend (0.53%), and a likelihood never lower than extRemes', whose optimiser stops a
+  little early;
+- every interval within 1e-5 of the profile likelihood interval found in the same script with
+  R's own `optim` and `uniroot` (the largest difference is 4e-8);
+- the lower end of every interval within 3% of extRemes' own (`method = "proflik"`, which
+  reads it off a smoothed curve), and the upper end too when the shape is below 0.15.
+
+**extRemes' upper ends are too low for heavy tails.** With a shape above about 0.2 and long
+return periods, its upper end is up to half of the right one (the synthetic `qc_stress`,
+1-in-100-year Rx1day: 242 mm against 508; Potsdam: 247 against 331). For each level it
+searches for the best fit from one start, and the search stops at the edge of what the values
+allow. Python searches for how far the scale is above that edge instead
+(`_interval`, `lowest_scale`); a dense grid of the parameters gives the same ends, and for
+the levels with a trend, which extRemes gives no profile for, so does a global search
+(`test_an_interval_with_a_trend_ends_where_a_global_search_says`).
+
+These are tolerances of a test against another package, not a parity tier: no file of
+Climpact for R is involved.
 
 ### Station input
 

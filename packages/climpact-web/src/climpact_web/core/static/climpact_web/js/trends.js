@@ -2,7 +2,8 @@
  * Trends across stations (#238, stations/_trends.html).
  *
  * Each column's code is a link that selects it (?index=); here a click shows its interval
- * plot in place, marks the column and keeps the address, and the season's link (#408).
+ * plot and its marks on the map (#412) in place, marks the column and keeps the address,
+ * and the season's link (#408).
  * Delegated from the document: the overview swaps the section in with its progress.
  */
 (function () {
@@ -21,6 +22,9 @@
       found = found || on;
     });
     if (!found) return; // no plot in the page: follow the link
+    section.querySelectorAll("[data-trend-map]").forEach(function (part) {
+      part.toggleAttribute("hidden", part.getAttribute("data-trend-map") !== code);
+    });
     event.preventDefault();
     section.querySelectorAll("[data-trend-col]").forEach(function (column) {
       var on = column.getAttribute("data-trend-col") === code;

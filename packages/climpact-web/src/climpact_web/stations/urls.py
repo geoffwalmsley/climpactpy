@@ -162,6 +162,12 @@ urlpatterns = [
         views_workspace.compare_csv,
         name="workspace_compare_csv",
     ),
+    # The map of the trends (#412), as a file.
+    path(
+        "w/<uuid:workspace_id>/compare/<str:code>/map.<str:kind>",
+        views_workspace.trend_map_file,
+        name="workspace_trend_map",
+    ),
     # Overlay the series (#276): an index's series at every station, and its CSV.
     path(
         "w/<uuid:workspace_id>/compare/<str:code>/overlay",

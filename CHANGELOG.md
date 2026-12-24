@@ -64,6 +64,12 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
+- **A map of the trends** (#412) under a workspace's trend grid: the index selected in the
+  grid, at each station's place. A triangle points up for an increase and down for a
+  decrease, is larger for a larger trend, and is filled when the trend is significant, so
+  the map also reads in black and white. Stations close together are drawn apart, with a
+  line to each one's place. Save it as a PNG or an SVG, with its title and key, for a paper
+  or a report. It needs no internet connection.
 - **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
   day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
   and Rx5day of stations already run, and gives each level with its 95% profile likelihood

@@ -11,7 +11,8 @@ run made no index table (#298, #315) hatched "· no indices". Each
 column's code is a link that selects it (?index=); js/trends.js
 shows its plot in place instead. "Choose indices" (?cols=, remembered for the workspace)
 and the grid's CSV above it. Each plot ends with "Overlay the series" (#276: the index's
-series at every station, a page of its own, stations/overlay.py) and its CSV. Context: views_workspace.trends_context (trends: a
+series at every station, a page of its own, stations/overlay.py) and its CSV. Under the grid,
+the selected column on a map (#412, stations/_trend_map.html). Context: views_workspace.trends_context (trends: a
 trend_grid.Grid, trends_page, trends_csv, trends_waiting; periods, trends_kept and
 trends_season for the workspace's season, #408).
 {% endcomment %}<section id="trends" class="stack stack--sm page-section" aria-labelledby="trends-title" data-trends>
@@ -61,6 +62,7 @@ trends_season for the workspace's season, #408).
   </div>
 
   <div class="trends__body">
+    <div class="trends__main">
     <div class="table-wrap table-wrap--data trend-grid-wrap" role="region" aria-label="{% translate 'Trend grid' %}" tabindex="0">
       <table class="table table--data trend-grid">
         <caption class="sr-only">{% translate "Sen's slope per decade of each station's indices, with its 95% interval and whether it is significant." %}</caption>
@@ -86,6 +88,8 @@ trends_season for the workspace's season, #408).
           {% endfor %}
         </tbody>
       </table>
+    </div>
+    {% if trends.map %}{% include "stations/_trend_map.html" with map=trends.map %}{% endif %}
     </div>
 
     <aside class="interval-pane" aria-label="{% translate 'Interval plot' %}">

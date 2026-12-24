@@ -17,6 +17,9 @@ The **interval plot** is the selected column: each station's slope as a dot and 
 interval as a line about a zero line, on an axis shared by the stations (symmetric about
 zero, round ends), each station's name a link to its index page.
 
+The **map** (#412, :mod:`climpact_web.stations.trend_map`) is the selected column where the
+stations are, each trend a triangle; :func:`map_of` gives it the grid's own trends.
+
 Both read the results each station shows (``workspace_files.entries``), so the grid, its
 CSV and the per-station trend files agree. On the overview and on Compare an index
 (``views_workspace.compare_page``).
@@ -31,7 +34,7 @@ from dataclasses import dataclass, field
 from django.utils.translation import gettext as _
 
 from climpact_web.core import numbers, seasons
-from climpact_web.stations import workspace, workspace_files
+from climpact_web.stations import trend_map, workspace, workspace_files
 from climpact_web.stations.index_page import nice_ticks
 from climpact_web.stations.results import has_season
 
@@ -132,6 +135,7 @@ class Grid:
     allows: bool = False  # yearly trends allow for autocorrelation (#474)
     has_results: bool = False
     choice_count: int = 0
+    map: trend_map.Map | None = None  # the plotted columns where the stations are (#412)
     # The season's trends (#408): its label ("Nov–Mar") when the grid shows them, the
     # chosen indices it can't show because they have no season, and the season some
     # station has results for, whether or not the grid shows it.
@@ -421,6 +425,88 @@ def interval_plot(stations: list[_Station], choice: Choice) -> IntervalPlot:
     return IntervalPlot(choice, bars, left_out, ticks, summary)
 
 
+# ---- the map (#412) ------------------------------------------------------------------------
+
+
+def _results_url(station: _Station) -> str:
+    """The station's Indices, over the season when these trends are (#408)."""
+    return station.entry.station.url("results") + ("?period=season" if station.season else "")
+
+
+def _map_trend(station: _Station, choice: Choice) -> trend_map.Trend:
+    """A station's mark on the map, from what its cell shows: the same slope, the same words."""
+    cell = _cell(station, choice, 0.0)
+    card = station.cards.get(choice.code) if station.has_results else None
+    if card is None or not card.trend.get("valid"):
+        return trend_map.Trend(None, False, cell.label, cell.url)
+    return trend_map.Trend(card.trend["slope"], card.significant, cell.label, cell.url)
+
+
+def map_of(stations: list[_Station], choices: list[Choice]) -> trend_map.Map | None:
+    """The map with a layer for each of ``choices``; None when fewer than two stations have
+    coordinates."""
+    where = [
+        {
+            "name": s.entry.name,
+            "url": _results_url(s),
+            "latitude": getattr(s.entry.station, "latitude", None),
+            "longitude": getattr(s.entry.station, "longitude", None),
+        }
+        for s in stations
+    ]
+    columns = [
+        {
+            "code": c.code,
+            "title": c.title,
+            "units": c.units,
+            "trends": [_map_trend(s, c) for s in stations],
+        }
+        for c in choices
+    ]
+    return trend_map.build(where, columns)
+
+
+def years_of(stations: list[_Station], code: str) -> str:
+    """The years of the trends on the map: "1961–2020", or "between 1950 and 2020, each
+    station's own" when the stations' differ."""
+    spans = set()
+    for s in stations:
+        card = s.cards.get(code) if s.has_results else None
+        plot = s.plots.get(card.main) if card is not None else None
+        if plot is not None and card.trend.get("valid") and len(plot.x):
+            spans.add((int(plot.x[0]), int(plot.x[-1])))
+    if not spans:
+        return ""
+    first, last = min(a for a, _b in spans), max(b for _a, b in spans)
+    if len(spans) == 1:
+        return f"{first}–{last}"
+    return _("each station's own years, between %(first)s and %(last)s") % {
+        "first": first,
+        "last": last,
+    }
+
+
+def map_file(
+    items: list[workspace_files.Entry], code: str, kind: str, note: str, seasonal: bool = False
+) -> bytes | None:
+    """The map of the index ``code`` as a PNG or an SVG, with ``seasonal`` over the season;
+    None when there is no such index or no map. Under its title it says the season, the
+    years, and whether the trends allow for autocorrelation (#474), as the page does."""
+    read_ = read(items, seasonal)
+    if seasonal and not read_.seasonal:
+        return None
+    stations = read_.stations
+    choice = next((c for c in available(stations) if c.code == code), None)
+    found = map_of(stations, [choice]) if choice is not None else None
+    if found is None:
+        return None
+    details = [seasons.description(read_.season)] if seasonal else []
+    details.append(years_of(stations, code))
+    if any(s.cards[code].trend.get("method") for s in stations if code in s.cards):
+        details.append(_("allowing for autocorrelation"))
+    return trend_map.figure(found, found.layers[0], kind, [d for d in details if d], note)
+
+
 # ---- the whole ----------------------------------------------------------------------------
 
 
@@ -451,7 +537,7 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
     rows = []
     for s in stations:
         cells = [_cell(s, c, scales[c.code]) for c in columns]
-        url = s.entry.station.url("results") + ("?period=season" if s.season else "")
+        url = _results_url(s)
         rows.append(
             GridRow(
                 s.entry.name,
@@ -474,6 +560,9 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
     plots = [interval_plot(stations, c) for c in plotted]
     for plot in plots:
         plot.selected = plot.choice.code == selected
+    where = map_of(stations, plotted) if plots else None
+    for found in where.layers if where else []:
+        found.selected = found.code == selected
     groups: dict[str, dict] = {}
     for c in choices:
         groups.setdefault(c.theme, {"label": c.theme_label, "hue": c.hue, "items": []})
@@ -487,6 +576,7 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
         chosen=set(codes),
         choice_count=len(choices),
         has_results=any(s.has_results for s in stations),
+        map=where,
         allows=any(c.trend.get("method") for s in stations for c in s.cards.values()),
     )
 

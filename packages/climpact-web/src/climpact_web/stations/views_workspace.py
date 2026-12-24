@@ -35,6 +35,7 @@ from climpact_web.stations import (
     overlay,
     overview,
     trend_grid,
+    trend_map,
     workspace,
     workspace_files,
 )
@@ -159,6 +160,12 @@ def trends_context(request, space: Workspace, table: list, page: str) -> dict:
         plot.overlay_url = reverse("stations:workspace_overlay", args=[space.pk, plot.choice.code])
         if kept:
             plot.overlay_url += f"?{kept[1:]}"
+    for layer in found.map.layers if found.map else []:
+        layer.png_url, layer.svg_url = (
+            reverse("stations:workspace_trend_map", args=[space.pk, layer.code, kind])
+            + (f"?{kept[1:]}" if kept else "")
+            for kind in ("png", "svg")
+        )
     periods = []
     if found.offered is not None:
         chosen = {"index": index} if index else {}
@@ -327,6 +334,32 @@ def compare_csv(request, workspace_id):
     else:
         name = f"{base}_{workspace_files.season_index('trend_grid', season)}.csv"
     response["Content-Disposition"] = f'attachment; filename="{name}"'
+    count_download(request, items)
+    return response
+
+
+@never_cache
+@require_safe
+def trend_map_file(request, workspace_id, code, kind):
+    """The trend grid's map of one index as a file (#412): ``map.png`` or ``map.svg``, over
+    the season with ``?period=season``."""
+    import climpact
+    from climpact.io.output_files import SOFTWARE_NAME
+    from climpact_web.stations.views_files import count_download, items_of
+
+    space = get_workspace(request, workspace_id)
+    items = items_of(request, space)
+    if kind not in trend_map.FORMATS or workspace_files.busy(items):
+        raise Http404
+    software = f"{SOFTWARE_NAME} {climpact.__version__}"
+    made = trend_grid.map_file(items, code, kind, software, seasons.asked(request))
+    if made is None:
+        raise Http404
+    response = HttpResponse(made, content_type=trend_map.FORMATS[kind])
+    base = workspace_files.download_name(space, "trends").removesuffix("_trends.csv")
+    name = workspace_files.season_index(code, _season_code(request, items))
+    safe = workspace_files._UNSAFE.sub("_", name)
+    response["Content-Disposition"] = f'attachment; filename="{base}_{safe}_trend_map.{kind}"'
     count_download(request, items)
     return response
 

@@ -297,25 +297,32 @@ def trends_demo() -> dict:
             theme=theme, hue=theme,
         )  # fmt: skip
 
-    place = SimpleNamespace(url=lambda *args: "#trend-grid")
+    def place(latitude, longitude):
+        return SimpleNamespace(
+            url=lambda *args: "#trend-grid", latitude=latitude, longitude=longitude
+        )
+
     stale = _("Nowra RAN Air Station")
+    places = [place(-33.86, 151.21), place(-32.92, 151.8), place(-34.95, 150.54)]
     stations = [
         trend_grid._Station(
-            SimpleNamespace(name=name, source=True, why="", station=place),
+            SimpleNamespace(name=name, source=True, why="", station=where),
             {i[0]: card(*i, *v) for i, v in zip(indices, rows, strict=True)},
             out_of_date=name == stale,
         )
-        for name, rows in values.items()
+        for (name, rows), where in zip(values.items(), places, strict=True)
     ]
     stations.append(
         trend_grid._Station(
-            SimpleNamespace(name=_("Moruya Heads"), source=None, why=_("failed"), station=place),
+            SimpleNamespace(
+                name=_("Moruya Heads"), source=None, why=_("failed"), station=place(-35.91, 150.15)
+            ),
             {},
         )
     )
     stations.append(
         trend_grid._Station(
-            SimpleNamespace(name=_("Empty Hill"), source=True, why="", station=place),
+            SimpleNamespace(name=_("Empty Hill"), source=True, why="", station=place(-33.5, 150.0)),
             {},
             no_indices=True,
         )
@@ -324,6 +331,8 @@ def trends_demo() -> dict:
     for plot in found.plots:
         plot.csv_url = "#trend-grid"
         plot.overlay_url = "#overlay-chart-demo"
+    for layer in found.map.layers:
+        layer.png_url = layer.svg_url = "#trend-grid"
     return {"trends_demo": found}
 
 

@@ -354,6 +354,19 @@ def test_the_grid_its_plot_and_the_overlay_over_the_season(client):
         assert f"{base}compare/TNn/overlay?period=season" in page
         assert "Nov–Mar TNn" in page
 
+    # The map (#412) and its files are the season's.
+    for name, longitude in (("a", 151.2), ("b", 115.9)):
+        space.stations.filter(station_name=name).update(latitude=-33.0, longitude=longitude)
+    page = text_of(client, f"{base}?period=season&index=TNn")
+    figure = page.split('class="trend-map"')[1].split("</figure>")[0]
+    assert "Nov–Mar" in figure.split("</h3>")[0]
+    assert f"{base}compare/TNn/map.svg?period=season" in figure
+    assert "indices/tnn?series=tnn_NDJFM" in figure
+    made = client.get(f"{base}compare/TNn/map.svg?period=season")
+    assert "TNn_NDJFM_trend_map.svg" in made["Content-Disposition"]
+    assert made.content != client.get(f"{base}compare/TNn/map.svg").content
+    assert client.get(f"{base}compare/GSL/map.svg?period=season").status_code == 404
+
     # An index with no season, chosen before, is named and not forgotten.
     page = text_of(client, f"{base}compare/?cols=TXx&cols=GSL&cols=EHF-HWN&period=season")
     assert "Not shown, as they have no season: GSL, EHF-HWN." in page

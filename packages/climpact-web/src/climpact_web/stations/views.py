@@ -42,7 +42,7 @@ from climpact_web.core.limits import human_required
 from climpact_web.jobs.forms import safe_station_name
 from climpact_web.jobs.models import Status
 from climpact_web.jobs.views import OWNER_KEY
-from climpact_web.stations import breaks, calculation, imports, preview, workspace
+from climpact_web.stations import breaks, calculation, imports, preview, usage, workspace
 from climpact_web.stations.calculation import queue_qc
 from climpact_web.stations.forms import (
     QC_DEFAULTS,
@@ -762,6 +762,8 @@ def qc_flagged(request, workspace_id, slug):
     writer = csv.writer(response)
     writer.writerow(qc_review.FLAGGED_COLUMNS)
     writer.writerows(rows)
+    if request.method == "GET":
+        usage.downloaded([analysis])
     return response
 
 

@@ -154,8 +154,9 @@ class IndexParams:
 
     ``trend_method`` (default: none) also writes the trends of the yearly series with
     their lag-1 autocorrelation removed, by that method (one of :data:`TREND_METHODS`),
-    to a file of their own (:func:`climpact.products.trends.prewhitened_trend_file`);
-    the trend file itself stays R's.
+    to a file of their own (:func:`climpact.products.trends.prewhitened_trend_file`), and
+    the plots, the PDF report and :attr:`climpact.Results.trends` use them; the trend file
+    itself stays R's.
     """
 
     wsdi_days: int = 1

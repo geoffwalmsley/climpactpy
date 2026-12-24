@@ -20,10 +20,13 @@ contexts of those parts.
 {% if oob %}
 {% for row in variable_rows %}{% include "gridded/_variable_part.html" with part="units" %}{% include "gridded/_variable_part.html" with part="read" %}{% include "gridded/_variable_part.html" with part="check" %}{% endfor %}
 {% include "gridded/_units_help.html" %}
+{% include "gridded/_left_out.html" %}
+{% include "gridded/_left_out_list.html" %}
 {% include "gridded/_together.html" %}
 {% include "gridded/_timeline.html" %}
 {% include "gridded/_coverage.html" %}
 {% include "gridded/_index_count.html" %}
+{% for group in index_groups %}{% include "gridded/_group_count.html" %}{% endfor %}
 {% include "gridded/_template_example.html" %}
 {% include "gridded/_computing_line.html" %}
 {% endif %}

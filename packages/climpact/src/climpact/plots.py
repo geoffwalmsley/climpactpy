@@ -25,7 +25,9 @@ as R skips a series that is ("NO DATA FOR ... NOT PLOTTING"). The plotted values
 those of the trend file (:mod:`climpact.products.trends`), and the trend is
 :func:`climpact.trends.plot_trend`: the trend file's Sen's slope and 95% bounds, with
 ``zyp.sen``'s intercept and Kendall's Mann-Kendall p-value. ``tx95t`` and the
-``day_of_`` plots have no trend, as in R.
+``day_of_`` plots have no trend, as in R. With ``IndexParams.trend_method`` (not in R) the
+trends of the yearly series are those of the pre-whitened series, as in
+``trend/trend_prewhitened``, and the plot says so.
 
 The plots show what R's show (station, coordinates, index definition, units, values,
 missing values, trend line, slope with its bounds and the p-value) but are drawn
@@ -45,6 +47,7 @@ import zipfile
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
+from functools import partial
 from pathlib import Path
 from typing import Literal
 
@@ -162,6 +165,7 @@ def _series(
     values: np.ndarray | None = None,
     trend: bool = True,
     period: str = "",
+    method: str | None = None,
 ) -> IndexPlot | None:
     if table is None:
         return None
@@ -177,7 +181,8 @@ def _series(
         x,
         values,
         step,
-        trend=plot_trend(values) if trend else None,
+        # A monthly series' autocorrelation is mostly the seasons': only yearly ones (#410).
+        trend=plot_trend(values, method if step == "year" else None) if trend else None,
         period=period,
     )
 
@@ -192,7 +197,9 @@ def index_plots(
     tables: Mapping[str, pd.DataFrame], params: IndexParams
 ) -> Iterator[tuple[str, list[IndexPlot]]]:
     """The plots of a run, in R's order, grouped by the stages of :func:`plot_steps`. A
-    user-defined season's plot of an index comes with the index's annual plots."""
+    user-defined season's plot of an index comes with the index's annual plots. The trends
+    of the yearly series allow for autocorrelation with ``params.trend_method``."""
+    series = partial(_series, method=params.trend_method)
     units = [row["Units"] for row in _index_definitions()]
     stages = iter(plot_steps(params))
     season = params.season
@@ -203,7 +210,7 @@ def index_plots(
         if key in seasonal:
             return None
         seasonal.add(key)
-        plot = _series(key, description, unit, tables.get(f"indices/{key}"), period=season.label)
+        plot = series(key, description, unit, tables.get(f"indices/{key}"), period=season.label)
         if plot is not None and season.crosses_year:
             plot = replace(plot, x_label="Year the season starts in")
         return plot
@@ -217,15 +224,15 @@ def index_plots(
                 for aspect, (long, text, hw_unit) in _HW_ASPECTS.items():
                     key = f"{definition_name}-{aspect}_ANN"
                     description = f"{definition_name}-{aspect} (Heatwave {long}): {text}"
-                    plots.append(_series(key, description, hw_unit, tables.get(f"indices/{key}")))
+                    plots.append(series(key, description, hw_unit, tables.get(f"indices/{key}")))
         elif short == "hwEHF":
             for aspect, (description, ehf_unit) in _EHF_ASPECTS.items():
                 key = f"EHF-{aspect}_ANN"
-                plots.append(_series(key, description, ehf_unit, tables.get(f"indices/{key}")))
+                plots.append(series(key, description, ehf_unit, tables.get(f"indices/{key}")))
         elif short in ("spei", "spi"):
             for scale in dict.fromkeys((3, 6, 12, params.spei_months)):
                 key = f"{scale}month_{short}_MON"
-                plot = _series(
+                plot = series(
                     key, f"{scale}-month {short}: {definition}", unit, tables.get(f"indices/{key}")
                 )
                 plots.append(plot and replace(plot, bars=True))
@@ -234,16 +241,16 @@ def index_plots(
             table = tables.get(f"indices/{key}")
             description = f"{name}: {definition}"
             if short == "tx95t":
-                plot = _series(key, description, unit, table, trend=False)
+                plot = series(key, description, unit, table, trend=False)
                 if plot is not None:
                     days = np.arange(1, len(plot.values) + 1, dtype=float)
                     plot = replace(plot, x=days, step="day")
                 plots.append(plot)
             else:
-                plots.append(_series(key, description, unit, table))
+                plots.append(series(key, description, unit, table))
                 if short in _DATED and short not in _NO_DAY_OF and table is not None:
                     plots.append(
-                        _series(
+                        series(
                             f"day_of_{key}",
                             f"The calendar day of occurrence of {definition.lower()}",
                             "Calendar day",
@@ -262,7 +269,7 @@ def index_plots(
         description = f"Number of days where {spec.variable} {spec.operator} {threshold}"
         for suffix in ("ANN", "MON"):
             key = f"{spec.name}_{suffix}"
-            plots = [_series(key, description, "days", tables.get(f"indices/{key}"))]
+            plots = [series(key, description, "days", tables.get(f"indices/{key}"))]
             if season is not None and suffix == "ANN":
                 text = f"{description} ({season.description})"
                 plots.append(season_plot(spec.name, text, "days"))
@@ -465,7 +472,10 @@ class _Canvas:
             self.trend.set_color(colour)
             self.trend.set_visible(True)
             low, high = min(low, *ends), max(high, *ends)
-            handles.append(Line2D([], [], color=colour, linewidth=2, label="Sen's slope trend"))
+            label = "Sen's slope trend"
+            if trend.method:
+                label += f", allowing for autocorrelation ({trend.method})"
+            handles.append(Line2D([], [], color=colour, linewidth=2, label=label))
         else:
             self.trend.set_visible(False)
 

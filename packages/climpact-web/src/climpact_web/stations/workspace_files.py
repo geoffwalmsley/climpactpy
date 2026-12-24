@@ -13,9 +13,15 @@ the record of how they were made.
 - **Indices, all stations** (CSV, long format): every yearly and monthly value of every
   station's index tables (the daily tables, EHF and ECF, and TX95t's day of the year are
   left out: they have no year and month).
+- With a season of the workspace's own (#408), both have its rows after each station's
+  annual and monthly ones, the index named as the core names its files (``TXx_NDJFM``), and
+  a last column ``season``. Without one the files are as they always were, and the annual
+  and monthly rows are the same either way.
 - **climpact_run.json**, the provenance file, in every zip: the software, when the files
   were made, the base period, the settings, the trend method and each station's file,
-  its SHA-256 and coordinates. "Copy methods text" is a sentence made from it.
+  its SHA-256, variables and coordinates.
+- The **methods text** (:mod:`.methods`, #414): paragraphs for a paper made from the
+  provenance file, and the works they cite as BibTeX and RIS.
 - Each station's folder as a zip of its own, R's station zip with ``climpact_run.json``
   added, for the by-station table (and the station's own Files and Indices).
 
@@ -48,17 +54,29 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from climpact_web.core import numbers
-from climpact_web.stations import archive_files, breaks, overview, workspace
+from climpact_web.stations import archive_files, breaks, methods, overview, workspace
 from climpact_web.stations.models import Station, Workspace, stations_dir
 
 PROVENANCE_FILE = "climpact_run.json"
 TRENDS_FILE = "trends_all_stations.csv"
 INDICES_FILE = "indices_all_stations.csv"
 EVERYTHING_FILE = "everything.zip"
+METHODS_FILE = "methods.txt"
+BIBTEX_FILE = "references.bib"
+RIS_FILE = "references.ris"
 TREND_METHOD = "Sen's slope per decade, 95% interval (zyp); significant when it excludes zero"
+# With the workspace's trends that allow for autocorrelation (#474).
+TREND_METHOD_REMOVED = (
+    "Sen's slope per decade, 95% interval (zyp), yearly series without their lag-1 "
+    "autocorrelation (zyp.trend.vector, method {method}); significant when it excludes zero"
+)
 TRENDS_COLUMNS = ("station", "index", "slope", "lower", "upper", "significant", "years_used")
 TRENDS_UNITS = "units"  # after the board's columns: what the slope is in, "°C/decade"
 TRENDS_OUT_OF_DATE = "out_of_date"  # yes: the station's results are from before a change
+TRENDS_METHOD = "autocorrelation"  # what allowed for it in this trend ("zhang"), or nothing
+# The last column of both files when a station's results have a season (#408): "November to
+# March" in the trends, "2000/01" in the indices, nothing in the annual and monthly rows.
+SEASON_COLUMN = "season"
 INDICES_COLUMNS = ("station", "index", "year", "month", "value")
 # The station's R files, the columns of the by-station table, in the board's order.
 COLUMNS = ("folder", "report", "all_plots", "trends", "thresholds", "missing", "quality")
@@ -177,21 +195,39 @@ def _results(entry: Entry):
 
 
 def _years_used(plot) -> int:
-    """The years with a value in a series (monthly: the years with any month)."""
+    """The years with a value in a series (monthly: the years with any month), or those a
+    trend without autocorrelation was calculated on (#474)."""
+    if plot.trend is not None and plot.trend.valid and plot.trend.prewhitened:
+        return plot.trend.used
     return len({math.floor(x) for x, v in zip(plot.x, plot.values, strict=False) if v == v})
 
 
+def season_index(code: str, season: str) -> str:
+    """An index's name in the workspace's files over a season: ``TXx_NDJFM``, as the core
+    names its files, so a station and an index are still one series (#408)."""
+    return f"{code}_{season}" if season else code
+
+
+def has_seasons(items: list[Entry]) -> bool:
+    """Whether a station's results have a season: only then have the workspace's files the
+    season's rows and :data:`SEASON_COLUMN`, so without one they are as they always were."""
+    return any(e.source is not None and e.source.params.season is not None for e in items)
+
+
 def trends_csv(items: list[Entry]) -> str:
-    """The trend of every station's every index, as the Indices show it: per decade."""
+    """The trend of every station's every index, as the Indices show it: per decade; then
+    those over its season."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE))
+    named = has_seasons(items)
+    extra = (SEASON_COLUMN,) if named else ()
+    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE, TRENDS_METHOD, *extra))
     for entry in items:
         if entry.source is None:
             continue
         run = _results(entry)
         out_of_date = "yes" if entry.out_of_date else "no"
-        for card in run.cards:
+        for card in _cards(run):
             trend, plot = card.trend, run.plots.get(card.main)
             if trend is None or plot is None:
                 continue  # no trend: TX95t's day of the year, the daily tables
@@ -206,31 +242,47 @@ def trends_csv(items: list[Entry]) -> str:
                 values = ("", "", "", "")
             units = numbers.trend_unit_key(card.units)
             units = f"{units}/decade" if units else "per decade"
-            row = (entry.name, card.code, *values, _years_used(plot), units, out_of_date)
-            writer.writerow(row)
+            method = trend.get("method", "")
+            index = season_index(card.code, run.season.code if card.season else "")
+            row = (entry.name, index, *values, _years_used(plot), units, out_of_date, method)
+            months = run.season.description if card.season else ""
+            writer.writerow((*row, months) if named else row)
     return out.getvalue()
 
 
+def _cards(run) -> list:
+    """A run's cards for the files: the annual and monthly ones, then the season's."""
+    return [*run.cards, *(run.seasonal.cards if run.seasonal is not None else ())]
+
+
 def indices_csv(items: list[Entry]) -> str:
-    """Every yearly and monthly value of every station's indices, one per row."""
+    """Every yearly and monthly value of every station's indices, one per row; then those
+    over its season, whose ``year`` is the one the season starts in."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(INDICES_COLUMNS)
+    named = has_seasons(items)
+    writer.writerow((*INDICES_COLUMNS, SEASON_COLUMN) if named else INDICES_COLUMNS)
     for entry in items:
         if entry.source is None:
             continue
         run = _results(entry)
-        for card in run.cards:
+        for card in _cards(run):
             for series in card.series:
                 plot = run.plots.get(series.name)
+                if plot is not None and bool(plot.period) != bool(card.season):
+                    continue  # a card lists every series: each once, with its own values
                 if plot is None or series.name.startswith("day_of_"):
                     continue
                 if plot.step not in ("year", "month"):
                     continue
+                index = season_index(card.code, run.season.code if card.season else "")
                 for x, value in zip(plot.x, plot.values, strict=False):
                     year = math.floor(x)
                     month = round((x - year) * 12 + 0.5) if plot.step == "month" else ""
-                    writer.writerow((entry.name, card.code, year, month, _number(value)))
+                    row = (entry.name, index, year, month, _number(value))
+                    if named:
+                        row = (*row, run.season.year_label(year) if card.season else "")
+                    writer.writerow(row)
     return out.getvalue()
 
 
@@ -268,6 +320,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
             record["results"] = f"none ({entry.why})"
         stations.append(record)
     index_settings = workspace.workspace_settings(space)
+    method = index_settings["params"].get("trend_method")
     return {
         "software": f"climpact {version} (Python port of Climpact {CLIMPACT_VERSION})",
         "created": created.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -279,7 +332,7 @@ def provenance(space: Workspace, items: list[Entry], created: dt.datetime) -> di
             "indices": index_settings["params"],
             "break_detection": breaks.provenance(space),
         },
-        "trend": TREND_METHOD,
+        "trend": TREND_METHOD_REMOVED.format(method=method) if method else TREND_METHOD,
         "stations": stations,
     }
 
@@ -305,7 +358,9 @@ def _made_from(entry: Entry) -> dict:
     and the coordinates of one from before #179. A file made from one in another format has
     ``converted_from`` (#396): the originals' names and SHA-256, and how each was read. One from
     NOAA's archive has ``source`` (#399): the station's id there, and the day, address and
-    SHA-256 of the download."""
+    SHA-256 of the download. Index settings that are the station's own, not the workspace's,
+    are ``own_index_settings``, and ``breaks_tested`` says that its checks looked for breaks
+    (#414: the methods text says so)."""
     station = entry.station
     summary = station.summary or {}
     made = {
@@ -314,9 +369,17 @@ def _made_from(entry: Entry) -> dict:
         "lat": station.latitude,
         "lon": station.longitude,
         "years": [summary.get("first_year"), summary.get("last_year")],
+        "variables": _variables(workspace.file_record("", summary)["variables"]),
     }
     if entry.out_of_date:
         _as_recorded(made, entry)
+    # A batch's metadata file has every value for every station (#254): those that differ.
+    shared = workspace.workspace_settings(station.workspace)["params"]
+    own = {k: v for k, v in workspace.own_params(station).items() if v != shared.get(k)}
+    if own:
+        made["own_index_settings"] = own
+    if breaks.job_files(workspace.shown_qc(station)):
+        made["breaks_tested"] = True
     converted = (station.origin or {}).get("converted") or {}
     if converted.get("sha256") == made["sha256"]:  # not of a file that replaced it (#396)
         made["converted_from"] = converted["from"]
@@ -325,12 +388,20 @@ def _made_from(entry: Entry) -> dict:
     return made
 
 
+def _variables(keys: list[str]) -> list[str]:
+    """The variables of a station's file, by the names the indices use: TX, TN and PR."""
+    names = {"tmax": "TX", "tmin": "TN", "prcp": "PR"}
+    return [name for key, name in names.items() if key in keys]
+
+
 def _as_recorded(made: dict, entry: Entry) -> None:
     recorded = workspace.recorded_inputs(entry.station, entry.job)
     if data := recorded.get("data"):  # the name, hash and years of one file, never mixed
         made["file"] = data.get("name") or made["file"]
         made["sha256"] = recorded.get("file") or made["sha256"]
         made["years"] = [data.get("first_year"), data.get("last_year")]
+        if "variables" in data:
+            made["variables"] = _variables(data["variables"])
     if meta := recorded.get("metadata"):
         made["lat"], made["lon"] = meta.get("latitude"), meta.get("longitude")
 
@@ -348,53 +419,20 @@ def provenance_text(record: dict) -> str:
     return json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n"
 
 
-def methods_text(record: dict) -> str:
-    """ "Copy methods text": the provenance file in a sentence, for a paper's methods."""
-    from climpact.io.output_files import CITE_URL, CLIMPACT_VERSION, SOFTWARE_NAME
-
-    count = len([s for s in record["stations"] if "folder" in s])
-    start, end = record["base_period"]
-    version = record["software"].split(" ", 2)[1]
-    # "ET-SCI defaults" or "2 settings not the default" (settings_text, in English).
-    custom = record["index_settings"].split()[0]
-    if custom.isdecimal():
-        settings_part = _("%(settings)s (otherwise the ET-SCI defaults)") % {
-            "settings": settings_words(int(custom))
-        }
-    else:
-        settings_part = _("the ET-SCI default settings")
-    first = ngettext(
-        "Climate indices for %(count)s station were calculated with %(software)s "
-        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-        "%(start)s–%(end)s and %(settings)s.",
-        "Climate indices for %(count)s stations were calculated with %(software)s "
-        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-        "%(start)s–%(end)s and %(settings)s.",
-        count,
-    ) % {
-        "count": count,
-        "software": SOFTWARE_NAME,
-        "version": version,
-        "url": CITE_URL,
-        "r": CLIMPACT_VERSION,
-        "start": start,
-        "end": end,
-        "settings": settings_part,
+@in_english
+def methods_files(record: dict) -> dict[str, str]:
+    """The methods text and its references as files (#414), by name."""
+    works = methods.references(record)
+    return {
+        METHODS_FILE: methods.text_file(record),
+        BIBTEX_FILE: methods.bibtex(works),
+        RIS_FILE: methods.ris(works),
     }
-    second = _(
-        "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "
-        "significant when its interval excludes zero."
-    )
-    text = f"{first} {second}"
-    sources = [s["source"] for s in record["stations"] if "folder" in s and "source" in s]
-    if cite := archive_files.citation(sources):
-        data = ngettext(
-            "The daily data of %(count)s station are from GHCN-Daily, NOAA: %(citation)s",
-            "The daily data of %(count)s stations are from GHCN-Daily, NOAA: %(citation)s",
-            len(sources),
-        ) % {"count": len(sources), "citation": cite}
-        text += f" {data}"
-    return text
+
+
+def one_station(record: dict, folder: str) -> dict:
+    """The provenance record of one station: its own entry only."""
+    return {**record, "stations": [s for s in record["stations"] if s.get("folder") == folder]}
 
 
 # ---- making and keeping them -------------------------------------------------------------
@@ -469,7 +507,7 @@ def _station_zip(entry: Entry, target: Path, record: dict) -> None:
     files of its checks (#365)."""
     from climpact_web.stations.downloads import zip_path
 
-    one = {**record, "stations": [s for s in record["stations"] if s.get("folder") == entry.folder]}
+    one = one_station(record, entry.folder)
     made = zip_path(entry.source)
     if made is not None and made.is_file():
         shutil.copyfile(made, target)
@@ -548,7 +586,7 @@ def build(space: Workspace, items: list[Entry]) -> Built | None:
             for entry in items:
                 if entry.source is not None:
                     _station_zip(entry, temp / f"{entry.station.slug}.zip", record)
-            _everything(items, temp / EVERYTHING_FILE, texts)
+            _everything(items, temp / EVERYTHING_FILE, texts | methods_files(record))
             for name in (TRENDS_FILE, INDICES_FILE):
                 (temp / name).write_text(texts[name], encoding="utf-8")
             # Last, so a folder with it is complete.
@@ -577,6 +615,9 @@ def download_name(space: Workspace, what: str) -> str:
         "everything": f"{base}.zip",
         "trends": f"{base}_trends.csv",
         "indices": f"{base}_indices.csv",
+        "methods": f"{base}_{METHODS_FILE}",
+        "bibtex": f"{base}_{BIBTEX_FILE}",
+        "ris": f"{base}_{RIS_FILE}",
     }[what]
 
 

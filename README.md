@@ -112,7 +112,7 @@ climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --plots --zip -
 # ...and the indices over a season of your own as well, here November to March
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --season nov mar
 
-# ...and trends that allow for one year resembling the next (pre-whitened, in a file of their own)
+# ...and trends that allow for one year resembling the next (in a file of their own, the plots and the report)
 climpact run station.txt --out outputs --lat -33.86 --lon 151.21 --trend-method zhang
 
 # A spreadsheet or CSV export turned into a station file (.xlsx: pip install 'climpact[excel]')
@@ -127,6 +127,9 @@ climpact batch metadata.txt station_files/ --out outputs
 
 # Correlate yearly sector data (e.g. crop yields) with a station already run
 climpact sector-correlation station.txt wheat_yield.csv --out outputs
+
+# How heavy the 1-in-50-year day of rain is, with its 95% interval, for the stations already run
+climpact return-levels --out outputs
 
 # Gridded netCDF data: base-period thresholds, then every index of every cell
 climpact gridded-thresholds tasmax.nc tasmin.nc pr.nc --out thresholds.nc

@@ -31,9 +31,9 @@ variable as it is in the files (`--tmax`, `--tmin` and `--prec` on the
 
 ## One or two variables {#some-variables}
 
-The [command line](guide:command-line#gridded-indices) also takes a grid with only some of the
-variables, such as precipitation alone. It calculates the indices they allow, and lists the ones
-it leaves out:
+A grid with only some of the variables, such as precipitation alone, works too, here and on the
+[command line](guide:command-line#gridded-indices). Climpact calculates the indices the variables
+allow, and lists the ones it leaves out:
 
 | You have | Index files | Left out |
 | --- | --- | --- |
@@ -42,9 +42,12 @@ it leaves out:
 | Minimum temperature | 22 | Maximum temperature, both temperatures together, precipitation |
 | Both temperatures | 65 | Precipitation, and SPEI |
 
-If the files also hold other daily variables, the command asks you to name the one that is
-missing, or to leave it out with an empty name: `--prec ''`. The Gridded pages need all three
-variables.
+On a run's Set-up page, choose **Not in my data** for a variable you do not have. Climpact
+chooses it for you when nothing in the files could be that variable. At least one variable is
+needed.
+
+On the command line, if the files also hold other daily variables, the command asks you to name
+the one that is missing, or to leave it out with an empty name: `--prec ''`.
 
 ## Files and time {#files}
 

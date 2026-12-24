@@ -13,12 +13,14 @@ shows its plot in place instead. "Choose indices" (?cols=, remembered for the wo
 and the grid's CSV above it. Each plot ends with "Overlay the series" (#276: the index's
 series at every station, a page of its own, stations/overlay.py) and its CSV. Under the grid,
 the selected column on a map (#412, stations/_trend_map.html). Context: views_workspace.trends_context (trends: a
-trend_grid.Grid, trends_page, trends_csv, trends_waiting).
+trend_grid.Grid, trends_page, trends_csv, trends_waiting; periods, trends_kept and
+trends_season for the workspace's season, #408).
 {% endcomment %}<section id="trends" class="stack stack--sm page-section" aria-labelledby="trends-title" data-trends>
   <div class="trends__head">
     <div>
       <h2 id="trends-title" class="m-0">{% translate "Trends across stations" %}</h2>
-      <p class="m-0 mt-1 text-sm text-text-muted">{% translate "Sen's slope per decade. Filled cells: the 95% interval excludes zero. Select a column to see it on the right." %}</p>
+      <p class="m-0 mt-1 text-sm text-text-muted">{% translate "Sen's slope per decade. Filled cells: the 95% interval excludes zero. Select a column to see it on the right." %}{% if trends.allows %} {% translate "Trends of yearly values allow for autocorrelation." %}{% endif %}</p>
+      {% if trends.season %}<p class="m-0 mt-1 text-sm text-text-muted">{% blocktranslate with season=trends_season trimmed %}These trends are over {{ season }}.{% endblocktranslate %}{% if trends.seasonless %} {% blocktranslate with names=trends.seasonless|join:", " trimmed %}Not shown, as they have no season: {{ names }}.{% endblocktranslate %}{% endif %}</p>{% endif %}
     </div>
     <div class="trend-legend text-xs" role="group" aria-label="{% translate 'Key' %}">
       <span>{% translate "Decrease" %}</span>
@@ -35,10 +37,11 @@ trend_grid.Grid, trends_page, trends_csv, trends_waiting).
   <p class="m-0 text-sm text-text-muted">{% translate "No station has results yet, so there are no trends to compare." %}</p>
   {% else %}
   <div class="trends__tools text-sm">
+    {% include "stations/_period.html" %}
     <details class="trend-choose">
       <summary><span>{% translate "Choose indices" %}</span> <span class="font-mono text-xs text-text-muted">{% blocktranslate with shown=trends.columns|length total=trends.choice_count %}{{ shown }} of {{ total }}{% endblocktranslate %}</span>{% icon "chevron-down" %}</summary>
       <form class="trend-choose__form" method="get" action="{{ trends_page }}#trends">
-        <input type="hidden" name="index" value="{{ trends.selected }}">
+        <input type="hidden" name="index" value="{{ trends.selected }}">{% if trends.season %}<input type="hidden" name="period" value="season">{% for code in trends.seasonless %}<input type="hidden" name="cols" value="{{ code }}">{% endfor %}{% endif %}
         <div class="trend-choose__groups">
           {% for group in trends.choices %}
           <fieldset class="trend-choose__group">
@@ -51,7 +54,7 @@ trend_grid.Grid, trends_page, trends_csv, trends_waiting).
         </div>
         <div class="trend-choose__actions">
           <button type="submit" class="button button--sm">{% translate "Show these indices" %}</button>
-          <a href="{{ trends_page }}?cols=default#trends">{% translate "Back to the usual eleven" %}</a>
+          <a href="{{ trends_page }}?cols=default{{ trends_kept }}#trends">{% translate "Back to the usual eleven" %}</a>
         </div>
       </form>
     </details>
@@ -68,7 +71,7 @@ trend_grid.Grid, trends_page, trends_csv, trends_waiting).
             <th scope="col" class="trend-grid__name">{% translate "Station" %}</th>
             {% for column in trends.columns %}
             <th scope="col" class="trend-grid__col"{% if column.code == trends.selected %} data-selected{% endif %} data-trend-col="{{ column.code }}">
-              <a class="trend-grid__pick" href="{{ trends_page }}?index={{ column.code|urlencode }}#trends" data-trend-pick="{{ column.code }}" title="{{ column.code }} {{ column.title }}"{% if column.code == trends.selected %} aria-current="true"{% endif %}><code>{{ column.code }}</code><span class="sr-only"> {{ column.title }}</span></a>
+              <a class="trend-grid__pick" href="{{ trends_page }}?index={{ column.code|urlencode }}{{ trends_kept }}#trends" data-trend-pick="{{ column.code }}" title="{{ column.code }} {{ column.title }}"{% if column.code == trends.selected %} aria-current="true"{% endif %}><code>{{ column.code }}</code><span class="sr-only"> {{ column.title }}</span></a>
               <span class="trend-grid__unit">{% if column.units_title %}<abbr title="{{ column.units_title }}">{{ column.units }}</abbr>{% else %}{{ column.units|default:"–" }}{% endif %}</span>
             </th>
             {% endfor %}
@@ -93,10 +96,10 @@ trend_grid.Grid, trends_page, trends_csv, trends_waiting).
       {% for plot in trends.plots %}
       <div class="stack stack--sm" data-trend-plot="{{ plot.choice.code }}"{% if not plot.selected %} hidden{% endif %}>
         <div>
-          <p class="m-0 font-mono text-xs text-text-muted">{% if plot.choice.units %}{% blocktranslate with code=plot.choice.code units=plot.choice.units %}{{ code }} · {{ units }} per decade{% endblocktranslate %}{% else %}{% blocktranslate with code=plot.choice.code %}{{ code }} · per decade{% endblocktranslate %}{% endif %}</p>
+          <p class="m-0 font-mono text-xs text-text-muted">{% if trends.season %}{{ trends.season }} {% endif %}{% if plot.choice.units %}{% blocktranslate with code=plot.choice.code units=plot.choice.units %}{{ code }} · {{ units }} per decade{% endblocktranslate %}{% else %}{% blocktranslate with code=plot.choice.code %}{{ code }} · per decade{% endblocktranslate %}{% endif %}</p>
           <h3 class="m-0 text-lg">{{ plot.choice.title }}</h3>
         </div>
-        <p class="sr-only">{{ plot.summary }}</p>
+        <p class="sr-only">{% if trends.season %}{{ trends.season }} {% endif %}{{ plot.summary }}</p>
         {% if plot.bars %}
         <ul class="interval-plot__rows" role="list">
           {% for bar in plot.bars %}

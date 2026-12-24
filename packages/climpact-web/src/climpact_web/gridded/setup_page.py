@@ -186,13 +186,31 @@ class VariableRow:
     check: str  # the Check column's word
     problem: str = ""  # the message, when not ok
     help: UnitsHelp | None = None  # how to convert, for a unit Climpact cannot read
+    absent: bool = False  # not in the data (#447)
     field: object = None  # the form's select
 
 
 def variable_rows(infos, names: dict, problems: dict) -> list[VariableRow]:
-    """A row of the Variables table for each of TX, TN and precipitation."""
+    """A row of the Variables table for each of TX, TN and precipitation. One that is not
+    in the data (#447) is left out, which is a problem only when all three are."""
     rows = []
+    there = inspection.in_data(names)
     for role in inspection.ROLES:
+        if role not in there:
+            rows.append(
+                VariableRow(
+                    role=role,
+                    label=str(ROLE_LABELS[role]),
+                    name="",
+                    units="",
+                    read_as="",
+                    ok=bool(there),
+                    check=_("Left out") if there else _("Not chosen"),
+                    problem=problems.get(role, ""),
+                    absent=True,
+                )
+            )
+            continue
         name = names.get(role, "")
         found = inspection.holders(infos, name) if name else []
         units = found[0][1].units if found else ""
@@ -221,6 +239,82 @@ def variable_rows(infos, names: dict, problems: dict) -> list[VariableRow]:
             )
         )
     return rows
+
+
+# What a run without some of the variables leaves out (#447), in a sentence: by the
+# variables in the data. How many, and which, come from the core (IndexFile.needs).
+LEFT_OUT = {
+    ("tasmax", "tasmin"): gettext_lazy(
+        "Without precipitation, the rain indices, SPI and SPEI are left out "
+        "(%(count)s of %(total)s)."
+    ),
+    ("tasmin", "pr"): gettext_lazy(
+        "Without maximum temperature, its own indices, those that need both temperatures "
+        "(such as heatwaves) and SPEI are left out (%(count)s of %(total)s)."
+    ),
+    ("tasmax", "pr"): gettext_lazy(
+        "Without minimum temperature, its own indices, those that need both temperatures "
+        "(such as heatwaves) and SPEI are left out (%(count)s of %(total)s)."
+    ),
+    ("pr",): gettext_lazy(
+        "Without temperatures, every temperature index is left out, heatwaves included, "
+        "and so is SPEI, which needs both temperatures and precipitation "
+        "(%(count)s of %(total)s)."
+    ),
+    ("tasmax",): gettext_lazy(
+        "With maximum temperature alone, only its own indices are calculated: heatwaves "
+        "need both temperatures, and SPEI needs those and precipitation (%(count)s of "
+        "%(total)s left out)."
+    ),
+    ("tasmin",): gettext_lazy(
+        "With minimum temperature alone, only its own indices are calculated: heatwaves "
+        "need both temperatures, and SPEI needs those and precipitation (%(count)s of "
+        "%(total)s left out)."
+    ),
+}
+# The indices left out are listed by the variables they need.
+NEEDS_LABELS = {
+    ("tasmax",): gettext_lazy("Need maximum temperature"),
+    ("tasmin",): gettext_lazy("Need minimum temperature"),
+    ("pr",): gettext_lazy("Need precipitation"),
+    ("tasmax", "tasmin"): gettext_lazy("Need both temperatures"),
+    ("tasmax", "tasmin", "pr"): gettext_lazy("Need all three variables"),
+}
+
+
+@dataclass
+class LeftOut:
+    """What the run leaves out for want of a variable (#447): a sentence, and the indices
+    by the variables they need (none for a thresholds file only)."""
+
+    text: str
+    groups: list[dict] = field(default_factory=list)
+
+
+def left_out(names: dict, task: str) -> LeftOut | None:
+    """What a run of the chosen variables leaves out and why; None when it leaves out
+    nothing, or no variable is chosen."""
+    from climpact_web.gridded.forms import all_indices, index_needs
+
+    there = inspection.in_data(names)
+    if not there or len(there) == len(inspection.ROLES):
+        return None
+    if task == "thresholds":
+        absent = [role for role in inspection.ROLES if role not in there]
+        return LeftOut(
+            _("The thresholds file leaves out the thresholds that need %(variables)s.")
+            % {"variables": inspection.role_words(absent)}
+        )
+    needs = index_needs()
+    offered = set(all_indices(there))
+    lost = [i for i in all_indices() if i not in offered]
+    groups = []
+    for roles, label in NEEDS_LABELS.items():
+        items = [index_words(i) for i in lost if needs[i] == set(roles)]
+        if items:
+            groups.append({"label": str(label), "items": items})
+    text = LEFT_OUT[there] % {"count": len(lost), "total": len(needs)}
+    return LeftOut(text, groups)
 
 
 def _latitude(value: float) -> str:
@@ -351,33 +445,51 @@ def coverage(summary, start, end, minimum: int, from_file: bool) -> Coverage | N
 # ---- Indices -------------------------------------------------------------------------------
 
 
-def index_groups(form) -> list[dict]:
-    """The indices in four columns by the variable they need, each a checkbox with the
-    code and the short name; "slow" on the heatwaves, SPI and SPEI."""
-    from climpact.gridded.indices import _BY_VARIABLE
-    from climpact_web.gridded.forms import SLOW_INDICES
+def index_words(value: str, text: str = "") -> dict:
+    """An index's code, as the board writes it, and its short name."""
     from climpact_web.help.indices import index_for_output
     from climpact_web.stations.results import display_name, short_name
 
+    info = index_for_output(value)
+    code = display_name(value, info)
+    if " " in code:  # "EHF heatwaves": the code as the board writes it
+        code = value.upper()
+    return {"code": code, "name": short_name(value, info) if info else text}
+
+
+def index_groups(form, names: dict) -> list[dict]:
+    """The indices in four columns by the variable they need, each a checkbox with the
+    code and the short name; "slow" on the heatwaves, SPI and SPEI. ``needs`` (the core's)
+    are the variables a group's or an index's checkboxes are hidden without (#447); an
+    index has its own only when it needs more than its group."""
+    from climpact.gridded.indices import _BY_VARIABLE
+    from climpact_web.gridded.forms import SLOW_INDICES, all_indices, index_needs
+
+    offered = set(all_indices(inspection.in_data(names)))
+    needs = index_needs()
     chosen = set(form["indices"].value() or [])
     groups = []
     for var, (_label, items) in zip(_BY_VARIABLE, form.fields["indices"].choices, strict=True):
-        rows = []
-        for value, text in items:
-            info = index_for_output(value)
-            code = display_name(value, info)
-            if " " in code:  # "EHF heatwaves": the code as the board writes it
-                code = value.upper()
-            rows.append(
-                {
-                    "value": value,
-                    "code": code,
-                    "name": short_name(value, info) if info else text,
-                    "checked": value in chosen,
-                    "slow": value in SLOW_INDICES,
-                }
-            )
-        groups.append({"key": var, "label": str(GROUP_LABELS.get(var, _label)), "items": rows})
+        shared = frozenset.intersection(*(needs[value] for value, _text in items))
+        rows = [
+            {
+                **index_words(value, text),
+                "value": value,
+                "checked": value in chosen,
+                "slow": value in SLOW_INDICES,
+                "needs": "" if needs[value] == shared else " ".join(sorted(needs[value])),
+            }
+            for value, text in items
+        ]
+        groups.append(
+            {
+                "key": var,
+                "label": str(GROUP_LABELS.get(var, _label)),
+                "items": rows,
+                "needs": " ".join(sorted(shared)),
+                "count": sum(1 for value, _text in items if value in offered),
+            }
+        )
     return groups
 
 
@@ -416,9 +528,23 @@ def _steps(summary: inspection.Summary) -> tuple[int, int]:
     return years, 12 * years
 
 
-def estimate(form_data: dict, summary: inspection.Summary, specs, workers: int) -> Estimate:
+def _thresholds_values(base_days: int, variables) -> int:
+    """Values a cell in the thresholds file of data with ``variables`` (the core's)."""
+    from climpact.gridded.thresholds import threshold_variables
+
+    per_kind = {"day": 365, "cell": 1, "base": base_days}
+    return sum(per_kind[v.kind] for v in threshold_variables(variables))
+
+
+def estimate(
+    form_data: dict,
+    summary: inspection.Summary,
+    specs,
+    workers: int,
+    variables=inspection.ROLES,
+) -> Estimate:
     """Files, size (as written, before compression) and time of the run, from the
-    indices chosen, the grid and the time steps."""
+    indices chosen, the grid, the time steps and the variables in the data."""
     from climpact_web.gridded.forms import SLOW_INDICES
 
     task = form_data.get("task") or "indices"
@@ -447,7 +573,7 @@ def estimate(form_data: dict, summary: inspection.Summary, specs, workers: int) 
             from climpact_web.gridded.views import base_days
 
             base = base_days(summary, start, end)
-        out.thresholds_bytes = (13 * 365 + 5 + 3 * base) * cells * 8 + FILE_OVERHEAD
+        out.thresholds_bytes = _thresholds_values(base, variables) * cells * 8 + FILE_OVERHEAD
         out.seconds += THRESHOLDS_SECONDS * cells * years
     out.seconds /= max(1, workers)
     return out
@@ -559,6 +685,9 @@ def grid_item(summary: inspection.Summary, file_count: int) -> Item:
 
 def variables_item(rows: list[VariableRow]) -> Item:
     bad = [r for r in rows if not r.ok]
+    if all(r.absent for r in rows):
+        text = _("None is chosen, so there is nothing to calculate.")
+        return Item("bad", _("Variables"), text, f"#id_{rows[0].role}")
     if bad:
         first = bad[0]
         if first.help is not None:
@@ -569,6 +698,20 @@ def variables_item(rows: list[VariableRow]) -> Item:
         else:
             text = f"{ROLE_SHORT[first.role]}: {first.problem}"
         return Item("bad", _("Variables"), text, f"#id_{first.role}")
+    if any(r.absent for r in rows):  # #447: "Precipitation in mm/day; converted as shown."
+        there = "; ".join(
+            _("%(variable)s in %(units)s")
+            % {"variable": ROLE_SHORT[r.role], "units": r.units or "–"}
+            for r in rows
+            if not r.absent
+        )
+        absent = inspection.role_words([r.role for r in rows if r.absent])
+        return Item(
+            "ok",
+            _("Variables"),
+            _("%(there)s; converted as shown. Not in your data: %(absent)s.")
+            % {"there": there, "absent": absent},
+        )
     temps = {r.units for r in rows if r.role != "pr"}
     pr = next(r for r in rows if r.role == "pr")
     if len(temps) == 1:
@@ -892,8 +1035,10 @@ def problem_links(rows: list[VariableRow], items: list[Item], form) -> list[dict
     """What stops the run, each linked to its field: the variables, then the checks that
     failed, then the form's other errors."""
     links = []
+    if all(r.absent for r in rows):  # one problem, not one for each (#447)
+        links.append({"label": _("Variables"), "href": f"#id_{rows[0].role}"})
     for row in rows:
-        if row.ok:
+        if row.ok or row.absent:
             continue
         if row.help is not None:
             role = ROLE_LABELS["pr"] if row.role == "pr" else ROLE_SHORT[row.role]
@@ -1004,6 +1149,7 @@ def build(
     run,
     form,
     infos,
+    names,
     problems,
     summary,
     outputs,
@@ -1017,9 +1163,10 @@ def build(
     line, the base period's timeline and coverage, the indices, the Computing line and the
     summary panel."""
     from climpact_web.gridded import runs
-    from climpact_web.gridded.forms import MIN_BASE_DAYS
+    from climpact_web.gridded.forms import MIN_BASE_DAYS, all_indices
 
-    rows = variable_rows(infos, {r: value(form, r) or "" for r in inspection.ROLES}, problems)
+    rows = variable_rows(infos, names, problems)
+    there = inspection.in_data(names)
     for row in rows:
         row.field = form[row.role]
     ready = all(r.ok for r in rows)
@@ -1033,8 +1180,10 @@ def build(
         summary,
         outputs.get("specs") or [],
         workers,
+        there,
     )
-    found = reading(run.paths, {r.role: r.name for r in rows}) if ready else None
+    # As the run will open them: None leaves a variable out.
+    found = reading(run.paths, {r.role: r.name or None for r in rows}) if ready else None
     copy = will_rechunk(value(form, "rechunk") or "auto", found[0] if found else None)
     if found and copy:
         est.rechunk_bytes = found[1]
@@ -1050,27 +1199,30 @@ def build(
         }
         items.append(Item("ok", _("Period"), period))
     items.append(variables_item(rows))
-    items.append(base_item(cov, form))
-    items.append(writes_item(task, est))
-    if local and (disk := disk_item(est, copy, folder)) is not None:
-        items.append(disk)
-    if copy and est.rechunk_bytes:
-        items.append(rechunk_item(est))
-    items.append(time_item(est, workers))
+    if there:  # with no variable there is nothing more to check (#447)
+        items.append(base_item(cov, form))
+        items.append(writes_item(task, est))
+        if local and (disk := disk_item(est, copy, folder)) is not None:
+            items.append(disk)
+        if copy and est.rechunk_bytes:
+            items.append(rechunk_item(est))
+        items.append(time_item(est, workers))
 
     panel = panel_for(run, form, items, problem_links(rows, items, form))
     if preflight_error:
         panel.error = preflight_error
-    choices = form.fields["indices"].choices
+    offered = set(all_indices(there))
     return {
         "variable_rows": rows,
         "units_helps": [r for r in rows if r.help is not None],
         "together": together(summary, rows),
         "timeline": timeline(summary, start, end),
         "coverage": cov,
-        "index_groups": index_groups(form),
-        "index_total": sum(len(items) for _label, items in choices),
-        "index_chosen": len(value(form, "indices") or []),
+        "left_out": left_out(names, task),
+        "no_variables": not there,
+        "index_groups": index_groups(form, names),
+        "index_total": len(offered),
+        "index_chosen": len(offered.intersection(value(form, "indices") or [])),
         "params": [
             {"field": form[name], "code": code, "unit": unit}
             for name, code, unit in PARAMS

@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import io
 import math
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -464,10 +465,11 @@ INCHES = 7.2  # as wide as a page of a journal
 DPI = 300
 
 
-def figure(found: Map, la: Layer, kind: str, years: str = "", note: str = "") -> bytes:
+def figure(found: Map, la: Layer, kind: str, details: Sequence[str] = (), note: str = "") -> bytes:
     """The map of one index as a file to put in a paper, ``kind`` ``"png"`` (300 dots an inch)
-    or ``"svg"``: always light, with a title, the key of the marks and their sizes, and
-    ``note`` under it. Drawn from the same places and marks as the page's."""
+    or ``"svg"``: always light, with a title, ``details`` under it (the years), the key of the
+    marks and their sizes, and ``note`` at the foot. Drawn from the same places and marks as
+    the page's."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -540,7 +542,7 @@ def figure(found: Map, la: Layer, kind: str, years: str = "", note: str = "") ->
     per = _("%(units)s per decade") % {"units": la.units} if la.units else _("per decade")
     text(4, -30, f"{la.code}  {la.title}", size=16, fontweight="bold")
     under = _("Trend (Sen's slope), %(per)s") % {"per": per}
-    text(4, -11, f"{under} · {years}" if years else under, colour=muted)
+    text(4, -11, " · ".join([under, *details]), colour=muted)
 
     # The key: what a triangle's direction and fill mean, then the sizes.
     row, x = HEIGHT + 22, 12.0

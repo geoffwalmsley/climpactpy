@@ -183,8 +183,9 @@ def _years(plot: IndexPlot) -> str:
     return f"{int(present[0])}-{int(present[-1])}" if len(present) else ""
 
 
-def _trend_rows(index: _Index, trend_table) -> list[TrendRow]:
-    """Each plotted series' trend, then the trend file's seasonal rows of the index."""
+def _trend_rows(index: _Index, trend_table, prewhitened=None) -> list[TrendRow]:
+    """Each plotted series' trend, then the trend file's seasonal rows of the index, or
+    those of the pre-whitened series (``trend/trend_prewhitened``) where it has a trend."""
     rows = []
     for plot in index.plots:
         trend = plot.trend
@@ -207,13 +208,22 @@ def _trend_rows(index: _Index, trend_table) -> list[TrendRow]:
     m = _SCALE.match(index.key)
     wanted = f"{m.group(2)}{m.group(1)}" if m else index.key
     unit = _per(index.main.units, "year")
+    without = {}  # season -> its row without autocorrelation
+    if prewhitened is not None:
+        found = prewhitened[prewhitened["Index"] == wanted]
+        without = {str(r[1]): r for r in found.itertuples(index=False) if not math.isnan(r[5])}
     for row in trend_table[trend_table["Index"] == wanted].itertuples(index=False):
         season = str(row[1])
         if season not in _SEASONS:
             continue
         start, end = row[2], row[3]
         years = "" if math.isnan(start) else f"{int(start)}-{int(end)}"
-        rows.append(TrendRow(f"{season} ({_SEASONS[season]})", years, row[5], row[4], row[6], unit))
+        label = f"{season} ({_SEASONS[season]})"
+        p_value = None
+        if season in without:
+            row = without[season]
+            p_value = row[7]
+        rows.append(TrendRow(label, years, row[5], row[4], row[6], unit, p_value))
     return rows
 
 
@@ -404,6 +414,11 @@ def _params_rows(params: IndexParams) -> list[tuple[str, str]]:
             else "none",
         ),
         *([("Season", f"{season.description} ({season.code})")] if season else []),
+        *(
+            [("Autocorrelation in yearly trends", f"removed (zyp, {params.trend_method})")]
+            if params.trend_method
+            else []
+        ),
     ]
 
 
@@ -453,14 +468,16 @@ def _cover(report: _Report, summary: QCSummary, n_indices: int) -> None:
     page.text(_LEFT + 1.6, y + 0.06, INDEPENDENCE, size=8.5, color=_INK_2)
 
     col = _W / 2 + 0.2
-    page.text(_LEFT, 3.05, "Index parameters", size=12, weight="bold")
-    page.text(col, 3.05, "Quality-control thresholds", size=12, weight="bold")
-    y = 2.75
-    for label, value in _params_rows(report.params):
+    rows = _params_rows(report.params)
+    top = 3.05 + 0.22 * max(len(rows) - 10, 0)  # a season or a trend method: clear the footer
+    page.text(_LEFT, top, "Index parameters", size=12, weight="bold")
+    page.text(col, top, "Quality-control thresholds", size=12, weight="bold")
+    y = top - 0.3
+    for label, value in rows:
         page.text(_LEFT, y, label, size=9.5, color=_INK_2)
         page.text(_LEFT + 2.6, y, value, size=9.5)
         y -= 0.22
-    y = 2.75
+    y = top - 0.3
     for label, value in _qc_rows(report.qc):
         page.text(col, y, label, size=9.5, color=_INK_2)
         page.text(col + 2.2, y, value, size=9.5)
@@ -576,7 +593,9 @@ def _fmt(value: float) -> str:
     return "" if math.isnan(value) else _number(value)
 
 
-def _index_page(report: _Report, index: _Index, canvas_factory, trend_table) -> None:
+def _index_page(
+    report: _Report, index: _Index, canvas_factory, trend_table, prewhitened=None
+) -> None:
     from matplotlib.gridspec import GridSpec
 
     page = report.new_page(f"index:{index.key}")
@@ -606,7 +625,7 @@ def _index_page(report: _Report, index: _Index, canvas_factory, trend_table) -> 
     canvas = canvas_factory(page.figure.add_subfigure(grid[1, 1]))
     canvas.draw(index.main)
 
-    rows = _trend_rows(index, trend_table)
+    rows = _trend_rows(index, trend_table, prewhitened)
     if not rows:
         page.text(_LEFT, bottom - 0.2, "No trend is calculated for this index.", size=9.5)
         return
@@ -639,11 +658,21 @@ def _index_page(report: _Report, index: _Index, canvas_factory, trend_table) -> 
         else:
             cells.append([row.label, row.years, "", "too few values for a trend", "", ""])
     y = _table(page, bottom - 0.12, columns, cells, row_height=0.19, size=9)
+    if report.params.trend_method:
+        note = (
+            "Slopes are Sen's slopes; significant: the 95% interval excludes zero. The yearly and "
+            f"seasonal trends allow for autocorrelation (zyp's {report.params.trend_method} "
+            "pre-whitening); the monthly ones do not."
+        )
+    else:
+        note = (
+            "Slopes are Sen's slopes, as in the trend file; significant: the 95% interval "
+            "excludes zero. The seasonal rows come from the trend file, which has no p-value."
+        )
     page.text(
         _LEFT,
         y + 0.02,
-        "Slopes are Sen's slopes, as in the trend file; significant: the 95% interval excludes "
-        "zero. The seasonal rows come from the trend file, which has no p-value.",
+        note,
         size=7.5,
         color=_INK_2,
     )
@@ -788,6 +817,11 @@ def write_report(
     summary = qc_summary(station_dir, station, qc, recorded)
     trend_path = station_dir / "trend" / f"{station}_trend.csv"
     trend_table = read_climpact_csv(trend_path).data if trend_path.is_file() else None
+    prewhitened = None
+    if params.trend_method:
+        path_without = station_dir / "trend" / f"{station}_trend_prewhitened.csv"
+        if path_without.is_file():
+            prewhitened = read_climpact_csv(path_without).data
 
     # Page numbers: cover, contents, quality control, the indices, the plots not drawn.
     entries_count = 1 + (1 + len(indices) if indices else 0) + (1 if empty else 0)
@@ -824,7 +858,7 @@ def write_report(
             return c
 
         for index in indices:
-            _index_page(report, index, canvas, trend_table)
+            _index_page(report, index, canvas, trend_table, prewhitened)
         if empty:
             _empty_page(report, empty, summary.recorded)
 

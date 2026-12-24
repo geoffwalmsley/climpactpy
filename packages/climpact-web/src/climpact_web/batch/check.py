@@ -126,6 +126,7 @@ class Unpacked:
     files: dict[str, bytes] = field(default_factory=dict)
     metadata: tuple[str, bytes] | None = None
     problems: list[str] = field(default_factory=list)
+    damaged: int = 0  # zips, and files in them, that could not be opened
 
 
 def plain_name(name: str) -> str | None:
@@ -181,6 +182,7 @@ def unpack(uploads: list[tuple[str, bytes]]) -> Unpacked:
                 archive = zipfile.ZipFile(BytesIO(data))
                 infos = archive.infolist()
             except zipfile.BadZipFile:
+                out.damaged += 1
                 out.problems.append(
                     _("%(name)s is not a zip file that can be opened.") % {"name": name}
                 )
@@ -202,6 +204,7 @@ def unpack(uploads: list[tuple[str, bytes]]) -> Unpacked:
                 try:
                     content = archive.read(info)
                 except (zipfile.BadZipFile, NotImplementedError, RuntimeError):
+                    out.damaged += 1
                     out.problems.append(
                         _("%(file)s in %(name)s could not be read (damaged or encrypted).")
                         % {"file": path, "name": name}

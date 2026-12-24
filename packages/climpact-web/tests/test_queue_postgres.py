@@ -7,6 +7,10 @@ It also checks the workspace migration (#231) on Postgres: existing analyses and
 are dropped, their jobs kept, and the new models and JSON lookups on them work
 (``migration_workspaces.py``).
 
+And the hosted site's weekly totals (#379): processes that count at the same time lose
+nothing and count a workspace once, and a failure to count leaves the caller's transaction,
+which Postgres would otherwise refuse to go on with, as it was.
+
 Runs when ``DATABASE_URL`` points at Postgres (CI's ``web-postgres`` job; the test settings
 keep it as ``CLIMPACT_TEST_POSTGRES_URL``) and skips otherwise. It creates a database of
 its own on that server and drops it at the end. With ``CLIMPACT_TEST_POSTGRES_REQUIRED``
@@ -277,3 +281,64 @@ def test_workspace_migration_on_postgres(env, tmp_path):
         "print('migration ok')\n"
     )
     assert "migration ok" in django_script(env, code)
+
+
+# Counts the station of one workspace and a file, over and over, as soon as the others do too.
+COUNT = """
+import sys, time
+from django.conf import settings
+settings.IS_HOSTED = settings.USAGE_COUNTS = True
+from climpact_web.stations import usage
+from climpact_web.stations.models import Station
+station = Station.objects.get()
+time.sleep(max(0, float(sys.argv[-1]) - time.time()))
+for _ in range(25):
+    usage.stations_added([station])
+    usage.downloaded([station])
+    usage.not_read(["columns", "empty"])
+"""
+
+COUNTED = """
+from django.conf import settings
+from django.db import transaction
+settings.IS_HOSTED = settings.USAGE_COUNTS = True
+from climpact_web.stations import usage
+from climpact_web.stations.models import UsageCount, Workspace
+print(sorted(UsageCount.objects.values_list("measure", "problem", "count")))
+
+def broken(*args):
+    from django.db import connection
+    connection.cursor().execute("SELECT * FROM no_such_table")
+
+usage._add = broken
+with transaction.atomic():
+    usage.not_read(["columns"])
+    space = Workspace.objects.create(owner="t")
+usage.not_read(["columns"])
+print(Workspace.objects.filter(pk=space.pk).exists())
+"""
+
+
+def test_the_weekly_totals_of_several_processes(env):
+    django_script(
+        env,
+        "from climpact_web.stations.models import Station\n"
+        "Station.objects.create(owner='t', file_hash='x')\n",
+    )
+    start = str(time.time() + 6)
+    processes = [
+        subprocess.Popen([sys.executable, "-c", SETUP + COUNT, start], env=env)
+        for _ in range(WORKERS)
+    ]
+    assert [p.wait(timeout=120) for p in processes] == [0] * WORKERS
+    every = 25 * WORKERS
+    counted, kept = django_script(env, COUNTED).splitlines()
+    assert counted == str(
+        [
+            ("downloaded", "", 1),
+            ("stations", "", every),
+            ("unread", "columns", every),
+            ("unread", "empty", every),
+        ]
+    )
+    assert kept == "True"

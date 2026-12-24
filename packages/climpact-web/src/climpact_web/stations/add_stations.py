@@ -31,7 +31,7 @@ Reading a file is the slow part, so each file is read once, when it arrives
     "latitude", "longitude", "params"}}}``; empty without one.
 ``upload_problems``
     Problems with the uploads themselves (a zip that cannot be opened, two files with one
-    name).
+    name), and ``damaged``, how many of the last ones could not be opened.
 ``edits``
     What the user typed in the table: ``{file: {"name", "latitude", "longitude"}}``.
 
@@ -95,7 +95,13 @@ def read_file(raw: bytes) -> dict:
     out = {
         "ok": inspection.ok,
         "problems": [
-            {"message": p.message, "line": p.line, "text": p.text, "short": p.short}
+            {
+                "message": p.message,
+                "line": p.line,
+                "text": p.text,
+                "short": p.short,
+                "kind": p.kind,
+            }
             for p in inspection.problems
         ],
         "problem_count": inspection.problem_count,
@@ -174,6 +180,7 @@ def read_files(
     if metadata is not None:
         report["metadata"] = read_metadata(*metadata)
     report["upload_problems"] = problems
+    report["damaged"] = unpacked.damaged
     return report, kept, metadata, others
 
 
@@ -190,10 +197,25 @@ def refuse(report: dict, refused: dict[str, Exception], uploads: dict[str, bytes
         own = getattr(exc, "kind", "") in ("no_data", "empty", "not_text", "")
         if is_workbook(uploads[name]) or not own or found["ok"]:
             message = error_sentence(exc)
-            problem = {"message": message, "line": None, "text": "", "short": message}
+            problem = {
+                "message": message,
+                "line": None,
+                "text": "",
+                "short": message,
+                "kind": getattr(exc, "kind", ""),
+            }
             found = {**found, "ok": False, "problems": [problem], "problem_count": 1}
         files[name] = found
     return {**report, "files": files}
+
+
+def unread_kinds(report: dict, names: list[str]) -> list[str]:
+    """For the weekly totals (#379), the kind of problem of each upload that could not be
+    read: of the files ``names``, just taken into the report, the first problem's; and
+    ``damaged`` for a zip, or a file in one, that could not be opened."""
+    files = report["files"]
+    unread = [files[name] for name in names if name in files and not files[name]["ok"]]
+    return [f["problems"][0]["kind"] for f in unread] + ["damaged"] * report.get("damaged", 0)
 
 
 # ---- the review table ------------------------------------------------------------------

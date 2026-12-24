@@ -383,3 +383,23 @@ def test_a_station_with_no_indices_has_no_cells_and_no_dot():
     assert [s.has_results for s in stations] == [True, False]
     plot = trend_grid.interval_plot(stations, CHOICE)
     assert [b.name for b in plot.bars] == ["full"] and plot.left_out == ["empty: no indices"]
+
+
+def test_a_workspace_of_many_stations_is_calculated_once(monkeypatch):
+    """The pages that compare read every station's results in turn (#489): a workspace of
+    more stations than the cache holds would calculate them all again for every page."""
+    from collections import OrderedDict
+    from types import SimpleNamespace
+
+    from climpact_web.stations import results
+
+    built = []
+    monkeypatch.setattr(results, "_cache", OrderedDict())
+    monkeypatch.setattr(results, "_stamp", lambda source: ())
+    monkeypatch.setattr(results, "build", lambda source, *_: built.append(source.station))
+    names = [f"station{i}" for i in range(30)]
+    sources = [SimpleNamespace(folder="x", station=n, params=None, skipped=()) for n in names]
+    for _page in range(2):
+        for source in sources:
+            results.results_for(source)
+    assert built == names

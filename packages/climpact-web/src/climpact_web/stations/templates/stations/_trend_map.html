@@ -8,7 +8,7 @@ itself is hidden from screen readers and out of the tab order. Its coordinates a
 table under it. Context: map (trend_map.Map).
 {% endcomment %}<figure class="trend-map" aria-labelledby="trend-map-title">
   <div class="trend-map__head">
-    <h3 id="trend-map-title" class="m-0 text-base">{% translate "On a map" %}{% for layer in map.layers %}<span data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}><span aria-hidden="true">{{ " · " }}</span><span class="sr-only">{{ ", " }}</span><span class="font-mono">{{ layer.code }}</span> {{ layer.title }}</span>{% endfor %}</h3>
+    <h3 id="trend-map-title" class="m-0 text-base">{% translate "On a map" %}{% if trends.season %}<span aria-hidden="true">{{ " · " }}</span><span class="sr-only">{{ ", " }}</span>{{ trends.season }}{% endif %}{% for layer in map.layers %}<span data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}><span aria-hidden="true">{{ " · " }}</span><span class="sr-only">{{ ", " }}</span><span class="font-mono">{{ layer.code }}</span> {{ layer.title }}</span>{% endfor %}</h3>
     {% for layer in map.layers %}<p class="m-0 text-sm" data-trend-map="{{ layer.code }}"{% if not layer.selected %} hidden{% endif %}>{% translate "Save the map:" %} <a href="{{ layer.png_url }}" download>{{ "PNG" }}</a> {{ "·" }} <a href="{{ layer.svg_url }}" download>{{ "SVG" }}</a></p>{% endfor %}
   </div>
   {% localize off %}<div class="trend-map__frame">

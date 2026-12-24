@@ -103,14 +103,16 @@ class Results:
         and ``significant`` says whether the interval excludes zero, as in the web app.
         ``p_value`` is the Mann-Kendall test's, ``mean`` the mean of the years with a
         value, and ``years`` their number. The slopes are those of R's trend file, which
-        gives them per year. An index has no row with fewer than 10 years, or when more than
-        30% of its years are missing.
+        gives them per year; with ``IndexParams.trend_method`` the slope, interval and p-value
+        are those of the series without its autocorrelation. An index has no row with fewer
+        than 10 years, or when more than 30% of its years are missing.
         """
         from climpact.trends import plot_trend
 
         rows = {}
+        method = self.station.params.trend_method
         for index, values in self.annual.items():
-            trend = plot_trend(values.to_numpy())
+            trend = plot_trend(values.to_numpy(), method)
             if not trend.valid:
                 continue
             rows[index] = {

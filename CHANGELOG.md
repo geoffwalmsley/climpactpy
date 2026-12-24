@@ -40,15 +40,40 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. For gridded
   data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
   the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
-  `trends.nc`. Not yet in the web app (#408, #472).
+  `trends.nc` (not yet on the web app's map, #472). In the web app (#408) it is "Season" in a
+  workspace's index settings. The Indices, the trends of all stations and "Overlay the series"
+  then have a choice between Annual and the season, and an index's page shows it beside Annual
+  and Monthly. The files of all stations have the season's rows too (`TXx_NDJFM`), with a new
+  last column, `season`. Without a season, every page and file is as before.
 - **Trends that allow for one year resembling the next** (#410). Sen's slope and its 95%
   interval, as in Climpact for R, find too many significant trends in a series where one year
   resembles the next. `climpact run --trend-method zhang`, `climpact batch --trend-method
   zhang` and `IndexParams(trend_method="zhang")` also write
   `<station>_trend_prewhitened.csv`: each yearly trend with the lag-1 autocorrelation removed
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
-  whether the series was pre-whitened, and the number of years the test used. Off by
-  default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+  whether the series was pre-whitened, and the number of years the test used. The plots, the
+  PDF report and `Results.trends` then use these trends and say so. Off by default; the trend
+  file and every other table are unchanged. In the web app (#474) it is "Allow for
+  autocorrelation" in a workspace's index settings: every page that calls a trend significant
+  names the method, and the trends of all stations have a new last column, `autocorrelation`.
+- **A methods text and its references** (#414), on the Files of a workspace and of each
+  station: paragraphs for a paper that say what was calculated (the stations, their years and
+  variables, the quality thresholds, the break tests, the base period, the settings that are
+  not the default, and the trends), and the works they cite as BibTeX and RIS for Zotero and
+  other reference managers. It is built from `climpact_run.json` with fixed sentences and names
+  only what was done. It replaces the one sentence of "Copy methods text".
+  `climpact_run.json` now also has each station's variables, its own index settings and
+  whether it was tested for breaks.
+- **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
+  day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
+  and Rx5day of stations already run, and gives each level with its 95% profile likelihood
+  interval, never without. It refuses records of fewer than 30 years and return periods longer
+  than twice the record, and when the yearly values have a trend it also gives the levels in the
+  climate of the last year. Checked against R's extRemes. They describe one station's record and
+  are not a substitute for engineering design standards. Climpact for R has none.
+- **Compare an index opens at once with more than eight stations** (#489). Every page that
+  compares stations calculated all their trends again: about 9 seconds a page with ten
+  stations. Now only the first page does, in about 6 seconds.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

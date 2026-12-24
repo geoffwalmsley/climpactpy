@@ -12,13 +12,19 @@ R has no EHF definition on this screen: station runs always use Nairn and Fawcet
 ("NF13", the only definition ``climdex.hwEHF`` accepts); the page says so.
 
 Additions over R, all optional: the custom index can be left out (R always calculates
-it), and the plots and the zip file can be skipped (both on by default, as in R).
+it), the plots and the zip file can be skipped (both on by default, as in R), and the
+trends can allow for autocorrelation (off by default, #474), and the indices can be
+calculated over a season of the user's own too (off by default, #408).
 """
 
 from __future__ import annotations
 
 from django import forms
+from django.utils.dates import MONTHS
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
+
+from climpact_web.core import seasons
 
 CUSTOM_VARIABLES = [
     ("TN", _("TN, minimum temperature")),
@@ -55,6 +61,12 @@ PARAM_FIELDS = (
     "rnnmm",
     "spei_months",
 )
+
+# The months offered when a season is switched on: one that crosses the new year, which is
+# why most people want a season of their own.
+DEFAULT_SEASON = {"first": 11, "last": 3}
+
+TREND_METHOD = "zhang"  # climpact.config.TREND_METHODS's one method, without importing it
 
 
 def _days(label, help_text, initial, minimum=1, maximum=None, required_message=""):
@@ -93,6 +105,18 @@ def _degrees(label, help_text, initial):
     )
 
 
+def _month(label, initial):
+    return forms.TypedChoiceField(
+        label=label,
+        choices=list(MONTHS.items()),
+        coerce=int,
+        empty_value=None,
+        initial=initial,
+        required=False,
+        error_messages={"invalid_choice": _("Choose a month.")},
+    )
+
+
 class IndexParamsForm(forms.Form):
     """The index parameters, validated against the core's rules. ``warnings`` holds notes
     that do not stop the run (an extra time scale already calculated, and so on)."""
@@ -110,6 +134,8 @@ class IndexParamsForm(forms.Form):
         "rnnmm": ("rnnmm",),
         "spei_months": ("spei_months",),
         "custom": ("custom_enabled", "custom_variable", "custom_operator", "custom_threshold"),
+        "season": ("season_enabled", "season_first", "season_last"),
+        "trends": ("prewhiten",),
     }
 
     plot_title = forms.CharField(
@@ -187,6 +213,22 @@ class IndexParamsForm(forms.Form):
         widget=forms.NumberInput(attrs={"step": "any", "inputmode": "decimal"}),
     )
 
+    season_enabled = forms.BooleanField(
+        label=_("Also calculate over a season of your own"),
+        required=False,
+        initial=False,
+        help_text=_("Off in Climpact for R. The annual and monthly values stay as they are."),
+    )
+    season_first = _month(_("First month"), DEFAULT_SEASON["first"])
+    season_last = _month(_("Last month"), DEFAULT_SEASON["last"])
+
+    prewhiten = forms.BooleanField(
+        label=_("Allow for autocorrelation"),
+        required=False,
+        initial=False,
+        help_text=_("Off in Climpact for R. Fewer trends are significant by chance."),
+    )
+
     plots = forms.BooleanField(
         label=_("Draw the plots"),
         help_text=_("Plots take about two thirds of the time."),
@@ -239,10 +281,34 @@ class IndexParamsForm(forms.Form):
                 self.add_error("custom_variable", _("Choose a variable."))
             if not data.get("custom_operator"):
                 self.add_error("custom_operator", _("Choose an operator."))
+        self._check_season(data)
         if all(name in data and data[name] is not None for name in PARAM_FIELDS):
             self._check_with_core(data)
         self._warnings(data)
         return data
+
+    def _check_season(self, data) -> None:
+        """The season's rule (:class:`climpact.config.Season`): 2 to 11 whole months. The
+        months of a season that is off are not checked."""
+        if not data.get("season_enabled"):
+            for name in ("season_first", "season_last"):
+                self._errors.pop(name, None)
+            return
+        months = [data.get(name) for name in ("season_first", "season_last")]
+        for name, month in zip(("season_first", "season_last"), months, strict=True):
+            if month is None and not self[name].errors:
+                self.add_error(name, _("Choose a month."))
+        if None in months:
+            return
+        n = seasons.length(*months)
+        if not 2 <= n <= 11:
+            text = ngettext(
+                "A season has 2 to 11 months. %(first)s to %(last)s is %(n)s month.",
+                "A season has 2 to 11 months. %(first)s to %(last)s is %(n)s months.",
+                n,
+            )
+            values = {"first": MONTHS[months[0]], "last": MONTHS[months[1]], "n": n}
+            self.add_error("season_last", text % values)
 
     def _check_with_core(self, data) -> None:
         """The core's own rules (R's ``validate_climdexInputParams``), so nothing the core
@@ -283,6 +349,14 @@ class IndexParamsForm(forms.Form):
 
     # ---- what the job is given -------------------------------------------------------
 
+    @staticmethod
+    def _season(data) -> dict | None:
+        """The season's first and last month, or None when it is off or not one."""
+        first, last = data.get("season_first"), data.get("season_last")
+        if not data.get("season_enabled") or not first or not last:
+            return None
+        return seasons.record(first, last) if 2 <= seasons.length(first, last) <= 11 else None
+
     def index_params(self, data=None):
         """The :class:`~climpact.config.IndexParams` of the cleaned data."""
         from climpact.config import CustomIndex, IndexParams
@@ -295,7 +369,12 @@ class IndexParamsForm(forms.Form):
                 operator=data.get("custom_operator") or ">",
                 threshold=float(data.get("custom_threshold") or 0.0),
             )
-        return IndexParams(**{name: data[name] for name in PARAM_FIELDS}, custom=custom)
+        return IndexParams(
+            **{name: data[name] for name in PARAM_FIELDS},
+            custom=custom,
+            season=seasons.from_record(self._season(data)),
+            trend_method=TREND_METHOD if data.get("prewhiten") else None,
+        )
 
     def job_params(self) -> dict:
         """The ``params`` of the ``station`` runner (``jobs.runners.index_params``)."""
@@ -310,6 +389,12 @@ class IndexParamsForm(forms.Form):
             if data.get("custom_enabled")
             else None
         )
+        # Only when they are on, so that the settings saved before #408 and #474 stay the
+        # same ones.
+        if season := self._season(data):
+            params["season"] = season
+        if data.get("prewhiten"):
+            params["trend_method"] = TREND_METHOD
         return params
 
 
@@ -326,6 +411,11 @@ def initial_from_params(
             initial["custom_variable"] = custom.get("variable", "TN")
             initial["custom_operator"] = custom.get("operator", ">")
             initial["custom_threshold"] = custom.get("threshold", 0.0)
+    season = params.get("season")
+    initial["season_enabled"] = bool(season)
+    initial["season_first"] = (season or DEFAULT_SEASON).get("first")
+    initial["season_last"] = (season or DEFAULT_SEASON).get("last")
+    initial["prewhiten"] = bool(params.get("trend_method"))
     initial["plot_title"] = plot_title
     initial["plots"] = plots
     initial["zip"] = zip

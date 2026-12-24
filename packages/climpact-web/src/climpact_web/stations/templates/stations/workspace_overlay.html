@@ -29,11 +29,12 @@ csv_url, compare_url, waiting).
     {% else %}
     <div class="overlay-page__head">
       <div class="overlay-page__title">
-        <p class="m-0 font-mono text-xs text-text-muted">{% if overlay.step == "month" %}{% if overlay.units %}{% blocktranslate with code=code units=overlay.units %}{{ code }} · {{ units }} · monthly values{% endblocktranslate %}{% else %}{% blocktranslate with code=code %}{{ code }} · monthly values{% endblocktranslate %}{% endif %}{% elif overlay.units %}{% blocktranslate with code=code units=overlay.units %}{{ code }} · {{ units }} · annual values{% endblocktranslate %}{% else %}{% blocktranslate with code=code %}{{ code }} · annual values{% endblocktranslate %}{% endif %}</p>
+        <p class="m-0 font-mono text-xs text-text-muted">{% if overlay.season %}{% if overlay.units %}{% blocktranslate with code=code units=overlay.units season=overlay.season %}{{ code }} · {{ units }} · {{ season }} values{% endblocktranslate %}{% else %}{% blocktranslate with code=code season=overlay.season %}{{ code }} · {{ season }} values{% endblocktranslate %}{% endif %}{% elif overlay.step == "month" %}{% if overlay.units %}{% blocktranslate with code=code units=overlay.units %}{{ code }} · {{ units }} · monthly values{% endblocktranslate %}{% else %}{% blocktranslate with code=code %}{{ code }} · monthly values{% endblocktranslate %}{% endif %}{% elif overlay.units %}{% blocktranslate with code=code units=overlay.units %}{{ code }} · {{ units }} · annual values{% endblocktranslate %}{% else %}{% blocktranslate with code=code %}{{ code }} · annual values{% endblocktranslate %}{% endif %}</p>
         <h2 id="overlay-title" class="m-0">{% include "components/index_name.html" with code=overlay.choice.code name=overlay.choice.title title=True %} <span class="overlay-page__where">{% translate "at each station" %}</span></h2>
       </div>
       <a class="button button--secondary button--sm" href="{{ csv_url }}" download>{% icon "download" %}<span>{% translate "CSV, all stations" %}</span></a>
     </div>
+    {% if periods %}<div class="trends__tools">{% include "stations/_period.html" %}</div>{% endif %}
     {% include "stations/_overlay_chart.html" %}
     {% endif %}
   </section>

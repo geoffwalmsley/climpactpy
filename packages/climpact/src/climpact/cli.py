@@ -609,6 +609,41 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sector.add_argument("--progress", action="store_true", help=_PROGRESS_HELP)
 
+    levels = commands.add_parser(
+        "return-levels",
+        help="how heavy the 1-in-50-year day of rain is, from stations already run",
+        description="Return levels of the hottest day (TXx) and the wettest day and five days "
+        "(Rx1day, Rx5day) of stations already run with `climpact run` or `climpact batch`: "
+        "the value exceeded once in so many years on average, with its 95% interval, from a "
+        "GEV distribution fitted to the yearly values. Writes "
+        "OUT/STATION/extremes/STATION_return_levels.csv and prints the levels. Climpact for R "
+        "has none. They describe one station's record, and are not a substitute for "
+        "engineering design standards.",
+    )
+    levels.add_argument("--out", type=Path, required=True, help="output folder of the runs")
+    levels.add_argument(
+        "--station",
+        nargs="+",
+        metavar="NAME",
+        help="the stations, by the name of their folder in OUT (default: every one)",
+    )
+    levels.add_argument(
+        "--index",
+        nargs="+",
+        default=["TXx", "Rx1day", "Rx5day"],
+        metavar="INDEX",
+        help="TXx, Rx1day or Rx5day (default: all three)",
+    )
+    levels.add_argument(
+        "--period",
+        nargs="+",
+        type=int,
+        default=[2, 5, 10, 20, 50, 100],
+        metavar="YEARS",
+        help="the return periods (default: 2 5 10 20 50 100); none is longer than twice the "
+        "years with a value",
+    )
+
     from climpact.tabular.command import add_arguments
 
     add_arguments(
@@ -665,7 +700,8 @@ def _trend_method_argument(parser) -> None:
         default=None,
         help="also write NAME_trend_prewhitened.csv: the trends of the yearly series with "
         "their lag-1 autocorrelation removed (zhang: the iterative pre-whitening of the R "
-        "package zyp), with their p-values; the trend file itself stays as R writes it "
+        "package zyp), with their p-values, and use them in the plots and the PDF report; the "
+        "trend file itself stays as R writes it "
         "(default: none)",
     )
 
@@ -1004,6 +1040,38 @@ def sector_correlation_command(args: argparse.Namespace, parser: argparse.Argume
     return 0
 
 
+def return_levels_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """``climpact return-levels`` (:mod:`climpact.extremes`)."""
+    from climpact import extremes
+
+    if not args.out.is_dir():
+        parser.error(f"folder not found: {args.out}")
+    stations = args.station or sorted(
+        p.name for p in args.out.iterdir() if (p / "indices").is_dir()
+    )
+    if not stations:
+        parser.error(f"no stations in {args.out}: run `climpact run` first")
+    failed = False
+    for station in stations:
+        results = []
+        for index in args.index:
+            try:
+                results.append(
+                    extremes.station_return_levels(args.out, station, index, args.period)
+                )
+            except extremes.ReturnLevelError as exc:
+                print(f"{station}, {index}: {exc}", file=sys.stderr)
+        if not results:
+            failed = True
+            continue
+        path = extremes.write_return_levels(args.out, station, results)
+        for result in results:
+            print(extremes.summary(station, result))
+        print(f"Wrote {path}\n")
+    print(extremes.DISCLAIMER)
+    return 1 if failed else 0
+
+
 def _describe_option(option) -> str:
     text = f"{option.name} ({option.type.__name__}"
     text += ", required)" if option.required else f", default {option.default!r})"
@@ -1066,6 +1134,8 @@ def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return gridded_indices_command(args, parser)
     if args.command == "sector-correlation":
         return sector_correlation_command(args, parser)
+    if args.command == "return-levels":
+        return return_levels_command(args, parser)
     parser.error(f"unknown command {args.command!r}")  # pragma: no cover
     return 2
 

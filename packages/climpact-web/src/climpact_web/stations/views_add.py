@@ -645,6 +645,7 @@ def queue_batch(
     from climpact_web.stations.workspace import workspace_settings
 
     space = run.workspace
+    shared = workspace_settings(space)["params"]
     stations = run.report.get("stations", [])
 
     def job_file(station: dict) -> str:
@@ -662,7 +663,7 @@ def queue_batch(
         "data_dir": JOB_STATIONS,
         "base_start": space.base_start,
         "base_end": space.base_end,
-        "custom": workspace_settings(space)["params"]["custom"],
+        "custom": shared["custom"],
         "workers": run.workers,
         "plots": run.plots,
         "zip": True,
@@ -671,6 +672,9 @@ def queue_batch(
         "folder": run.folder_name,
         ADDED: True,  # the workspace's stations are added now (batch/fill.py)
     }
+    for name in ("season", "trend_method"):  # there only when they are on (#408, #474)
+        if shared.get(name):
+            params[name] = shared[name]
     if names:
         params["names"] = names
     job = create_job(request, "batch", params, files, title=title, change=change)

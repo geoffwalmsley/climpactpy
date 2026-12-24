@@ -43,13 +43,43 @@ is above or below a value. Choose the variable (TX, TN, TM, the mean temperature
 diurnal range, or precipitation), the comparison (<, ≤, >, ≥) and the value. Days with
 TX ≥ 40 °C are written `TXge40`, using lt, le, gt and ge for the comparisons.
 
+## A season of your own {#a-season-of-your-own}
+
+Besides each year and month, Climpact can calculate the indices over a season you choose,
+such as November to March or a crop's growing season. Climpact for R has no such seasons.
+Turn it on in a workspace's **Index settings**, under "Season", and choose the first and the
+last month: 2 to 11 whole months in a row. A workspace has one season, the same for all its
+stations.
+
+- **Its name.** A season that crosses the new year is named by both years: November 2000 to
+  March 2001 is **2000/01**. June to August 2000 is just 2000.
+- **Its values** come from the season's days only, as a yearly value comes from the year's.
+  TXx over November to March is the hottest day of those five months.
+- **Percentile thresholds stay those of the whole year**, for each day by its date, so TX90p
+  over a season counts the days that TX90p counts in those months.
+- **Spells are cut at the season's ends.** The longest dry spell of a season never reaches
+  outside it.
+- **Its trend** is Sen's slope over the seasons, one value per season. "Allow for
+  [autocorrelation](guide:trends#autocorrelation)" applies to it too.
+
+**No values over a season:** the growing season length (GSL) and the heatwaves, which have
+seasons of their own; SPI and SPEI, which have time scales; and TX95t, a threshold. The
+pages name them instead of showing their yearly values.
+
+On **Indices**, on the trend grid of all stations and on "Overlay the series", choose
+**Annual** or the season above the results. On an index's own page the season is beside
+Annual and Monthly.
+
 ## Missing data {#missing-data}
 
 The indices need nearly complete data, as in Climpact for R:
 
 - a **month** with more than **3** missing days has no monthly value;
 - a **year** with more than **15** missing days, or with any month missing, has no yearly
-  value.
+  value;
+- a **season of your own** with more than its share of those 15 days (5 months: 6 days), or
+  with any month missing, has no value. The first and last seasons are missing when the record
+  starts or ends inside them.
 
 Missing values are written as **-99.9** in the index files. Remove them before calculating
 with the values in a spreadsheet.
@@ -65,6 +95,7 @@ The results have one folder per kind of output, in the layout of Climpact for R:
 | Folder | Content |
 | --- | --- |
 | `indices` | one CSV file per index and time scale, such as `<station>_su_ANN.csv` (yearly) and `<station>_su_MON.csv` (monthly) |
+| `indices`, with a season | `<station>_su_NDJFM.csv`: the season's values, the letters being the first letters of its months (November to March) |
 | `plots` | a plot of each index, and all of them in `<station>_all_plots.pdf` |
 | `trend` | the trend of every index: see [Interpreting trends](guide:trends) |
 | `thres` | the percentile thresholds: see [the threshold file](guide:base-period#the-threshold-file) |

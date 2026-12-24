@@ -23,7 +23,7 @@ from xml.sax.saxutils import escape
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 from climpact_web.help.indices import index_for_output
 from climpact_web.stations import trend_grid, workspace_files
 
@@ -75,6 +75,7 @@ class Table:
     notes: list[str]
     intervals: bool = True
     left_out: list[str] = field(default_factory=list)  # stations without results
+    season: str = ""  # "November to March" when the trends are over the season (#408)
 
 
 # ---- making it ---------------------------------------------------------------------------------
@@ -96,28 +97,16 @@ def _cell(card, column: Column) -> Cell:
     )
 
 
-def _years(stations, columns: list[Column]) -> tuple[int, int, bool] | None:
-    """The first and last year of the trends, and whether they are the same for them all."""
-    spans = set()
-    for s in stations:
-        for c in columns:
-            card = s.cards.get(c.code)
-            plot = s.plots.get(card.main) if card is not None else None
-            if plot is not None and card.trend.get("valid") and len(plot.x):
-                spans.add((int(plot.x[0]), int(plot.x[-1])))
-    if not spans:
-        return None
-    return min(a for a, _b in spans), max(b for _a, b in spans), len(spans) == 1
-
-
-def caption(count: int, years, intervals: bool) -> str:
+def caption(count: int, years, intervals: bool, season: str = "") -> str:
     """ "Trends per decade in climate indices at 10 stations, 1961–2020 (Sen's slope, with its
-    95% confidence interval)." """
+    95% confidence interval)." Over a season its months come before the years."""
     text = ngettext(
         "Trends per decade in climate indices at %(count)s station",
         "Trends per decade in climate indices at %(count)s stations",
         count,
     ) % {"count": count}
+    if season:
+        text = _("%(text)s over %(season)s") % {"text": text, "season": season}
     if years is not None:
         first, last, same = years
         if same:
@@ -176,10 +165,14 @@ def table(
     base: tuple[int, int] | None,
     version: str,
     intervals: bool = True,
+    seasonal: bool = False,
 ) -> Table | None:
     """The table of the stations' indices ``wanted`` (else the grid's own), a row a station
-    with results, in the grid's order; None when no station has a trend."""
-    every = trend_grid._stations(items)
+    with results, in the grid's order; None when no station has a trend. ``seasonal`` gives
+    the season's trends, where a station has them, as in the grid."""
+    read = trend_grid.read(items, seasonal)
+    every = read.stations
+    season = seasons.description(read.season) if read.seasonal else ""
     stations = [s for s in every if s.has_results]
     choices = trend_grid.columns_for(trend_grid.available(every), wanted)
     if not stations or not choices:
@@ -194,14 +187,16 @@ def table(
         )
     rows = [Row(s.entry.name, [_cell(s.cards.get(c.code), c) for c in columns]) for s in stations]
     stale = [s.entry.name for s in stations if s.out_of_date]
+    years = trend_grid.years_of(read, [c.code for c in columns])
     methods = {getattr(s.entry.source.params, "trend_method", None) for s in stations} - {None}
     return Table(
         columns=columns,
         rows=rows,
-        caption=caption(len(rows), _years(stations, columns), intervals),
+        caption=caption(len(rows), years, intervals, season),
         notes=notes(rows, columns, base, stale, ", ".join(sorted(methods)), version),
         intervals=intervals,
         left_out=[s.entry.name for s in every if not s.has_results],
+        season=season,
     )
 
 

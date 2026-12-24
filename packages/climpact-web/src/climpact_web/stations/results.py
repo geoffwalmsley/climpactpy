@@ -12,6 +12,10 @@ the downloads hold:
 - the tables the core did not write because every value was missing (the job's
   ``skipped``), with the likely reason.
 
+With a season of the user's own (#408) each index that has one also has a card whose main
+series is the season's (:attr:`RunResults.seasonal`): the Indices, the trend grid and the
+overlay show either the annual values or the season's, never one as the other.
+
 Cards are grouped as the help's index catalogue (:mod:`climpact_web.help.indices`), and
 each card belongs to a theme (:mod:`climpact_web.stations.themes`: heat, cold, rain,
 drought, averages, growing season, the user's own index) for the filters and the hues.
@@ -27,14 +31,14 @@ from __future__ import annotations
 import re
 import threading
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from django.utils.translation import get_language, gettext_lazy
 from django.utils.translation import gettext as _
 
 from climpact_web.charts import data as chart_data
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 from climpact_web.help import indices as catalogue
 from climpact_web.stations import themes
 from climpact_web.stations.station_file import absent, codes_or
@@ -42,7 +46,7 @@ from climpact_web.stations.station_file import absent, codes_or
 # Sparklines: drawn in a 240 x 60 box (stretched to the card's width with
 # vector-effect: non-scaling-stroke); longer series are averaged into 240 columns.
 SPARK_WIDTH, SPARK_HEIGHT, SPARK_PAD = 240, 60, 4
-PER_DECADE = {"year": 10, "month": 120}
+PER_DECADE = chart_data.PER_DECADE
 
 
 def groups() -> list[tuple[str, str]]:
@@ -133,8 +137,24 @@ _CUSTOM = re.compile(r"^(TX|TN|TM|PR|DTR)(gt|ge|lt|le)-?\d+(\.\d+)?$")
 
 def card_key(series: str) -> str:
     """The card a series belongs to: ``day_of_txx_MON`` -> ``txx``,
-    ``3month_spi_MON`` -> ``3month_spi``, ``TX90-HWN_ANN`` -> ``TX90-HWN``."""
-    return _SUFFIX.sub("", series.removeprefix("day_of_"))
+    ``3month_spi_MON`` -> ``3month_spi``, ``TX90-HWN_ANN`` -> ``TX90-HWN``, and a
+    season's ``txx_NDJFM`` -> ``txx`` (#408)."""
+    return seasons.without_code(_SUFFIX.sub("", series.removeprefix("day_of_")))
+
+
+# The indices with no values over a season (climpact.products.seasons.season_index_names):
+# their definitions are of the whole year, of the days of the year or of months of their own.
+SEASONLESS = ("gsl", "tx95t", "hw", "hwEHF", "spei", "spi")
+
+
+def has_season(key: str) -> bool:
+    """Whether the core calculates the index of the card ``key`` over a season."""
+    info = _info_for(key)
+    return info is None or info.short not in SEASONLESS
+
+
+def seasonless_names() -> list[str]:
+    return [catalogue.by_short()[short].name for short in SEASONLESS]
 
 
 def display_name(key: str, info) -> str:
@@ -231,7 +251,9 @@ def signature(key: str) -> str:
     return info.short
 
 
-def series_label(name: str) -> str:
+def series_label(name: str, season=None) -> str:
+    if season is not None and seasons.code_of(name) == season.code:
+        return seasons.label(season)
     if name.startswith("day_of_"):
         return (
             _("Day of occurrence, monthly")
@@ -285,6 +307,7 @@ class Card:
     missing: int = 0
     daily: dict | None = None  # EHF and ECF daily tables
     order: int = 0
+    season: str = ""  # "Nov–Mar" when ``main`` is the season's series (#408)
 
     @property
     def help_topics(self) -> str:
@@ -339,13 +362,27 @@ class Card:
         return bool(self.trend and self.trend.get("significant"))
 
 
-def _x_label(step: str, x: float) -> str:
-    return chart_data._x_label(step, x)
+def method_text(trend, asked: str | None) -> str:
+    """How a trend was calculated, for the page that calls it significant. ``asked`` is the
+    run's ``trend_method`` (#474): it leaves the monthly series, and a series with no
+    autocorrelation, as they are."""
+    if not asked:
+        return _("Sen's slope (zyp)")
+    if trend.method is None:
+        return _("Sen's slope (zyp). Autocorrelation is removed from yearly values only")
+    if trend.prewhitened:
+        return _("Sen's slope (zyp), autocorrelation removed (%(method)s)") % {
+            "method": trend.method
+        }
+    return _("Sen's slope (zyp). There was no autocorrelation to remove (%(method)s)") % {
+        "method": trend.method
+    }
 
 
-def trend_summary(plot) -> dict | None:
+def trend_summary(plot, asked: str | None = None) -> dict | None:
     """The card's and detail page's trend: per decade, the 95% bounds, significance (the
-    interval excludes zero, as in the trends guide) and direction."""
+    interval excludes zero, as in the trends guide), direction and method (``asked``: the
+    run's ``trend_method``)."""
     trend = plot.trend
     if trend is None:
         return None
@@ -369,6 +406,9 @@ def trend_summary(plot) -> dict | None:
         "p_value": trend.p_value,
         "significant": significant,
         "direction": direction,
+        "method": trend.method or "",
+        "prewhitened": trend.prewhitened,
+        "method_text": method_text(trend, asked),
     }
 
 
@@ -450,7 +490,7 @@ def _latest(plot) -> dict | None:
             return {
                 "value": float(v),
                 "text": chart_data.number(float(v)),
-                "when": _x_label(plot.step, plot.x[i]),
+                "when": chart_data.when(plot, i),
             }
     return None
 
@@ -481,6 +521,26 @@ class RunResults:
     # missing ("TX or TN").
     not_measured: list[str] = field(default_factory=list)
     absent: str = ""
+    # The season's values (#408): the run's Season; the same indices with the season's
+    # series as each card's main one (None when no index has one); and the dates of the
+    # season's extremes, by series.
+    season: object = None
+    seasonal: RunResults | None = None
+    dates: dict = field(default_factory=dict)
+
+    @property
+    def season_label(self) -> str:
+        return seasons.label(self.season) if self.season is not None else ""
+
+    def over(self, seasonal: bool) -> RunResults:
+        """The results over the season when it is asked for and the run has them, else the
+        annual and monthly ones."""
+        return self.seasonal if seasonal and self.seasonal is not None else self
+
+    def any_card(self, key: str) -> Card | None:
+        """The card ``key``, or the season's when only the season has values."""
+        found = self.card(key)
+        return self.seasonal.card(key) if found is None and self.seasonal else found
 
     @property
     def spi_only(self) -> bool:
@@ -552,12 +612,26 @@ def _new_card(key: str, order: int) -> Card:
     )
 
 
+def _show(card: Card, plot, asked: str | None) -> None:
+    """Make ``plot`` the series the card shows."""
+    card.main = plot.name
+    card.definition = _definition(plot.description, card.key)
+    card.units = _units(plot)
+    card.trend = trend_summary(plot, asked)
+    card.spark = sparkline(plot.values, plot.bars, plot.trend)
+    card.latest = _latest(plot)
+    card.count = len(plot.values)
+    card.missing = int(sum(1 for v in plot.values if v != v))
+
+
 def build(
     source: RunSource, summary: dict | None = None, base: tuple[int, int] | None = None
 ) -> RunResults:
     """The cards of a run (uncached; see :func:`results_for`)."""
     from climpact.plots import index_plots
 
+    season = source.params.season
+    method = source.params.trend_method
     tables = chart_data._Tables(source.index_source)
     cards: dict[str, Card] = {}
     plots = {}
@@ -569,27 +643,40 @@ def build(
             card.series.append(
                 Series(
                     plot.name,
-                    series_label(plot.name),
-                    plot.step,
+                    series_label(plot.name, season),
+                    chart_data.step_of(plot),
                     plot.bars,
                     plot.description,
                     _units(plot),
                 )
             )
-    for card in cards.values():
+    seasonal: list[Card] = []
+    dates = {}
+    for key, card in list(cards.items()):
+        # Annual first, then the season (#408), monthly and the days of occurrence.
+        card.series.sort(
+            key=lambda s: (
+                s.name.startswith("day_of_"),
+                s.name.endswith("_MON"),
+                bool(plots[s.name].period),
+            )
+        )
         names = [s.name for s in card.series]
-        main = next((n for n in names if not n.startswith("day_of_")), names[0])
-        plot = plots[main]
-        card.main = main
-        card.definition = _definition(plot.description, card.key)
-        card.units = _units(plot)
-        card.trend = trend_summary(plot)
-        card.spark = sparkline(plot.values, plot.bars, plot.trend)
-        card.latest = _latest(plot)
-        card.count = len(plot.values)
-        card.missing = int(sum(1 for v in plot.values if v != v))
-        # Annual first, then monthly, then the days of occurrence.
-        card.series.sort(key=lambda s: (s.name.startswith("day_of_"), s.name.endswith("_MON")))
+        if of_season := next((n for n in names if plots[n].period), ""):
+            other = replace(card, season=seasons.label(season))
+            _show(other, plots[of_season], method)
+            seasonal.append(other)
+            table = tables[f"indices/{of_season}"]
+            if "ymd" in table:
+                dates[of_season] = [d if isinstance(d, str) else "" for d in table["ymd"]]
+        # The annual results never show a season's values: an index with no others has its
+        # card in the season's alone.
+        others = [n for n in names if n != of_season]
+        if not others:
+            del cards[key]
+            continue
+        main = next((n for n in others if not n.startswith("day_of_")), others[0])
+        _show(card, plots[main], method)
     for name in ("EHFdaily", "ECFdaily"):
         key = f"indices/{name}"
         if key in tables:
@@ -606,23 +693,37 @@ def build(
             card.count = card.daily["days"]
             card.missing = card.daily["missing"]
             cards[name] = card
-    skipped = skipped_tables(source.skipped, summary, base)
+    skipped, not_measured, without = _no_values(source.skipped, summary, base)
+    ordered = sorted(cards.values(), key=lambda c: c.order)
+    results = RunResults(ordered, plots, skipped, not_measured, without, season, dates=dates)
+    if seasonal:
+        skipped, not_measured, without = _no_values(source.skipped, summary, base, season)
+        results.seasonal = RunResults(
+            sorted(seasonal, key=lambda c: c.order),
+            plots,
+            skipped,
+            not_measured,
+            without,
+            season,
+            dates=dates,
+        )
+    return results
+
+
+def _no_values(keys, summary, base, season=None) -> tuple[list[dict], list[str], str]:
+    """The indices without a table (:class:`RunResults`'s ``skipped``, ``not_measured`` and
+    ``absent``): the annual and monthly ones, or the ``season``'s."""
+    skipped = skipped_tables(keys, summary, base, season)
     not_measured = []
     if without := absent(summary):
         not_measured = [s["name"] for s in skipped if s["not_measured"]]
         # R writes no file for these either, and the core does not list them as skipped.
-        for short in ("hw", "hwEHF", "spei"):
+        for short in ("hw", "hwEHF", "spei") if season is None else ():
             info = catalogue.by_short()[short]
             if set(needs(info)) & set(without):
                 not_measured.append(info.name)
         skipped = [s for s in skipped if not s["not_measured"]]
-    return RunResults(
-        sorted(cards.values(), key=lambda c: c.order),
-        plots,
-        skipped,
-        not_measured,
-        codes_or(without),
-    )
+    return skipped, not_measured, codes_or(without)
 
 
 def daily_summary(table) -> dict:
@@ -682,9 +783,12 @@ def not_measured(summary: dict | None, key: str) -> str:
     return codes_or([v for v in needs(_info_for(key), key) if v in without])
 
 
-def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> list[dict]:
+def skipped_tables(
+    keys, summary: dict | None, base: tuple[int, int] | None, season=None
+) -> list[dict]:
     """The index tables the core did not write (every value missing, as R's
-    ``write.index.csv``), one entry per index with its tables and the likely reason."""
+    ``write.index.csv``), one entry per index with its tables and the likely reason: the
+    annual, monthly and daily ones, or the ``season``'s alone (#408)."""
     from climpact_web.stations.forms import MIN_BASE_DAYS
     from climpact_web.stations.station_file import base_period_days
 
@@ -693,6 +797,8 @@ def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> 
         if not output.startswith("indices/"):
             continue
         name = output.removeprefix("indices/")
+        if bool(seasons.code_of(name)) != (season is not None):
+            continue
         key = card_key(name)
         info = _info_for(key)
         entry = by_key.setdefault(
@@ -724,6 +830,11 @@ def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> 
                 "It compares days with percentiles of the base period, and the data cover "
                 "less than a year of the base period, so the percentiles could not be "
                 "calculated."
+            )
+        elif season is not None:
+            entry["reason"] = _(
+                "Every value is missing: no season had enough data under the season's "
+                "missing-data rule."
             )
         else:
             entry["reason"] = _(

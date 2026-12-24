@@ -681,15 +681,18 @@ def test_setup_validation(client, tmp_path):
 
 
 def thresholds_file(path: Path) -> Path:
-    """A small file shaped as a thresholds run writes it (a thresholds variable, the base
-    period in the global attributes)."""
+    """A small file shaped as a thresholds run writes it (the thresholds variables, the
+    base period in the global attributes)."""
+    from climpact.gridded.indices import THRESHOLD_FILE_VARIABLES
+
     with netCDF4.Dataset(path, "w") as nc:
         nc.base_period = "1971-2000"
         for dim, n in (("time", 365), ("lat", 2), ("lon", 2)):
             nc.createDimension(dim, n)
             nc.createVariable(dim, "f8", (dim,))[:] = np.arange(n)
         nc.variables["time"].units = "days since 1986-01-01"
-        nc.createVariable("tx90thresh", "f4", ("time", "lat", "lon"))[:] = 1.0
+        for name in THRESHOLD_FILE_VARIABLES:
+            nc.createVariable(name, "f4", ("time", "lat", "lon"))[:] = 1.0
     return path
 
 

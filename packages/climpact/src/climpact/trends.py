@@ -419,6 +419,10 @@ class PlotTrend:
     ``slope``, ``lower`` and ``upper`` are those of the trend file (:func:`sen_trend`);
     ``intercept`` is ``zyp.sen``'s (the median of ``y - slope x``) with ``x`` counted from
     0 at the first value of the series; ``p_value`` is :func:`mann_kendall_p`.
+
+    With a ``method`` (``IndexParams.trend_method``, not in R) they are those of the series
+    without its autocorrelation, and ``used`` is the number of values left to test: fewer
+    than ``values`` when the series was pre-whitened.
     """
 
     lower: float
@@ -426,16 +430,28 @@ class PlotTrend:
     upper: float
     intercept: float
     p_value: float
+    method: str | None = None  # what allowed for autocorrelation (TREND_METHODS), if anything
+    values: int = 0  # the values the series has
+    used: int = 0  # those the trend was calculated on
 
     @property
     def valid(self) -> bool:
         return not math.isnan(self.slope)
 
+    @property
+    def prewhitened(self) -> bool:
+        """Whether autocorrelation was removed (each time costs at least one value)."""
+        return self.used < self.values
 
-def plot_trend(values: Sequence[float]) -> PlotTrend:
+
+def plot_trend(values: Sequence[float], method: str | None = None) -> PlotTrend:
     """Sen's slope, its bounds, intercept and Mann-Kendall p-value of a plotted series.
 
     All are missing when ``min_trend_data`` fails, as R prints "NO LINEAR TREND" then.
+    ``method`` pre-whitens the series first (:func:`prewhitened_trend`), for a series with
+    a value a year. Where zyp gives a pre-whitened series no trend (a constant one, or one
+    with fewer than three values that are not zero) the trend is the series' own, which is
+    never significant: its slope is 0 and so is at least one of its bounds.
     """
     y1 = np.asarray(values, dtype=float)
     lower, slope, upper = sen_trend(y1)
@@ -443,5 +459,11 @@ def plot_trend(values: Sequence[float]) -> PlotTrend:
         return PlotTrend(math.nan, math.nan, math.nan, math.nan, math.nan)
     keep = ~np.isnan(y1)
     x = np.arange(len(y1), dtype=float)[keep]
+    p_value, used = None, len(x)
+    if method is not None and (found := prewhitened_trend(y1, method)).valid:
+        lower, slope, upper = found.lower, found.slope, found.upper
+        p_value, used = found.p_value, found.used
     intercept = r_median(y1[keep] - slope * x)
-    return PlotTrend(lower, slope, upper, intercept, mann_kendall_p(y1))
+    if p_value is None:
+        p_value = mann_kendall_p(y1)
+    return PlotTrend(lower, slope, upper, intercept, p_value, method, len(x), used)

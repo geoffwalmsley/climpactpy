@@ -244,6 +244,34 @@ def trend_file(run: StationRun, tables: Mapping[str, pd.DataFrame]) -> dict[str,
     return {"trend/trend": pd.DataFrame(writer.rows, columns=list(COLUMNS))}
 
 
+def _missing_prewhitened(method: str) -> Trend:
+    return (*NA_TREND, np.nan, None, np.nan, np.nan, method)
+
+
+def prewhitened_fields(values: np.ndarray, method: str) -> Trend:
+    """The fields of a series after the first four of ``PREWHITENED_COLUMNS``."""
+    result = prewhitened_trend(values, method)
+    if not result.valid:
+        return _missing_prewhitened(method)
+    present = int(np.count_nonzero(~np.isnan(np.asarray(values, dtype=float))))
+    return (
+        result.lower,
+        result.slope,
+        result.upper,
+        result.p_value,
+        "yes" if result.used < present else "no",  # every pre-whitening loses a value
+        result.autocorrelation,
+        float(result.used),
+        method,
+    )
+
+
+def prewhitened_table(rows: list[tuple], description: str) -> pd.DataFrame:
+    """Rows of ``PREWHITENED_COLUMNS`` as the file writes them."""
+    table = pd.DataFrame(rows, columns=list(PREWHITENED_COLUMNS))
+    return with_file_format(table, FileFormat(description, sep=",", na="NA"))
+
+
 @derived
 def prewhitened_trend_file(
     run: StationRun, tables: Mapping[str, pd.DataFrame]
@@ -271,28 +299,14 @@ def prewhitened_trend_file(
     method = run.params.trend_method
     if method is None:
         return {}
-
-    def trend(values: np.ndarray) -> Trend:
-        result = prewhitened_trend(values, method)
-        if not result.valid:
-            return missing
-        present = int(np.count_nonzero(~np.isnan(np.asarray(values, dtype=float))))
-        return (
-            result.lower,
-            result.slope,
-            result.upper,
-            result.p_value,
-            "yes" if result.used < present else "no",  # every pre-whitening loses a value
-            result.autocorrelation,
-            float(result.used),
-            method,
-        )
-
-    missing = (*NA_TREND, np.nan, None, np.nan, np.nan, method)
     years = pd.DatetimeIndex(run.data.time.values).year
-    writer = _TrendWriter(int(years[0]), int(years[-1]), trend, missing, yearly=True)
+    writer = _TrendWriter(
+        int(years[0]),
+        int(years[-1]),
+        lambda values: prewhitened_fields(values, method),
+        _missing_prewhitened(method),
+        yearly=True,
+    )
     _write_rows(writer, run, tables)
-    table = pd.DataFrame(writer.rows, columns=list(PREWHITENED_COLUMNS))
     description = f"Linear trend statistics of pre-whitened series (zyp, method {method})"
-    file_format = FileFormat(description, sep=",", na="NA")
-    return {"trend/trend_prewhitened": with_file_format(table, file_format)}
+    return {"trend/trend_prewhitened": prewhitened_table(writer.rows, description)}

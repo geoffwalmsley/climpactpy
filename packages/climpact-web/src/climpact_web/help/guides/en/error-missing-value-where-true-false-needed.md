@@ -33,4 +33,4 @@ An unknown name in `climpact gridded-indices --indices` stops with that name and
 names you can use. An index that needs a variable you do not have stops with both names:
 `spei needs maximum temperature and minimum temperature, which these data do not have`. Without
 `--indices`, the command calculates the indices your variables allow. On the Gridded pages you
-choose the indices from a list, and need all three variables.
+choose the indices from a list, which has only those your variables allow.

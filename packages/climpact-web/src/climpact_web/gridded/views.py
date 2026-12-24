@@ -353,12 +353,19 @@ def initial_setup(run: GriddedRun, summary: inspection.Summary) -> dict:
     from climpact.gridded.io import DEFAULT_MAX_VALUES
     from climpact_web.batch.forms import cpu_count
 
-    if run.options:
-        return {**run.options, **run.names}
+    offered = inspection.in_data(run.names)
+    names = {r: inspection.NOT_IN_DATA if n is None else n for r, n in run.names.items()}
+    if run.options.get("task"):  # not those of an upload kept from a start refused
+        initial = {**run.options, **names}
+        if set(initial.get("indices") or []) >= set(all_indices(offered)):
+            # Every index the variables allow: those left out are ticked too (hidden), so
+            # that choosing the missing variable later brings its indices with it (#447).
+            initial["indices"] = all_indices()
+        return initial
     start, end = default_base(summary.first_year, summary.last_year)
     institution, institution_id = SAMPLE_INSTITUTION if run.source == Source.SAMPLE else ("", "")
     return {
-        **run.names,
+        **names,
         "task": "indices",
         "thresholds_source": "compute",
         "base_start": start,
@@ -370,7 +377,7 @@ def initial_setup(run: GriddedRun, summary: inspection.Summary) -> dict:
         "indices": all_indices(),
         **{k: getattr(WRAPPER_PARAMS, k) for k in SetupForm.PARAMS},
         "workers": max(1, min(4, cpu_count() - 1)),
-        "max_values": default_max_values(summary, DEFAULT_MAX_VALUES),
+        "max_values": default_max_values(summary, DEFAULT_MAX_VALUES, len(offered)),
         "rechunk": "auto",
     }
 
@@ -378,34 +385,40 @@ def initial_setup(run: GriddedRun, summary: inspection.Summary) -> dict:
 PROGRESS_BLOCKS = 20  # aim for about this many blocks, so progress moves in small steps
 
 
-def default_max_values(summary: inspection.Summary, core_default: int) -> float:
+def default_max_values(summary: inspection.Summary, core_default: int, variables: int = 3) -> float:
     """Values read at once, in millions: the core's default (5 million), or less for a
     small grid, so that it is read in about :data:`PROGRESS_BLOCKS` blocks. Progress is
     reported after each block, so a grid of one or two blocks would show none for most
     of the run."""
-    total = summary.days * summary.cells * 3
+    total = summary.days * summary.cells * variables
     value = min(core_default, total / PROGRESS_BLOCKS) if total else core_default
     return max(0.1, round(value / 1e6, 1))
 
 
 def setup_form(run: GriddedRun, data=None, files=None) -> SetupForm:
     infos, _problems, summary = run_summary(run, _names_from(data) if data else None)
+    uploaded = run.options.get("thresholds_uploaded", "")
     return SetupForm(
         data,
         files,
         choices=inspection.variable_choices(infos),
         summary=summary,
         initial=None if data else initial_setup(run, summary),
-        thresholds_uploaded=run.options.get("thresholds_uploaded", ""),
+        thresholds_uploaded=uploaded,
+        thresholds_folder=run.thresholds_dir if uploaded else None,
     )
 
 
 def _names_from(data) -> dict:
-    return {role: (data.get(role) or "") for role in inspection.ROLES}
+    """The variables chosen in a posted form, as a run's names: None for one that is not
+    in the data (#447), "" for one still to be chosen."""
+    posted = {role: (data.get(role) or "") for role in inspection.ROLES}
+    return {r: None if name == inspection.NOT_IN_DATA else name for r, name in posted.items()}
 
 
-def outputs_preview(form: SetupForm, summary: inspection.Summary) -> dict:
-    """What the run will write: the number of index files and a few of their names."""
+def outputs_preview(form: SetupForm, summary: inspection.Summary, names: dict) -> dict:
+    """What the run will write: the number of index files and a few of their names, of
+    the indices the variables in the data allow (#447)."""
     from dataclasses import replace
 
     from climpact.gridded.indices import WRAPPER_PARAMS, index_files
@@ -418,7 +431,7 @@ def outputs_preview(form: SetupForm, summary: inspection.Summary) -> dict:
             values[key] = value
     try:
         params = replace(WRAPPER_PARAMS, **values)
-        specs = index_files(params)
+        specs = index_files(params, inspection.in_data(names))
     except (TypeError, ValueError):
         return {}
     chosen = set(data.get("indices") or []) if data else set()
@@ -443,11 +456,12 @@ def setup_context(request, run: GriddedRun, form: SetupForm, preflight_error: st
     names = _names_from(form.data) if form.is_bound else run.names
     infos, problems, summary = run_summary(run, names)
     local = not settings.IS_HOSTED
-    outputs = outputs_preview(form, summary)
+    outputs = outputs_preview(form, summary, names)
     page = setup_page.build(
         run,
         form,
         infos,
+        names,
         problems,
         summary,
         outputs,
@@ -504,12 +518,15 @@ def browse_start(request, run: GriddedRun, typed: str) -> Path:
     return chooser_folder(request, None, files)[0]
 
 
-def browse_context(run: GriddedRun, field: str, folder: Path, error="", typed=None) -> dict:
-    """The folder listing (gridded/_listing.html) under the field Browse fills."""
+def browse_context(
+    run: GriddedRun, field: str, folder: Path, names: dict, error="", typed=None
+) -> dict:
+    """The folder listing (gridded/_listing.html) under the field Browse fills; ``names``
+    are the variables chosen, whose thresholds a thresholds file must have (#447)."""
     pick = BROWSE_FIELDS[field]
     return {
         "browsing": field,
-        "browse": listing.picking(folder, pick),
+        "browse": listing.picking(folder, pick, inspection.in_data(names)),
         "pick": pick,
         "pick_field": field,
         "folder_value": typed if error and typed else str(folder),
@@ -548,7 +565,7 @@ def setup_browse(request, run: GriddedRun, action: str):
             folder, error = chooser_folder(request, target, data.get("current"))
         else:
             folder = browse_start(request, run, data.get(field, ""))
-        browse = browse_context(run, field, folder, error, typed)
+        browse = browse_context(run, field, folder, _names_from(data), error, typed)
         if request.headers.get("HX-Request"):
             return render(request, "gridded/_listing.html", browse)
     form = setup_form(run, data)
@@ -697,10 +714,11 @@ def queue_jobs(request, run: GriddedRun, options: dict, names: dict, pending: bo
             )
         if task in ("indices", "both"):
             chosen = o.get("indices") or []
+            offered = inspection.in_data(names)
             params = {
                 **common,
                 "template": o.get("template") or "",
-                "indices": None if set(chosen) >= set(all_indices()) else chosen,
+                "indices": None if set(chosen) >= set(all_indices(offered)) else chosen,
                 "thresholds_file": o.get("thresholds_file") or None,
                 "params": {k: o[k] for k in SetupForm.PARAMS},
             }

@@ -15,12 +15,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from climpact.api import Results
 from climpact.batch import BatchStation, run_batch, run_station
 from climpact.cli import main
-from climpact.config import TREND_METHODS, IndexParams, StationMetadata
+from climpact.config import TREND_METHODS, IndexParams, Season, StationMetadata
 from climpact.io.climpact_csv import read_climpact_csv
 from climpact.modules import run_pipeline
-from climpact.products.trends import COLUMNS, PREWHITENED_COLUMNS
+from climpact.plots import index_plots
+from climpact.products.trends import COLUMNS, PREWHITENED_COLUMNS, _value_column
 from climpact.station import load_station
 from climpact.trends import (
     PREWHITENING_METHODS,
@@ -245,6 +247,76 @@ def test_a_series_left_as_it_is_has_the_trend_files_trend(tables):
         else:
             assert row["Values used"] < present and row["Pre-whitened"] == "yes"
     assert kept > 5
+
+
+def test_the_plots_and_the_results_use_the_methods_trends(sydney, tables):
+    """The yearly plots' trends are those of the file, and the monthly ones stay R's."""
+    plain, with_method = tables
+    params = replace(sydney.params, trend_method="zhang")
+    before = {p.name: p for _, g in index_plots(plain, sydney.params) for p in g}
+    after = {p.name: p for _, g in index_plots(with_method, params) for p in g}
+    assert list(after) == list(before)
+    file = with_method["trend/trend_prewhitened"].set_index(["Index", "Frequency"])
+    whitened = 0
+    for name, plot in after.items():
+        trend, old = plot.trend, before[name].trend
+        if trend is None or plot.step != "year":
+            assert trend == old, name  # monthly series, tx95t and the days of occurrence
+            continue
+        if not trend.valid:
+            assert not old.valid
+            continue
+        assert trend.method == "zhang"
+        assert old.method is None
+        index = name.removesuffix("_ANN")
+        if (index, "annual") not in file.index:
+            assert "-" in index, name  # the heatwaves, which the trend file leaves out
+        elif np.isnan(file.loc[(index, "annual"), "Slope"]):
+            # zyp gives a constant series no trend: it keeps its own, which is never significant.
+            assert (trend.slope, trend.lower) == (0, 0) and trend.used == trend.values
+        else:
+            row = file.loc[(index, "annual")]
+            assert (trend.lower, trend.slope, trend.upper, trend.p_value, trend.used) == tuple(
+                row[["Lower bound", "Slope", "Upper bound", "P-value", "Values used"]]
+            )
+            assert trend.prewhitened == (row["Pre-whitened"] == "yes")
+        if trend.prewhitened:
+            whitened += 1
+            middle = np.nanmedian(plot.values - trend.slope * np.arange(len(plot.values)))
+            assert trend.intercept == pytest.approx(middle)
+    assert whitened > 20
+    results = Results(replace(sydney, params=params), with_method).trends
+    assert results.loc["txx", "slope"] == 10 * after["txx_ANN"].trend.slope
+
+
+def test_the_report_names_the_method(tables):
+    from climpact.report import _indices, _trend_rows
+
+    _, with_method = tables
+    params = IndexParams(trend_method="zhang")
+    index = next(ix for ix in _indices(with_method, params)[0] if ix.key == "txx")
+    file = with_method["trend/trend_prewhitened"].set_index(["Index", "Frequency"])
+    rows = {
+        r.label.split(" ")[0]: r
+        for r in _trend_rows(
+            index, with_method["trend/trend"], with_method["trend/trend_prewhitened"]
+        )
+    }
+    assert rows["DJF"].slope == file.loc[("txx", "DJF"), "Slope"]
+    assert rows["DJF"].p_value == file.loc[("txx", "DJF"), "P-value"]
+
+
+def test_a_season_has_a_file_too(sydney):
+    params = replace(sydney.params, trend_method="zhang", season=Season(11, 3))
+    tables = run_pipeline(replace(sydney, params=params)).tables
+    plain, table = tables["trend/trend_NDJFM"], tables["trend/trend_NDJFM_prewhitened"]
+    assert tuple(table.columns) == PREWHITENED_COLUMNS
+    assert list(table["Index"]) == list(plain["Index"])
+    assert set(table["Frequency"]) == {"NDJFM"}
+    row = table.set_index("Index").loc["txx"]
+    values = tables["indices/txx_NDJFM"]
+    expected = zyp_zhang(_value_column(values))
+    assert (row["Slope"], row["P-value"]) == (expected.slope, expected.p_value)
 
 
 def test_no_method_no_file(tables):

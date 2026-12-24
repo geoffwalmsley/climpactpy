@@ -6,6 +6,8 @@ hairlines (Files, Variables, What to calculate, Base period, Indices, Output fil
 Computing closed) beside the summary panel at the inline end, which is the check and holds
 the one Start button. As the form changes, htmx posts it to gridded:checks and swaps in the
 panel (gridded/_summary.html) with the parts of the form that follow it, out of band;
+the indices that need a variable said to be Not in my data are hidden by the stylesheet
+(data-needs, #447);
 without JavaScript the form posts and the page draws the same panel. Before the run
 starts: "Gridded / New run / set-up" over the run's name as the h1, with Rename, and
 "Choose other files". Once it has started, the run's Set-up tab (#289): the run's context
@@ -40,13 +42,13 @@ Context from views.setup_context (and views.browse_context while browsing).
 
         <section class="gridded-setup__section" aria-labelledby="variables-title">
           <h2 id="variables-title" class="gridded-setup__heading">{% translate "Variables" %}</h2>
-          <p class="gridded-setup__hint">{% translate "Which variable is which. Climpact guessed from the names, standard names and units; change any that are wrong." %}</p>
+          <p class="gridded-setup__hint">{% translate "Which variable is which. Climpact guessed from the names, standard names and units; change any that are wrong, and choose “Not in my data” for one you do not have." %}</p>
           <div class="table-wrap table-wrap--data" role="region" aria-labelledby="variables-caption" tabindex="0">
             <table class="table table--data gridded-vars">
-              <caption id="variables-caption" class="sr-only">{% translate "The variables Climpact needs, the variable chosen for each, its units and how Climpact reads them" %}</caption>
+              <caption id="variables-caption" class="sr-only">{% translate "The variables Climpact uses, the variable chosen for each, its units and how Climpact reads them" %}</caption>
               <thead>
                 <tr>
-                  <th scope="col" class="gridded-vars__role">{% translate "Climpact needs" %}</th>
+                  <th scope="col" class="gridded-vars__role">{% translate "Climpact uses" %}</th>
                   <th scope="col" class="gridded-vars__choice">{% translate "Variable in the files" %}</th>
                   <th scope="col">{% translate "Units in the file" %}</th>
                   <th scope="col">{% translate "Read as" %}</th>
@@ -65,6 +67,11 @@ Context from views.setup_context (and views.browse_context while browsing).
             </table>
           </div>
           {% include "gridded/_units_help.html" %}
+          {% include "gridded/_left_out.html" %}
+          <details class="disclosure gridded-left-out__more">
+            <summary>{% translate "Which indices are left out" %}{% icon "chevron-down" %}</summary>
+            {% include "gridded/_left_out_list.html" %}
+          </details>
           {% include "gridded/_together.html" %}
         </section>
 
@@ -124,10 +131,10 @@ Context from views.setup_context (and views.browse_context while browsing).
           {% with field=form.indices %}{% include "components/field_errors.html" %}{% endwith %}
           <div class="gridded-indices">
             {% for group in index_groups %}
-            <fieldset class="gridded-indices__group">
-              <legend>{{ group.label }} <span class="gridded-setup__sep font-mono">{{ group.items|length }}</span></legend>
+            <fieldset class="gridded-indices__group" data-needs="{{ group.needs }}">
+              <legend>{{ group.label }} {% include "gridded/_group_count.html" %}</legend>
               {% for item in group.items %}
-              <label class="gridded-indices__item" title="{{ item.code }} {{ item.name }}"><input type="checkbox" name="indices" value="{{ item.value }}"{% if item.checked %} checked{% endif %}{% if item.slow %} data-slow{% endif %}> <span class="gridded-indices__code">{{ item.code }}</span> <span class="gridded-indices__name">{{ item.name }}</span>{% if item.slow %} <span class="gridded-indices__slow">{% translate "slow" %}</span>{% endif %}</label>
+              <label class="gridded-indices__item"{% if item.needs %} data-needs="{{ item.needs }}"{% endif %} title="{{ item.code }} {{ item.name }}"><input type="checkbox" name="indices" value="{{ item.value }}"{% if item.checked %} checked{% endif %}{% if item.slow %} data-slow{% endif %}> <span class="gridded-indices__code">{{ item.code }}</span> <span class="gridded-indices__name">{{ item.name }}</span>{% if item.slow %} <span class="gridded-indices__slow">{% translate "slow" %}</span>{% endif %}</label>
               {% endfor %}
             </fieldset>
             {% endfor %}

@@ -1,0 +1,28 @@
+{% load i18n %}{% comment %}
+The methods text and references (#414, stations/methods.py), on a workspace's Files and a
+station's: the paragraphs with a Copy button (js/copy.js; without JavaScript they are
+there to select), what to check before using them, the references, and all of it to
+download. Context: views_files.methods_context.
+{% endcomment %}
+<section class="page-section stack stack--sm mt-8" id="methods" aria-labelledby="methods-title" data-copy>
+  <div class="section-header">
+    <h2 id="methods-title">{% translate "Methods text" %}</h2>
+    <p class="section-header__note ms-auto text-sm"><button type="button" class="link-button" data-copy-button data-copied="{% translate 'Methods text copied' %}" hidden>{% translate "Copy methods text" %}</button></p>
+  </div>
+  <p class="m-0 text-sm text-text-muted">{% translate "Written from the settings and files of this calculation, for a paper or a report. Check it and change what you need: you are responsible for what you publish." %}</p>
+  <div class="border border-border rounded-sm bg-surface p-5 stack">
+    {% for paragraph in methods %}<p class="max-w-prose" data-copy-text>{{ paragraph }}</p>
+    {% endfor %}
+  </div>
+  <div class="mt-4 max-w-prose text-sm">
+    <h3 class="m-0 text-base">{% translate "Before you use it" %}</h3>
+    <ul>{% for note in methods_notes %}<li>{{ note }}</li>{% endfor %}</ul>
+  </div>
+  <details class="disclosure">
+    <summary><span>{% translate "References" %}</span> <span class="text-sm text-text-muted">{{ methods_references|length }}</span></summary>
+    <div class="disclosure__body text-sm">
+      <ul>{% for work in methods_references %}<li>{{ work.text }}</li>{% endfor %}</ul>
+    </div>
+  </details>
+  <p class="m-0 flex flex-wrap gap-x-3 gap-y-2 text-sm"><span>{% translate "Download:" %}</span> <a href="{{ methods_files.methods }}" download>{% translate "text" %}</a> <a href="{{ methods_files.bibtex }}" download>{% translate "references (BibTeX)" %}</a> <a href="{{ methods_files.ris }}" download>{% translate "references (RIS)" %}</a></p>
+</section>

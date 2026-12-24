@@ -147,9 +147,17 @@
     gap: --spacing(5);
   }
 
+  /* The grid over the map (#412), beside the plot. */
+  .trends__main {
+    display: grid;
+    flex: 999 1 40rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: --spacing(5);
+    min-inline-size: 0;
+  }
+
   /* The grid scrolls inside its own frame when it has many columns, never the page. */
   .trend-grid-wrap {
-    flex: 999 1 40rem;
     min-inline-size: 0;
     overflow-x: auto;
   }
@@ -412,6 +420,144 @@
     font-family: var(--font-mono);
     font-size: 13px;
     font-variant-numeric: tabular-nums;
+  }
+
+  /* == The map (#412; stations/_trend_map.html): the selected column where the stations
+     are. A triangle's direction, size and fill carry the trend; its colour repeats the
+     direction. == */
+  .trend-map {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: --spacing(2);
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  .trend-map__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: --spacing(1) --spacing(4);
+  }
+
+  /* On a phone the map scrolls inside its frame, so that its names stay readable. */
+  .trend-map__frame {
+    overflow-x: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-sunken);
+  }
+
+  .trend-map__svg {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 44rem;
+    block-size: auto;
+    direction: ltr;
+  }
+
+  .trend-map__svg [hidden] {
+    display: none;
+  }
+
+  .trend-map__coast,
+  .trend-map__leader,
+  .trend-map__place {
+    fill: none;
+    pointer-events: none;
+  }
+
+  .trend-map__coast {
+    stroke: var(--color-border-strong);
+    stroke-linejoin: round;
+  }
+
+  .trend-map__leader {
+    stroke: var(--color-text-muted);
+  }
+
+  .trend-map__place {
+    stroke: var(--color-text);
+    stroke-linecap: round;
+    stroke-width: 4;
+  }
+
+  .trend-map__name {
+    fill: var(--color-text);
+    font-size: 12px;
+    paint-order: stroke;
+    pointer-events: none;
+    stroke: var(--color-surface-sunken);
+    stroke-linejoin: round;
+    stroke-width: 3px;
+  }
+
+  .trend-mark {
+    fill: var(--color-surface);
+    stroke: var(--color-text-muted);
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+  }
+
+  a:hover > .trend-mark {
+    stroke: var(--color-text);
+  }
+
+  .trend-mark--increase,
+  .trend-mark--decrease {
+    stroke: var(--color-text);
+    stroke-width: 0.8;
+  }
+
+  .trend-mark--increase {
+    fill: var(--chart-increase-2);
+  }
+
+  .trend-mark--decrease {
+    fill: var(--chart-decrease-2);
+  }
+
+  .trend-mark--increase-hollow {
+    stroke: var(--chart-increase-2);
+  }
+
+  .trend-mark--decrease-hollow {
+    stroke: var(--chart-decrease-2);
+  }
+
+  .trend-mark--none {
+    fill: none;
+  }
+
+  .trend-map__key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: --spacing(1) --spacing(4);
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+  }
+
+  .trend-map__key[hidden] {
+    display: none;
+  }
+
+  .trend-map__item {
+    display: inline-flex;
+    align-items: center;
+    gap: --spacing(1.5);
+  }
+
+  .trend-map__item svg {
+    flex: none;
+  }
+
+  @media (forced-colors: active) {
+    .trend-mark--increase,
+    .trend-mark--decrease {
+      fill: CanvasText;
+    }
   }
 
   /* == The trend table (#415; stations/workspace_table.html), as it will be in the paper:

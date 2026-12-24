@@ -41,8 +41,9 @@ a file's variables, units and calendar. NCO (`ncrename`, `ncatted`) and CDO help
 and units.
 
 The [gridded input files](guide:format-gridded-inputs) page has the specification on its
-own. Only have precipitation, or only temperature? The pages here need all three variables, but
-the command line does [not](guide:format-gridded-inputs#some-variables).
+own. Only have precipitation, or only temperature? Choose **Not in my data** for the variable
+you do not have, and Climpact calculates [the indices the others
+allow](guide:format-gridded-inputs#some-variables).
 
 Climpact for R's sample grid, `climpact.sampledata.gridded.1991-2010.nc` (24 by 19 cells
 over Australia, 1991 to 2010), is a quick test. **Use the sample grid** on Gridded (**Try the sample grid** on New
@@ -50,7 +51,9 @@ gridded run) loads a 3 by 4 cut of it in one click.
 
 After you choose the files, the set-up page shows what each holds (variables, grid,
 dates, calendar and size; **Header** shows a file's whole header, as `ncdump -h` prints
-it) and guesses which variable is which; check the guess before you go on. Each variable
+it) and guesses which variable is which; check the guess before you go on. If a variable is not
+in your data, a sentence under the table says which indices are left out, and **Which indices are
+left out** lists them. Each variable
 shows its units and how Climpact reads them, for example kelvin as °C (K − 273.15) or
 kg m-2 s-1 as mm/day (× 86400), so no unit is converted without your seeing it. Units
 it cannot read, such as ERA5's precipitation in metres, are explained there with a CDO
@@ -82,7 +85,9 @@ base-period years, such as a projection for 2050-2080, use the thresholds of ano
    (for example 1981-2010);
 2. calculate the indices of the future files, giving that thresholds file.
 
-Both runs then use the same thresholds, so the indices are comparable. If your data cover
+Both runs then use the same thresholds, so the indices are comparable. The thresholds file needs
+the thresholds of every variable the future files have: one made from precipitation alone works
+for precipitation alone. If your data cover
 the base period, you do not need a thresholds file.
 
 ## Output files {#output-files}

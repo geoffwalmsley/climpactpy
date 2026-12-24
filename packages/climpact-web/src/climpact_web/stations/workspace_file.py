@@ -65,12 +65,16 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from climpact_web.batch import check
-from climpact_web.stations import archive_files, workspace
+from climpact_web.core import seasons
+from climpact_web.stations import archive_files, usage, workspace
 from climpact_web.stations.models import Station, Workspace
 
 FILE_NAME = "climpact_workspace.zip"
 FORMAT = "climpact-workspace"
-FORMAT_VERSION = 2  # 2: break detection's settings and station history file (#367)
+# 2: break detection's settings and station history file (#367). 3: trends that allow for
+# autocorrelation (#474). 4: a season of the user's own (#408). A file has the lowest
+# format that says what it holds, so an older version opens the others.
+FORMAT_VERSION = 4
 MANIFEST = "workspace.json"
 HISTORY = "station_history.csv"
 METADATA = "metadata.txt"
@@ -174,17 +178,24 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
                 **_source(station),
             }
         )
+    chosen = settings_record(space)
     return {
         "format": FORMAT,
-        "format_version": FORMAT_VERSION,
+        "format_version": _format_version(chosen["indices"]["params"]),
         "software": (
             f"climpact {workspace.core_version()} (Python port of Climpact {CLIMPACT_VERSION})"
         ),
         "created": created.astimezone(dt.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "name": space.name,
-        "settings": settings_record(space),
+        "settings": chosen,
         "stations": records,
     }
+
+
+def _format_version(params: dict) -> int:
+    if "season" in params:
+        return 4
+    return 3 if "trend_method" in params else 2
 
 
 def metadata_text(stations: list[Station]) -> str:
@@ -421,7 +432,11 @@ def check_settings(record) -> tuple[int, int, dict, dict]:
     from django import forms
 
     from climpact_web.stations.forms import QCParamsForm
-    from climpact_web.stations.forms_indices import IndexParamsForm, initial_from_params
+    from climpact_web.stations.forms_indices import (
+        TREND_METHOD,
+        IndexParamsForm,
+        initial_from_params,
+    )
 
     if not isinstance(record, dict):
         raise _damaged(_("its settings are missing."))
@@ -447,6 +462,14 @@ def check_settings(record) -> tuple[int, int, dict, dict]:
     custom = chosen["params"].get("custom")
     if custom is not None and not isinstance(custom, dict):
         raise _damaged(_("its custom index is not one."))
+    if chosen["params"].get("trend_method") not in (None, TREND_METHOD):
+        raise _damaged(_("its trend method is not known."))
+    try:
+        seasons.from_record(chosen["params"].get("season"))
+    except (KeyError, TypeError, ValueError):
+        raise _damaged(
+            _("its season is not one: a season is 2 to 11 months in a row, by number.")
+        ) from None
     title = chosen.get("plot_title", "")
     if not isinstance(title, str) or not all(
         isinstance(chosen.get(k, True), bool) for k in ("plots", "zip", "report")
@@ -791,6 +814,7 @@ def open_into(request, opened: Opened) -> Workspace:
                 station.advance_to(Step.INDICES)
                 station.touch()
                 station.save()
+            usage.changed(space.pk)  # a new workspace, with stations at once (#379)
             return space
         change = add_many(request, run, rows)
         if space.qc_params:
@@ -806,6 +830,7 @@ def open_into(request, opened: Opened) -> Workspace:
             space.delete_files()
             space.delete()
         raise
+    usage.changed(space.pk)
     return space
 
 

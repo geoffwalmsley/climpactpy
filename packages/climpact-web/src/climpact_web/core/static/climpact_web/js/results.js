@@ -6,8 +6,7 @@
    ?show=; here the headers become buttons, the rows are filtered and sorted in place as
    the server would, aria-sort moves to the sorted column, the live line says how many
    rows show and how they are sorted, and a row's code shows its detail in place and
-   announces it (on a narrow screen focus moves to it, below the table, and "Back to the
-   list" returns it). No dependencies, no network requests. */
+   announces it (on a narrow screen focus moves to it, and "Back to the list" returns it). */
 (function () {
   "use strict";
 
@@ -31,6 +30,8 @@
     Array.prototype.slice.call(form.querySelectorAll("input[type=hidden]")).forEach(
       function (input) { input.remove(); }
     );
+    // Annual or the season's values (#408): two links, which keep the filters.
+    var periods = document.querySelectorAll("[data-period]");
     var shown = rows.filter(function (row) { return !row.hidden; }).length;
 
     function label(th) {
@@ -63,6 +64,12 @@
       if (selected) params.set("show", selected);
       var query = params.toString();
       history.replaceState(null, "", location.pathname + (query ? "?" + query : ""));
+      periods.forEach(function (link) {
+        if (link.getAttribute("data-period")) params.set("period", "season");
+        else params.delete("period");
+        link.href = location.pathname + "?" + params;
+        if (link.hasAttribute("aria-current")) history.replaceState(null, "", link.href);
+      });
     }
 
     function filter() {

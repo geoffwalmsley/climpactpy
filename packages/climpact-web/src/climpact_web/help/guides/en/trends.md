@@ -25,6 +25,11 @@ of the slope, from Kendall's test.
 
 The trend file does **not** give a p-value. Read significance from the bounds as above.
 
+A bound of **exactly 0** counts as including zero, so the trend is not significant. It is
+common for counts of whole days, where many years are equal. A p-value for the same trend
+can then be below 0.05: the bounds are the more cautious of the two, and Climpact uses them
+everywhere.
+
 ### An example
 
 For Sydney Observatory Hill, 1936 to 2015 (the sample data):
@@ -33,6 +38,33 @@ For Sydney Observatory Hill, 1936 to 2015 (the sample data):
 | --- | --- | --- | --- | --- |
 | SU, yearly | 0.38 | 0.52 | 0.65 | about 5 more summer days per decade; significant |
 | TXx, yearly | -0.022 | 0.003 | 0.031 | no clear change in the hottest day of the year |
+
+## Years that resemble each other {#autocorrelation}
+
+The test above takes the years to be independent. Where one year resembles the next
+(**autocorrelation**), it finds too many significant trends.
+
+**Allow for autocorrelation**, in a workspace's index settings, removes the resemblance
+between neighbouring years before the trend is calculated ("pre-whitening"). Climpact uses
+the `zhang` method of the R package zyp, which Climpact for R uses for its own trends but
+without this step. It is off unless you turn it on, and applies to every station of the
+workspace.
+
+With it on:
+
+- The slope, the interval and "significant" are those of the series without its
+  autocorrelation, on every page, in the plots, in the PDF report and in the files for all
+  stations. Each page says so.
+- A series with an autocorrelation below 0.05 is left as it is.
+- **Fewer years are used**: the first year is lost, and the year after each gap. A record
+  with many gaps can lose a trend for that reason alone.
+- Only **yearly** values, and those of
+  [a season of your own](guide:indices#a-season-of-your-own), are treated. The autocorrelation of monthly values is mostly the
+  seasons, so their trends stay as they are, and so do those of SPI and SPEI on the pages.
+- `trend/<station>_trend_prewhitened.csv` has the results, with p-values. The trend file
+  below stays exactly as Climpact for R writes it.
+
+Say in your paper that you used it. The methods text on Files does.
 
 ## When no trend is given {#when-no-trend-is-given}
 
@@ -56,6 +88,11 @@ days at a station that never has frost.
   used (APR is August, OCT is October, JUN is January and DEC is December).
 - The TX95t row is a slope across the 365 days of the year, not a trend over time. Ignore
   it.
+
+With [a season of your own](guide:indices#a-season-of-your-own), its trends are in a file
+beside it, `trend/<station>_trend_NDJFM.csv` for November to March, with the same columns, and
+`<station>_trend_NDJFM_prewhitened.csv` when you allow for autocorrelation. They are not the
+`DJF` to `SON` rows above, which come from the monthly values.
 
 ## Reading trends with care
 

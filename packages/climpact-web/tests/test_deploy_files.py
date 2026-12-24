@@ -282,6 +282,14 @@ def test_csp_report_only_switch_reaches_the_app():
     assert "CLIMPACT_WEB_CSP_REPORT_ONLY: ${CLIMPACT_WEB_CSP_REPORT_ONLY:-false}" in compose
 
 
+def test_usage_counts_are_off():
+    """#379: the maintainer turns the weekly totals on in .env; no file here does."""
+    env = (DEPLOY / ".env.example").read_text()
+    compose = (DEPLOY / "compose.yaml").read_text()
+    assert re.search(r"^CLIMPACT_WEB_USAGE_COUNTS=false$", env, re.M)
+    assert "CLIMPACT_WEB_USAGE_COUNTS: ${CLIMPACT_WEB_USAGE_COUNTS:-false}" in compose
+
+
 # ---- Deploy on release (#126) ----------------------------------------------------------
 
 

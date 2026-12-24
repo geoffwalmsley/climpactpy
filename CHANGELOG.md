@@ -64,6 +64,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
+- **Figures ready for a journal** (#413). `climpact figure` and "Figure for a paper", under
+  Compare an index's interval plot, draw the chosen indices at the chosen stations as panels
+  (a), (b), (c), one or two columns wide, as PDF, SVG or a 600 dpi PNG: shared axes, Sen's
+  slope and its interval, no text under 7 points, and a caption to start from. The command
+  and the app make the same file. Climpact for R's plots are a page each, for the screen.
 - **A trend table for a paper** (#415). "Table for a paper", beside the trend grid's CSV,
   shows the grid as a paper prints it: a station a row, an index a column, Sen's slope per
   decade with its 95% interval and an asterisk when the interval excludes zero, and a caption

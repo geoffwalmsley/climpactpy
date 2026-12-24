@@ -693,6 +693,41 @@
     vertical-align: bottom;
   }
 
+  /* A figure for a paper (#413; stations/workspace_figure.html): its choices, and the
+     figure on the white it is printed on, in light and dark. */
+  .paper-figure__form .trend-choose__groups,
+  .paper-figure__form .overlay-choose__stations {
+    margin-block-start: --spacing(2);
+  }
+
+  .paper-figure__width {
+    display: flex;
+    flex-wrap: wrap;
+    gap: --spacing(1) --spacing(5);
+  }
+
+  .paper-figure {
+    margin-inline: 0;
+    padding: --spacing(4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: white;
+  }
+
+  .paper-figure__image {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .paper-figure__image--1 {
+    max-inline-size: 28rem;
+  }
+
+  .paper-figure__image--2 {
+    max-inline-size: 56rem;
+  }
+
   .overlay-choose__stations {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
     gap: --spacing(1) --spacing(5);

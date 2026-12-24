@@ -128,6 +128,9 @@ climpact batch metadata.txt station_files/ --out outputs
 # Correlate yearly sector data (e.g. crop yields) with a station already run
 climpact sector-correlation station.txt wheat_yield.csv --out outputs
 
+# A figure for a paper from stations already run: panels (a), (b), (c), two columns wide
+climpact figure figure1.pdf --out outputs --station sydney oxford --index TXx PRCPTOT
+
 # How heavy the 1-in-50-year day of rain is, with its 95% interval, for the stations already run
 climpact return-levels --out outputs
 

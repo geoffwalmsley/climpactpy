@@ -210,6 +210,24 @@ $ climpact run sydney.txt --out results
 $ climpact sector-correlation sydney.txt wheat_yield_nsw_1922-1999.csv --out results --plots
 ```
 
+## `climpact figure` {#figure}
+
+Draws a figure for a paper from stations already calculated with `climpact run` or
+`climpact batch`: a panel (a), (b), (c) for each index at each station, at a journal's one
+or two columns' width, with Sen's slope per decade and its 95% interval above each panel.
+The line of the slope is dashed when the interval includes zero. The panels share the
+years, and those of the same index share the values' axis. It prints a caption to start
+from. "Figure for a paper" in a workspace of several stations makes the same file. Climpact
+for R has no such command.
+
+[[cli-command:figure]]
+
+### Example {#figure-example}
+
+```
+$ climpact figure figure1.pdf --out results --station sydney oxford --index TXx PRCPTOT
+```
+
 ## `climpact return-levels` {#return-levels}
 
 Says how heavy the 1-in-50-year day of rain is, or how hot the hottest day, for stations

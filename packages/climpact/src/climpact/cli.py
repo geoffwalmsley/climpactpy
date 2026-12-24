@@ -609,6 +609,54 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sector.add_argument("--progress", action="store_true", help=_PROGRESS_HELP)
 
+    figure = commands.add_parser(
+        "figure",
+        help="draw a figure for a paper from stations already run",
+        description="Draw indices of stations already run with `climpact run` or `climpact "
+        "batch` as one figure at a journal's size: a panel (a), (b), (c) for each index at "
+        "each station, on shared axes, with Sen's slope. The indices are read from "
+        "OUT/STATION/indices/. Prints a caption to start from. The web app makes the same "
+        "figure. Needs matplotlib: pip install 'climpact[plots]'.",
+    )
+    figure.add_argument(
+        "file", type=Path, help="the figure to write: its ending, .pdf, .svg or .png, is the format"
+    )
+    figure.add_argument("--out", type=Path, required=True, help="output folder of the runs")
+    figure.add_argument(
+        "--station",
+        nargs="+",
+        metavar="NAME",
+        help="the stations, by the name of their folder in OUT, in the order of the panels "
+        "(default: every station in OUT, by name)",
+    )
+    figure.add_argument(
+        "--index",
+        nargs="+",
+        required=True,
+        metavar="INDEX",
+        help="the indices: TXx for the yearly values (monthly where there are no yearly "
+        "ones, as SPI3), TXx_MON for the monthly ones, TXx_NDJFM for a season's",
+    )
+    figure.add_argument(
+        "--width",
+        default="2",
+        metavar="WIDTH",
+        help="1 or 2 for a journal's one or two columns (90 or 180 mm), or a width in mm "
+        "from 60 to 200 (default: 2)",
+    )
+    figure.add_argument(
+        "--columns",
+        type=int,
+        metavar="N",
+        help="panels side by side (default: as suits their number and the width)",
+    )
+    figure.add_argument(
+        "--dpi", type=int, default=600, help="resolution of a PNG, 300 or more (" + _DEFAULT + ")"
+    )
+    figure.add_argument(
+        "--no-trends", action="store_true", help="leave out Sen's slope and its interval"
+    )
+
     levels = commands.add_parser(
         "return-levels",
         help="how heavy the 1-in-50-year day of rain is, from stations already run",
@@ -1040,6 +1088,39 @@ def sector_correlation_command(args: argparse.Namespace, parser: argparse.Argume
     return 0
 
 
+def figure_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    """``climpact figure``: a figure for a paper (:mod:`climpact.figures`)."""
+    from climpact import figures
+
+    if not args.out.is_dir():
+        parser.error(f"folder not found: {args.out}")
+    stations = args.station or sorted(
+        p.name for p in args.out.iterdir() if (p / "indices").is_dir()
+    )
+    if not stations:
+        parser.error(f"no stations in {args.out}: run `climpact run` first")
+    try:
+        width = {"1": figures.ONE_COLUMN, "2": figures.TWO_COLUMNS}.get(args.width)
+        width = float(args.width) if width is None else width
+    except ValueError:
+        parser.error(f"argument --width: 1, 2 or a number of mm, not {args.width!r}")
+    try:
+        panels = [
+            figures.Panel(station, figures.read_series(args.out, station, index))
+            for index in args.index
+            for station in stations
+        ]
+        path = figures.write_figure(
+            args.file, panels, width, args.columns, not args.no_trends, args.dpi
+        )
+    except (ValueError, ImportError) as exc:
+        print(f"climpact figure: error: {exc}", file=sys.stderr)
+        return 1
+    print(f"Wrote {path}")
+    print(figures.caption(panels, not args.no_trends))
+    return 0
+
+
 def return_levels_command(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
     """``climpact return-levels`` (:mod:`climpact.extremes`)."""
     from climpact import extremes
@@ -1134,6 +1215,8 @@ def _run(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
         return gridded_indices_command(args, parser)
     if args.command == "sector-correlation":
         return sector_correlation_command(args, parser)
+    if args.command == "figure":
+        return figure_command(args, parser)
     if args.command == "return-levels":
         return return_levels_command(args, parser)
     parser.error(f"unknown command {args.command!r}")  # pragma: no cover

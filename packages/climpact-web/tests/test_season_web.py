@@ -340,7 +340,9 @@ def test_the_setting_calculates_every_station_and_shows_on_every_page(client):
 
 
 @pytest.mark.django_db
-def test_the_grid_its_plot_and_the_overlay_over_the_season(client):
+def test_the_grid_its_plot_and_the_overlay_over_the_season(client, tmp_path):
+    from climpact.cli import main as cli
+
     space = seasonal_batch(client, "a", "b", prewhiten="on")
     base = f"/w/{space.pk}/"
     for page_url in (base, f"{base}compare/"):
@@ -376,6 +378,23 @@ def test_the_grid_its_plot_and_the_overlay_over_the_season(client):
     assert "Autocorrelation was removed from yearly values first" in page
     made = client.get(f"{base}compare/table.csv?cols=TXx&period=season")
     assert "_table_NDJFM.csv" in made["Content-Disposition"]
+
+    # And the figure (#413), which is the one the command line makes.
+    page = text_of(client, f"{base}compare/figure?cols=TNn&period=season")
+    assert "Values over Nov–Mar." in page and '<input type="hidden" name="period"' in page
+    assert "TNn, Nov–Mar at (a) a and (b) b." in page
+    assert "Autocorrelation was removed from yearly values first (zyp, zhang)." in page
+    made = client.get(f"{base}compare/figure.svg?cols=TNn&period=season")
+    assert "_figure_NDJFM.svg" in made["Content-Disposition"]
+    folder = tmp_path / "out"
+    folder.mkdir()
+    for one in space.stations.all():  # each has a folder of its own
+        name = one.station_name
+        (folder / name).symlink_to(one.indices_job.output_dir / name)
+    path = tmp_path / "figure.svg"
+    args = ["--station", "a", "b", "--index", "TNn_NDJFM"]
+    assert cli(["figure", str(path), "--out", str(folder), *args]) == 0
+    assert path.read_bytes() == made.content
 
     # An index with no season, chosen before, is named and not forgotten.
     page = text_of(client, f"{base}compare/?cols=TXx&cols=GSL&cols=EHF-HWN&period=season")

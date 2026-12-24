@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load i18n ui %}{% comment %}
+A figure for a paper (#413, stations/figure.py): the chosen indices at the chosen stations
+as panels at a journal's width, on a page of its own under Compare an index. The
+workspace's context bar; a link back; the choices (indices, stations, width) as a GET
+form; the figure, the core's SVG as it will be printed, always on white; its files; a
+caption to start from. Context from views_workspace.figure_page (figure: a figure.Figure, files, image,
+figure_page, compare_url, waiting).
+{% endcomment %}
+{% block title %}{% blocktranslate with name=space_name %}Figure for a paper: {{ name }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<div class="stack stack--lg station-page">
+  {% include "stations/_space_bar.html" %}
+
+  <section class="stack page-section" aria-labelledby="figure-title">
+    <p class="m-0 text-sm"><a class="overlay-page__back" href="{{ compare_url }}">{% icon "arrow-left" %}<span>{% translate "Compare an index" %}</span></a></p>
+    <div class="overlay-page__head">
+      <div class="overlay-page__title">
+        <h2 id="figure-title" class="m-0">{% translate "Figure for a paper" %}</h2>
+        <p class="m-0 text-sm text-text-muted">{% translate "A panel for each index at each station, sized for a journal." %}{% if figure.season %} {% blocktranslate with season=figure.season trimmed %}Values over {{ season }}.{% endblocktranslate %}{% endif %}</p>
+      </div>
+      {% if files %}<p class="m-0 text-sm">{% translate "Download:" %} {% for f in files %}<a href="{{ f.url }}" download>{{ f.label }}</a>{% if not forloop.last %} {{ "·" }} {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+    {% if waiting %}
+    <p class="text-sm text-text-muted">{% translate "The figure appears once every station has been calculated." %}</p>
+    {% elif not figure %}
+    <p class="text-sm text-text-muted">{% translate "No station has a trend yet, so there is nothing to draw." %}</p>
+    {% else %}
+    <form class="trend-choose__form paper-figure__form" method="get" action="{{ figure_page }}">
+      {% if figure.season %}<input type="hidden" name="period" value="season">{% endif %}
+      <details class="trend-choose">
+        <summary><span>{% translate "Indices" %}</span> <span class="font-mono text-xs text-text-muted">{{ figure.codes|join:", " }}</span>{% icon "chevron-down" %}</summary>
+        <div class="trend-choose__groups">
+          {% for group in figure.groups %}
+          <fieldset class="trend-choose__group">
+            <legend class="group-label hue-{{ group.hue }}"><span class="hue-dot" aria-hidden="true"></span>{{ group.label }}</legend>
+            {% for choice in group.items %}
+            <label class="trend-choose__item"><input type="checkbox" name="cols" value="{{ choice.code }}"{% if choice.code in figure.codes %} checked{% endif %}> {% include "components/index_name.html" with code=choice.code name=choice.title title=False %}</label>
+            {% endfor %}
+          </fieldset>
+          {% endfor %}
+        </div>
+      </details>
+      <details class="trend-choose">
+        <summary><span>{% translate "Stations" %}</span> <span class="font-mono text-xs text-text-muted">{% blocktranslate with drawn=figure.slugs|length total=figure.stations|length %}{{ drawn }} of {{ total }}{% endblocktranslate %}</span>{% icon "chevron-down" %}</summary>
+        <fieldset class="trend-choose__group overlay-choose__stations">
+          <legend class="sr-only">{% translate "Stations" %}</legend>
+          {% for s in figure.stations %}
+          <label class="trend-choose__item"><input type="checkbox" name="stations" value="{{ s.slug }}"{% if s.chosen %} checked{% endif %}> <span class="overlay-legend__name" title="{{ s.name }}">{{ s.name }}</span></label>
+          {% endfor %}
+        </fieldset>
+      </details>
+      <fieldset class="trend-choose__group paper-figure__width">
+        <legend class="sr-only">{% translate "Width" %}</legend>
+        <label class="trend-choose__item"><input type="radio" name="width" value="1"{% if figure.width == "1" %} checked{% endif %}> {% translate "One column, 90 mm" %}</label>
+        <label class="trend-choose__item"><input type="radio" name="width" value="2"{% if figure.width == "2" %} checked{% endif %}> {% translate "Two columns, 180 mm" %}</label>
+      </fieldset>
+      <div class="trend-choose__actions"><button type="submit" class="button button--sm">{% translate "Draw the figure" %}</button></div>
+    </form>
+    {% if figure.problem %}
+    <p class="text-sm" role="status">{{ figure.problem }}</p>
+    {% else %}
+    <figure class="paper-figure">
+      <img class="paper-figure__image paper-figure__image--{{ figure.width }}" src="{{ image }}" alt="{{ figure.caption }}">
+    </figure>
+    <div class="stack stack--sm">
+      <h3 class="m-0 text-base">{% translate "Caption" %}</h3>
+      <p class="m-0 text-sm overlay-page__summary" lang="en">{{ figure.caption }}</p>
+    </div>
+    {% endif %}
+    {% if figure.left_out %}<p class="text-xs text-text-muted">{% translate "Not shown:" %} {{ figure.left_out|join:"; " }}</p>{% endif %}
+    {% if figure.out_of_date %}<p class="text-xs text-text-muted">{% translate "Out of date, from before the last change:" %} {{ figure.out_of_date|join:", " }}</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

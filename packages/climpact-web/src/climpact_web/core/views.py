@@ -331,6 +331,7 @@ def trends_demo() -> dict:
     for plot in found.plots:
         plot.csv_url = "#trend-grid"
         plot.overlay_url = "#overlay-chart-demo"
+        plot.figure_url = "#trends"
     for layer in found.map.layers:
         layer.png_url = layer.svg_url = "#trend-grid"
     return {"trends_demo": found}

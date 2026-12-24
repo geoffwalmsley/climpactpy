@@ -128,6 +128,9 @@ climpact batch metadata.txt station_files/ --out outputs
 # Correlate yearly sector data (e.g. crop yields) with a station already run
 climpact sector-correlation station.txt wheat_yield.csv --out outputs
 
+# A figure for a paper from stations already run: panels (a), (b), (c), two columns wide
+climpact figure figure1.pdf --out outputs --station sydney oxford --index TXx PRCPTOT
+
 # Gridded netCDF data: base-period thresholds, then every index of every cell
 climpact gridded-thresholds tasmax.nc tasmin.nc pr.nc --out thresholds.nc
 climpact gridded-indices tasmax.nc tasmin.nc pr.nc --out indices/ --workers 4

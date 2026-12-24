@@ -42,6 +42,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
   whether the series was pre-whitened, and the number of years the test used. Off by
   default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+- **Figures ready for a journal** (#413). `climpact figure` and "Figure for a paper", under
+  Compare an index's interval plot, draw the chosen indices at the chosen stations as panels
+  (a), (b), (c), one or two columns wide, as PDF, SVG or a 600 dpi PNG: shared axes, Sen's
+  slope and its interval, no text under 7 points, and a caption to start from. The command
+  and the app make the same file. Climpact for R's plots are a page each, for the screen.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

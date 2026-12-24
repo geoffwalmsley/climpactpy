@@ -157,6 +157,15 @@ urlpatterns = [
         views_workspace.compare_csv,
         name="workspace_compare_csv",
     ),
+    # A figure for a paper (#413): panels at a journal's size, and its files.
+    path(
+        "w/<uuid:workspace_id>/compare/figure", views_workspace.figure_page, name="workspace_figure"
+    ),
+    path(
+        "w/<uuid:workspace_id>/compare/figure.<str:kind>",
+        views_workspace.figure_file,
+        name="workspace_figure_file",
+    ),
     # Overlay the series (#276): an index's series at every station, and its CSV.
     path(
         "w/<uuid:workspace_id>/compare/<str:code>/overlay",

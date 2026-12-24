@@ -117,6 +117,7 @@ class IntervalPlot:
     summary: str
     csv_url: str = ""
     overlay_url: str = ""  # Overlay the series (#276)
+    figure_url: str = ""  # Figure for a paper (#413)
     selected: bool = False
 
 

@@ -41,7 +41,7 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Heatwaves | Tx90/Tn90 (HWM, HWA, HWN, HWD, HWF each), EHF (HWN, HWF, HWD, HWMD, HWPI, HWLI, HWPS, HWLS), daily EHF and ECF | |
 | Drought | SPI, SPEI (3, 6, 12 months and the custom scale `spei_months`) | |
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
-| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
+| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), figures for a journal (not in R; see [Figures for a journal](#figures-for-a-journal)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
 | Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
 | Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page (#475: it leads into Explore, with one search that opens the map on a station, stations to start with, then a workspace from public records or the visitor's own files, and the parity suite's facts), Get started and Workspaces (#242: every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics and search (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
@@ -160,6 +160,7 @@ src/climpact/
   plots.py           index plots (PNG), the combined PDF and the zip archives (matplotlib,
                      optional: the `plots` extra)
   report.py          the PDF report of a station run: write_report(), report_file() (#79)
+  figures.py         figures for a journal: write_figure(), read_series(), caption() (#413)
   progress.py        progress callbacks: Progress, BatchProgress, Steps (see Progress reporting)
   sector.py          sector correlation (R's step 4): sector_correlation(),
                      write_sector_correlation(), run_sector_correlation()
@@ -1122,6 +1123,33 @@ veraPDF (`--flavour ua1`) is the suggested checker.
 indices), 440-460 KB, written in 2.6 s (Apple M-series). `tests/parity/test_plots.py`
 checks that the Sydney zip, made after the report, unpacks to exactly R's file list (the
 reference output folder and `plot-files.txt`).
+
+### Figures for a journal
+
+Climpact for R's plots are a page each, with the station, definition and software in the
+picture. `climpact.figures` (#413) draws what a paper asks for: `write_figure(path, panels,
+width=180, columns=None, trends=True, dpi=600)` (and `figure_bytes`) makes one figure of up
+to 12 `Panel(station, IndexPlot)` as PDF, SVG or PNG, by the path's ending.
+
+- **Size.** 90 mm (one column) or 180 mm (two), or 60 to 200 mm, and at most 240 mm high. No
+  text is under 7 points at that size; long station names are cut with an ellipsis. The
+  columns follow the number of panels and the width.
+- **Panels** share the years, and those of the same series share the values' axis. Each has
+  its series (bars for SPI and SPEI) and Sen's slope, dashed when the 95% interval includes
+  zero, with the slope per decade and the interval above it, rounded as the web app rounds
+  them (one decimal in mm and degree-days, two otherwise).
+- **The series** are `climpact.plots.index_plots`', or read back from a run's folder with
+  `read_series(out_dir, station, index)`: the index files have no units, so these are looked
+  up by the index's name. `find_series` takes the usual spellings (`TXx`, `SPI3`,
+  `TXx_MON`, `TXx_NDJFM`).
+- **The same file everywhere.** The font is DejaVu Sans, which matplotlib carries, embedded
+  in the PDF and drawn as shapes in the SVG; the files have no date. `climpact figure FILE
+  --out OUT --station ... --index ... --width 1|2|MM` and the web app's "Figure for a paper"
+  make the same bytes from the same results and matplotlib (`test_figure_page.py`).
+- `caption(panels)` is a caption to start from; the command prints it.
+
+`tests/test_figures.py` checks that every series of a run reads back as it is plotted, the
+sizes, the smallest text, the shared axes, and that nothing leaves the figure.
 
 ## Sector correlation
 
@@ -3903,6 +3931,7 @@ packages/climpact-web/src/climpact_web/
     trend_grid.py    trends across stations (#238): the trend grid of the stations'
                      results (`grid`: columns, cells on the trend scale, every column's
                      interval plot, `interval_plot`) and its CSV (`grid_csv`)
+    figure.py        a figure for a paper (#413): the panels climpact.figures draws
     overlay.py       Overlay the series (#276): an index's series at every station on
                      shared axes (`overlay`, `for_index`), drawn on the server (`chart`)
                      and for charts.js (`payload`, kind `overlay`), its summary, table
@@ -4107,7 +4136,7 @@ packages/climpact-web/tests/
                      #234), the workspace's Files (test_workspace_files.py, #239), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
-                     (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
+                     (test_trend_grid.py, #238; a figure for a paper, test_figure_page.py, #413; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
                      stations with only rain or only temperature (test_rain_only.py, #400), the
                      gridded pages (test_gridded_web.py), the help (test_help.py),
                      the size budget (test_page_budget.py), the charts (test_charts.py),
@@ -8349,6 +8378,13 @@ Stations table and alone on Compare an index, `/w/<id>/compare/`
   (`workspace_files.trends_csv`, same columns, `out_of_date` included) for the grid's indices, a column of the grid
   a block of rows, the stations in the overview's order; one index for the plot's "CSV,
   all stations". `test_trend_grid.py` checks it against R's per-station trend files.
+- **Figure for a paper** (#413; `stations/figure.py`, `stations/workspace_figure.html`,
+  `views_workspace.figure_page` and `figure_file`). The interval plot's link opens
+  `/w/<id>/compare/figure?cols=…&stations=…&width=1|2`: a GET form for the indices (those the
+  grid offers), the stations with results (the first six until others are chosen) and the
+  width, the figure as [`climpact.figures`](#figures-for-a-journal) draws it, always on
+  white, its caption, and `figure.pdf`, `figure.svg` and `figure.png` (600 dpi). More than 12
+  panels, or 5 in one column, is said instead of drawn; a station without the index is named.
 - **Overlay the series** (#276; `stations/overlay.py`, `stations/workspace_overlay.html`
   with `stations/_overlay_chart.html`, also on `/patterns/`,
   `views_workspace.overlay_page`). The interval plot's "Overlay the series" opens

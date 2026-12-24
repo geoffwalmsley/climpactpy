@@ -324,6 +324,7 @@ def trends_demo() -> dict:
     for plot in found.plots:
         plot.csv_url = "#trend-grid"
         plot.overlay_url = "#overlay-chart-demo"
+        plot.figure_url = "#trends"
     return {"trends_demo": found}
 
 

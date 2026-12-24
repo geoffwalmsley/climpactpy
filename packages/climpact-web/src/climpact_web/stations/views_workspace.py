@@ -151,6 +151,8 @@ def trends_context(request, space: Workspace, table: list, page: str) -> dict:
     for plot in found.plots:
         plot.csv_url = f"{csv_url}?cols={plot.choice.code}"
         plot.overlay_url = reverse("stations:workspace_overlay", args=[space.pk, plot.choice.code])
+        figure_url = reverse("stations:workspace_figure", args=[space.pk])
+        plot.figure_url = f"{figure_url}?{urlencode({'cols': plot.choice.code})}"
     return {
         "trends": found,
         "trends_page": page,
@@ -293,6 +295,84 @@ def compare_csv(request, workspace_id):
     code = workspace_files._UNSAFE.sub("_", codes[0])
     name = f"{base}_{code}_trend.csv" if len(codes) == 1 else f"{base}_trend_grid.csv"
     response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
+
+
+# ---- a figure for a paper (#413) -------------------------------------------------------------
+
+
+def _figure(request, items: list):
+    """The figure asked for: ``?cols=`` the indices, ``?stations=`` the stations and
+    ``?width=`` 1 or 2 columns."""
+    from climpact_web.stations import figure
+
+    wanted = [c for c in request.GET.getlist("cols") if c][:200]
+    slugs = [s for s in request.GET.getlist("stations") if s][:200]
+    return figure.figure(items, wanted, slugs, request.GET.get("width", "2"))
+
+
+@never_cache
+@require_safe
+def figure_page(request, workspace_id):
+    """A figure for a paper (#413): the chosen indices at the chosen stations as panels at
+    a journal's width, drawn by the core (:mod:`climpact.figures`), its caption and its
+    files. It waits, as the trends do, while a station is calculated."""
+    from climpact_web.stations.views_files import items_of
+
+    space = get_workspace(request, workspace_id)
+    items = items_of(request, space)
+    if len(items) == 1:
+        return redirect(items[0].station.url("results"))
+    if not items:
+        raise Http404
+    waiting = workspace_files.busy(items)
+    found = None if waiting else _figure(request, items)
+    files, image = [], ""
+    if found is not None and found.panels:
+        asked = [
+            *(("cols", c) for c in found.codes),
+            *(("stations", s) for s in found.slugs),
+            ("width", found.width),
+        ]
+        for kind, label in (("pdf", "PDF"), ("svg", "SVG"), ("png", _("PNG, 600 dpi"))):
+            url = reverse("stations:workspace_figure_file", args=[space.pk, kind])
+            files.append({"label": label, "url": f"{url}?{urlencode(asked)}"})
+        image = f"{files[1]['url']}&shown"
+    compare = reverse("stations:workspace_compare", args=[space.pk])
+    context = {
+        **bar_context(request, space, "compare"),
+        "space": space,
+        "space_export": not waiting and any(e.source is not None for e in items),
+        "figure": found,
+        "files": files,
+        "image": image,
+        "waiting": waiting,
+        "figure_page": reverse("stations:workspace_figure", args=[space.pk]),
+        "compare_url": f"{compare}#trends",
+    }
+    return render(request, "stations/workspace_figure.html", context)
+
+
+@never_cache
+@require_safe
+def figure_file(request, workspace_id, kind):
+    """The figure as ``pdf``, ``svg`` or ``png`` (600 dpi). The page shows the SVG."""
+    from climpact.figures import FORMATS, figure_bytes
+    from climpact_web.stations.views_files import items_of
+
+    space = get_workspace(request, workspace_id)
+    items = items_of(request, space)
+    if kind not in FORMATS or workspace_files.busy(items):
+        raise Http404
+    found = _figure(request, items)
+    if found is None or not found.panels:
+        raise Http404
+    data = figure_bytes(found.panels, kind, found.mm)
+    content_type = {"pdf": "application/pdf", "svg": "image/svg+xml", "png": "image/png"}[kind]
+    response = HttpResponse(data, content_type=content_type)
+    base = workspace_files.download_name(space, "trends").removesuffix("_trends.csv")
+    if "shown" not in request.GET:  # the page's own picture is not a download
+        response["Content-Disposition"] = f'attachment; filename="{base}_figure.{kind}"'
     return response
 
 

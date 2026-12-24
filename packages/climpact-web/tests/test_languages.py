@@ -25,7 +25,7 @@ from climpact_web.core.management.commands.pseudolanguage import pseudo
 from climpact_web.help import guides, indices, reference
 from climpact_web.jobs.models import Status
 from climpact_web.settings import languages
-from climpact_web.stations import workspace_files
+from climpact_web.stations import methods, workspace_files
 
 PACKAGE = Path(climpact_web.__file__).parent
 TEST = "en-xa"
@@ -282,7 +282,7 @@ def test_the_workspaces_files_are_in_english_for_everybody(client, preview):
                 workspace_files.trends_csv(items),
                 workspace_files.indices_csv(items),
             )
-            assert ("[" in workspace_files.methods_text(record)) is (language == TEST)
+            assert ("[" in "".join(methods.paragraphs(record))) is (language == TEST)
     assert made["en"] == made["es"] == made[TEST]
     assert made["en"][1]["index_settings"] in ("ET-SCI defaults", "1 setting not the default")
 

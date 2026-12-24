@@ -364,7 +364,7 @@ index products take any leading dimensions.
 | `spei_months` | 24 | custom SPI/SPEI scale (outputs named `24month_spi_MON`, `24month_spei_MON`) |
 | `custom` | TN > 0 | custom threshold index (output named `TNgt0`) |
 | `season` | none | a `Season(first, last)`: the indices over those months as well (outputs named `txx_NDJFM`; see [User-defined seasons](#user-defined-seasons)) |
-| `trend_method` | none | `"zhang"` (the one name in `config.TREND_METHODS`; any other is a `ValueError`): the trends of the pre-whitened yearly series as well (`trend/trend_prewhitened`; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)) |
+| `trend_method` | none | `"zhang"` (the one name in `config.TREND_METHODS`; any other is a `ValueError`): the trends of the pre-whitened yearly series as well (`trend/trend_prewhitened`), which the plots, the PDF report and `Results.trends` then use (see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)) |
 
 Parameter values in output names are formatted as R's `paste` does (`30`, not `30.0`).
 
@@ -420,6 +420,7 @@ Table layouts follow R's `write.index.csv`:
 | Trends of pre-whitened series (`trend/trend_prewhitened`, not in R) | the trend file's columns, then `P-value`, `Pre-whitened` (`yes` or `no`), `Autocorrelation`, `Values used`, `Method`; one row per row of the trend file whose series has a value a year (see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)); fields joined by `","`, missing as `NA` |
 | Index over a season (`txx_NDJFM` ..., not in R) | as the annual table of the index, with `season` (`2000/01`, or `2000` for a season inside one year) in place of `time` |
 | Trend file of a season (`trend/trend_NDJFM`, not in R) | as the trend file, `Frequency` the season's code; one row per index of the season with a value |
+| Trends of a season's pre-whitened series (`trend/trend_NDJFM_prewhitened`, not in R) | the columns of `trend/trend_prewhitened`, the rows of the season's trend file |
 
 `time` is the year (as a number) for annual tables and `"YYYY-MM"` for monthly tables.
 The standardised column is `(x - mean) / sd` over all non-missing periods, using the sample
@@ -1330,8 +1331,9 @@ their own, such as November to March or a crop's growing season
 `IndexParams(season=Season(11, 3))` in Python. A run with a season writes extra files and
 changes no other file; a run without one writes what it wrote before, so R parity is not
 affected. Gridded data have them too (#409, `climpact gridded-indices --season nov mar`;
-see [On a grid](#seasons-on-a-grid) below). The web app does not yet (#408; the season
-choice on the gridded map is #472).
+see [On a grid](#seasons-on-a-grid) below), and so has the web app for stations (#408; see
+[A season of the workspace's own](#a-season-of-the-workspaces-own)); the season choice on the
+gridded map is #472.
 
 **The rules** (`climpact.products.seasons`, `config.Season`):
 
@@ -3155,8 +3157,24 @@ batch --trend-method zhang`; #410) Python also writes
 `trend/<station>_trend_prewhitened.csv` (`trend/trend_prewhitened`;
 `prewhitened_trend_file` in `products/trends.py`, a derived product). It is off by
 default. With it or without it the trend file and every other table are the same
-(`tests/test_prewhitening.py::test_the_method_adds_a_file_and_changes_none`), and the
-web app, the plots and the report still use the trend file's trends.
+(`tests/test_prewhitening.py::test_the_method_adds_a_file_and_changes_none`).
+
+**What uses it (#474).** With the method, "significant" everywhere means the pre-whitened
+interval excludes zero. `climpact.plots.index_plots` gives every plotted series with a value
+a year the trend of `climpact.trends.plot_trend(values, method)`, so the plots, the PDF
+report and the web app's screens and files have the same numbers as this file
+(`test_the_plots_and_the_results_use_the_methods_trends`); `climpact.Results.trends` too.
+`PlotTrend.method` says that the method was applied, `prewhitened` whether there was any
+autocorrelation to remove, and `used` how many values were left. Three rules for series the
+file does not settle:
+
+- Monthly series, SPI and SPEI among them, keep their own trend, and the screens say so.
+- The heatwave aspects, which the trend file leaves out, are treated as any yearly series.
+- Where zyp gives no trend (a constant series, or fewer than three values that are not
+  zero) the series keeps its own: a slope of 0 with a bound of 0, so never significant.
+
+The plots name the method in the legend, and the report in its settings and under each table,
+where the seasonal rows come from `trend/trend_prewhitened` and have a p-value.
 
 **The method** is `zyp.trend.vector(y, method = "zhang")` of zyp 0.11-1 (`zyp.zhang`:
 Zhang's iterative pre-whitening, as in Wang and Swail, 2001), ported as
@@ -3191,8 +3209,9 @@ indices, the `DJF`, `MAM`, `JJA` and `SON` rows of the monthly ones, and the mon
 SPI and SPEI (`_TrendWriter(..., yearly=True)`, the trend file's own row sequence). The
 `monthly` rows are left out, because the lag-1 autocorrelation of a monthly series is
 mostly the seasonal cycle, and so is `tx95t`, which is not a series in time. For the
-default parameters that is 203 rows where the trend file has 238. The trend file of a
-season (`trend/trend_NDJFM`) has no pre-whitened counterpart.
+default parameters that is 203 rows where the trend file has 238. A
+season's trends have a file of their own, `trend/trend_NDJFM_prewhitened`
+(`products/seasons.py::season_trends`), with the same columns.
 
 | Column | Value |
 | --- | --- |
@@ -3567,6 +3586,8 @@ packages/climpact-web/src/climpact_web/
     tokens.py        reads the design tokens back from the Tailwind source; writes
                      chart-palette.json
     numbers.py       the number rules (#226): minus, places, units, coordinates
+    seasons.py       a workspace's own season (#408): its record, codes and labels, and the
+                     Annual or season choice of a page (`?period=season`)
     tailwind/        the stylesheet's source (#118): climpact.css (the entry: layers,
                      sources, the dark variant, custom utilities), theme.css (the tokens,
                      @theme), base.css (dark token values, element styles),
@@ -3611,8 +3632,8 @@ packages/climpact-web/src/climpact_web/
                      phones the part that stays, #203), and closes the phone's ⋯ page
                      menu and the workspace's Export ▾ (#239) on Escape or a click
                      elsewhere (#203), loaded by components/context_bar.html
-      js/copy.js     Files' "Copy methods text" (#239): the text's disclosure becomes a
-                     button that copies it
+      js/copy.js     Files' "Copy methods text" (#239, #414): shows the button, which copies
+                     the paragraphs on the page
       js/index-page.js  an index's page (#237): Values / Anomaly in place, Copy citation
       js/trends.js   the trend grid (#238): a column's interval plot in place
       js/sheet.js    opens an Inputs panel's side sheet, a modal dialog (#198), the
@@ -3777,9 +3798,11 @@ packages/climpact-web/src/climpact_web/
     workspace_list.py  Workspaces (#242): each workspace's row (`entry`, `entries`):
                      its hint, station count, status summary, dates; `latest` for the
                      landing page's "Welcome back"
+    methods.py       the methods text and its references (#414), from climpact_run.json's
+                     record: `paragraphs`, `notes`, `references`, `bibtex`, `ris`
     workspace_files.py  the workspace's Files (#239): each station's results as Files
                      sees them (`entries`), the all-station trends and indices CSVs,
-                     climpact_run.json (`provenance`) and its methods sentence, the zips,
+                     climpact_run.json (`provenance`), the zips,
                      made once per `fingerprint` under <MEDIA_ROOT>/stations/<workspace>/files/
                      (`build`), and the By station table (`table`)
     trend_grid.py    trends across stations (#238): the trend grid of the stations'
@@ -3986,7 +4009,9 @@ packages/climpact-web/tests/
                      test_stale_quality.py, #308), the
                      workspace, staleness and the Inputs panel's edits (test_workspace.py,
                      #179, #198), the workspace overview (test_workspace_overview.py,
-                     #234), the workspace's Files (test_workspace_files.py, #239), the landing page
+                     #234), the workspace's Files (test_workspace_files.py, #239), the
+                     methods text (test_methods.py, #414), a season of the workspace's own
+                     (test_season_web.py, #408), the landing page
                      and its search (test_landing.py, #475), Get started and Workspaces
                      (test_workspaces_list.py, #242), trends across stations
                      (test_trend_grid.py, #238; Overlay the series, test_overlay.py, #276), the batch page (test_batch.py), the
@@ -5075,7 +5100,7 @@ name, since they stay text-identical to R's.
 describes the archive on Zenodo from it). `io.output_files.CITE_URL` is where a citation
 points: the DOI of all versions, `10.5281/zenodo.25517932`, not a version's own (a test keeps the
 four copies of it the same). The index
-page's "Copy citation" and the Files' "Copy methods text" use it.
+page's "Copy citation" and the Files' methods text and references use it.
 
 **Versions.** One version number for both, SemVer in its PEP 440 form, starting at
 `0.1.0`; tags are `vX.Y.Z`. The version is in three places: `climpact.__version__`,
@@ -5998,7 +6023,7 @@ of the download, citation, terms). It is said of the station only while that is 
 replaced file ends it. It is copied by Copy to workspace, written to the workspace file
 (`source` in the manifest's station; at most 20,000 characters are read back, as untrusted
 text), and shown on Quality, in `climpact_run.json` (`source` of the station) and in
-the methods text, which gives the citation once for all of a workspace's stations.
+the methods text (#414), which cites the data once for all of a workspace's stations.
 
 ### Explore
 
@@ -6977,7 +7002,7 @@ and `clean()` then runs the core's `climpact.batch.validate_params` (R's
 `validate_climdexInputParams`) on the `IndexParams` built from them, so the form accepts
 exactly what the core accepts (a test checks every boundary). Each field has its unit, a
 short hint with R's default. The fields are grouped (plots, spell lengths, degree days,
-precipitation and drought, your own index, the heatwave note, files), each group with its
+precipitation and drought, your own index, season, trends, the heatwave note, files), each group with its
 help in place (a disclosure: the sheet is modal, so the drawer would be behind it), which
 has the groups' `param.*` topics and how the index is named (with 3 days, WSDId
 is written as `wsdi3`; #177). Each group is checked by htmx as it changes
@@ -6985,6 +7010,53 @@ is written as `wsdi3`; #177). Each group is checked by htmx as it changes
 WSDId or CSDId, Rx1day/Rx5day, R10mm/R20mm and the 3, 6 and 12-month scales duplicate
 indices always calculated. R's station screen has no EHF definition (station runs always
 use Nairn and Fawcett 2013, the only one `climdex.hwEHF` accepts); the form says so.
+
+**Trends that allow for autocorrelation (#474)** are one checkbox of the sheet
+(`prewhiten`), off by default. On, the settings' `params` have `trend_method: "zhang"`
+(`IndexParams.trend_method`, see
+[Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)); off, they have no
+such key, so nothing calculated or saved before it is out of date. A batch job has it beside
+its custom index. `results.trend_summary` carries the method to the cards, and each screen
+that calls a trend significant says so: the Indices (a sentence in the rail, "Method" in the
+detail pane), an index's page (its method, the years used and the citation), the trend grid on
+the overview and Compare an index, and Overlay the series. A results page goes by the run it
+shows, not by the setting, so an out-of-date one stays described by its own method. The files
+are below ([Workspace files](#workspace-files)); tests in `tests/test_trend_method.py`.
+
+<a id="a-season-of-the-workspaces-own"></a>**A season of the workspace's own (#408)** is a
+checkbox and two month selects of the sheet (`season_enabled`, `season_first`, `season_last`),
+off by default and offering November to March. On, the settings' `params` have
+`season: {"first": 11, "last": 3}` (`IndexParams.season`, see
+[User-defined seasons](#user-defined-seasons)); off, they have no such key, so nothing
+calculated or saved before it is out of date, and every page and file is as without it. The
+months are checked by the core's `Season`, whose refusal the form says in its own words.
+
+`core/seasons.py` has what the pages share: the season of a record, its codes (`CODES`, the
+120 a season can have, so that `ANN`, `MON` and an index's own name are never taken for one),
+its labels, and the switch between Annual and the season. The choice is the address's:
+`?period=season` on the Indices, the overview's and Compare an index's trend grid and Overlay
+the series (links, so it works without JavaScript; `stations/_period.html`). On an index's page
+it is one more of the page's series, `?series=txx_NDJFM`.
+
+- *What is shown.* `RunResults.over(seasonal)` gives the cards of either; a season's card has
+  the season's table, trend and definition ("Seasonal warmest daily TX (November to March)").
+  An index without values over a season (GSL, the heatwaves, TX95t, SPI, SPEI) is not in the
+  season's table or grid, and the page names them; its overlay shows its annual or monthly
+  values and says so. A station whose results have another season, or none, shows "not
+  calculated over Nov–Mar" in the grid.
+- *The run decides, not the setting*, as for the autocorrelation: a page shows the season its
+  results were calculated over.
+- *Names.* A season is called as the core calls it (`Season.year_label`): "2000/01", or "2000"
+  inside one year. The charts' data have `step` "season" when it crosses the new year
+  (`charts/data.py`), which `charts.js` and `chart-readout.js` read the same way.
+- *Left out.* `index_page.season_missing` counts a season's missing days by the season's rule
+  (3 in a month, `Season.max_missing_days` in all) and finds the seasons that the record's
+  start or end cuts, or that lie outside it.
+- *The base period* on a season's chart counts a season by the year it starts in.
+- *Elsewhere the annual trends stay*: the count of significant trends on the overview and the
+  default of every page.
+
+The files are below ([Workspace files](#workspace-files)); tests in `tests/test_season_web.py`.
 
 The form (`_settings_fields.html` in the sheet's `_input_form.html`) was "Adjust and
 recalculate", a disclosure after the catalogue on Results, until #199; it is now the Inputs
@@ -8006,8 +8078,10 @@ and belong to one browser; the file keeps one, or moves it to another computer.
 
 - **Save file** (`/w/<id>/workspace.zip`, `stations:workspace_file`, on each row of
   Workspaces) downloads `climpact_workspace.zip`, made in a temporary file and streamed:
-  - `workspace.json`: `format` `climpact-workspace`, `format_version` 2 (`FORMAT_VERSION`;
-    2 since #367, which added break detection), the software, when it was saved, the
+  - `workspace.json`: `format` `climpact-workspace`, `format_version` 2
+    (since #367, which added break detection), 3 for a workspace whose trends allow for
+    autocorrelation (#474), or 4 (`FORMAT_VERSION`) for one with a season (#408), which an
+    older version would calculate without saying so (`_format_version`); the software, when it was saved, the
     workspace's name, its settings with every value filled in (`base_period`,
     `quality_thresholds`, `indices` in `workspace_settings` form, and `break_detection`:
     `on`, `methods`, `variables`, `series`, `level`, `min_years` and `station_history`,
@@ -8058,8 +8132,8 @@ and belong to one browser; the file keeps one, or moves it to another computer.
   compressed size past its first megabyte refused as a zip bomb (a header that understates
   a size fails zipfile's CRC check, "cannot be read"); `workspace.json` not UTF-8 JSON
   (`NaN` and `Infinity` refused) or not an object; another `format`, a missing
-  `format_version` or a newer one ("saved by a newer version of Climpact (format 3; this
-  one reads format 2)"); settings the settings pages would refuse (the base period's two
+  `format_version` or a newer one ("saved by a newer version of Climpact (format 4; this
+  one reads format 3)"); settings the settings pages would refuse (the base period's two
   years in order, `QCParamsForm`, `IndexParamsForm`, booleans for the output options,
   `BreakDetectionForm` for break detection, `workspace_file.check_breaks`); a station
   history file missing, changed since it was saved (its SHA-256), unreadable
@@ -8094,7 +8168,7 @@ A workspace of one station has none: the address leads to its station's Files.
   `<workspace name>_trends.csv` and `<workspace name>_indices.csv`. "What is in the zip"
   (from the batch results page until #234) is under them.
 - **Trends, all stations** (`workspace_files.trends_csv`): `station, index, slope, lower,
-  upper, significant, years_used, units, out_of_date`, one row per station and index: the trend the
+  upper, significant, years_used, units, out_of_date, autocorrelation`, one row per station and index: the trend the
   Indices show (`results.Card.trend` of the index's main series, the annual one where
   there is one), Sen's slope and its 95% bounds **per decade** (R's trend file's annual
   values times 10, monthly times 120), `significant` yes or no (the interval excludes
@@ -8103,14 +8177,20 @@ A workspace of one station has none: the address leads to its station's Files.
   the year and the daily EHF and ECF tables have no row. `units` is a column the board does
   not draw, so the slope's unit is in the file. `out_of_date` (#279) is yes for every row
   of a station whose results are from before a change (`workspace_files.Entry.out_of_date`:
-  its recalculation failed, was not run or was cancelled), no otherwise. A station
+  its recalculation failed, was not run or was cancelled), no otherwise. `autocorrelation`
+  (#474) is `zhang` for a trend calculated with it, whose `years_used` are those left to test,
+  and empty otherwise. With a season (#408) in any of the results, each station's
+  rows are followed by its season's, `TXx_NDJFM`, whose `years_used` are seasons, and the file
+  has a last column, `season` (`November to March`, empty in the other rows). The annual rows and the columns before it are
+  as without one, and so is the whole file when no results have a season. A station
   without results, or whose run made no index table (#298), has no row.
 - **Indices, all stations** (`workspace_files.indices_csv`): `station, index, year, month,
   value`, long format: every yearly value (month empty) and monthly value of each
   station's index tables, from the values the charts read (`results.RunResults.plots`),
   written with 15 significant digits as R's tables, a missing value empty. The daily
   tables and TX95t stay in the stations' folders. `index` is the code the app shows
-  (`TXx`, `SPI3`, `TX90-HWN`); `station` the station's name.
+  (`TXx`, `SPI3`, `TX90-HWN`); `station` the station's name. A season's values (#408) are rows
+  `TXx_NDJFM`, `year` the year the season starts in, and the last column `season` its name (`2000/01`).
 - **By station** (`workspace_files.table`): a data table of each station's R files:
   Folder (zip) (the station's zip with its provenance file, below), Report (PDF), All
   plots (PDF), Trends (`<station>_trend.csv`), Thresholds (`<station>_thres.csv`),
@@ -8132,7 +8212,9 @@ A workspace of one station has none: the address leads to its station's Files.
   detection, `breaks.provenance`: off, or its options and the history file's name),
   `trend` and per
   station its name, file name, SHA-256 (`Station.file_hash`, the file as kept), latitude,
-  longitude, years and its folder, or why it has no results; for a station from NOAA's
+  longitude, years, `variables` (`TX`, `TN`, `PR`: those with a value) and its folder, or why
+  it has no results; `own_index_settings`, the values of a batch's metadata file that differ
+  from the workspace's (#254); `breaks_tested` when its checks looked for breaks; for a station from NOAA's
   archive also `source`: its id there, the address, day and checksum of the download, the
   citation and the terms (#399). A station whose results are
   out of date says so and what changed since (`results`: "out of date: made before a
@@ -8148,9 +8230,31 @@ A workspace of one station has none: the address leads to its station's Files.
   one the workspace file holds. The record's `base_period` and `settings` stay the
   workspace's current ones; an out-of-date station's `results` names those its results
   were made before. A station's zip holds its own station only. The page shows the
-  file (scrolling in its frame), and "Copy methods text" (`workspace_files.methods_text`):
-  one sentence made from it, with the version, the base period, the settings and the trend
-  method. Without JavaScript it is a disclosure that shows the text (`js/copy.js`).
+  file (scrolling in its frame).
+- **Methods text** (#414, `stations/methods.py`, `stations/_methods.html`): four paragraphs
+  for a paper, on the workspace's Files and on each station's (that station alone), with
+  "Copy methods text" (`js/copy.js`; without JavaScript the text is there to select).
+  - *Built from the record only.* `methods.paragraphs` takes `climpact_run.json`'s record
+    and fixed sentences, so every number in it is one of that file's, or a fixed rule of
+    Climpact (3 and 15 missing days, 10 values and 70% of the years for a trend). The data
+    (stations, years, variables, GHCN-Daily's citation), the quality thresholds, the break
+    tests, the base period, the index settings that are not the default, and the trends.
+  - *Only what was done.* The variables decide which checks, thresholds, heatwave and
+    drought sentences there are (a rain gauge has no bootstrap, heatwaves or SPEI), and
+    the break tests are named only for stations whose checks ran them. Up to 8 stations
+    are named, more are counted. A custom index is named when it is not Climpact's default
+    one.
+  - *What it can't know is beside it* (`methods.notes`): what was done about the values the
+    checks reported, results that are out of date, and stations without results.
+  - *References* (`methods.references`): the works the text cites and no others (a test
+    checks it both ways), as BibTeX and RIS. Their details were checked against Crossref
+    and DataCite on 24 December 2026. The software has its all-versions DOI, its version and
+    no year, as the About page cites it.
+  - *Files*: `methods.txt`, `references.bib` and `references.ris`, in Everything and to
+    download by themselves (`stations:workspace_methods`, `_bibtex`, `_ris`, and
+    `station_…` for one station). In English whatever the page's language, as the other
+    files are; the page shows the text in its own language. A station's zip keeps R's files
+    and `climpact_run.json` alone.
 - **Keeping the files**: when the workspace's files are deleted (or, local, that they stay
   until deleted), then "Keep 7 more days" (a plain POST form whose button looks like a link,
   where workspaces expire) and "Delete workspace now" (in danger colour, the Workspaces
@@ -9370,7 +9474,7 @@ framed form with its groups and the station history file (`components/settings.c
 214,000 bytes, 204,000 before): the search box, the list with its bars, the map and a record's
 years (`components/find-station.css`). Its first page, with the world map, is 79.9 KB of HTML
 (29.7 KB gzipped); a search is 16.8 KB (4.7 KB). `find-station.js` is 1.5 of 1.75 KB.
-#78 added `results.css` (2 KB) and `results.js` (1 KB; 1.5 KB since #113 made the groups collapse; 2.25 KB since #200 added the column sorting, 2.0 KB used); #90 `sector.css` (1.5 KB) and
+#78 added `results.css` (2 KB) and `results.js` (1 KB; 1.5 KB since #113 made the groups collapse; 2.25 KB since #200 added the column sorting, 2.0 KB used; 3 KB, all of it used, since #408 kept the season's choice on the filters); #90 `sector.css` (1.5 KB) and
 `sector.js` (0.75 KB) and the sector comparison's results page (R's sample wheat file against the Sydney
 run: 42 bars, four scatter plots and their tables as inline SVG, no chart code). #79 added the station
 downloads page (Files since #176, which grouped its files in closed disclosures and added

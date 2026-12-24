@@ -17,7 +17,7 @@ overlay.Overlay), chart_data (its payload), overlay_url (the page, for the form)
     {% if overlay.too_many %}
     <details class="trend-choose"{% if overlay.chosen_too_many %} open{% endif %}>
       <summary><span>{% translate "Choose the stations drawn" %}</span> <span class="font-mono text-xs text-text-muted">{% blocktranslate with drawn=overlay.drawn|length total=overlay.lines|length %}{{ drawn }} of {{ total }}{% endblocktranslate %}</span>{% icon "chevron-down" %}</summary>
-      <form class="trend-choose__form" method="get" action="{{ overlay_url }}">
+      <form class="trend-choose__form" method="get" action="{{ overlay_url }}">{% if overlay.season %}<input type="hidden" name="period" value="season">{% endif %}
         <p class="m-0 text-sm text-text-muted">{% blocktranslate with total=overlay.lines|length trimmed %}The chart has eight colours, one for each station, and never repeats them, so it draws eight stations at most. Choose which; the table and the CSV have all {{ total }}.{% endblocktranslate %}</p>
         {% if overlay.chosen_too_many %}<p class="m-0 text-sm" role="status">{% translate "More than eight were chosen: the first eight are drawn." %}</p>{% endif %}
         <fieldset class="trend-choose__group overlay-choose__stations">
@@ -28,7 +28,7 @@ overlay.Overlay), chart_data (its payload), overlay_url (the page, for the form)
         </fieldset>
         <div class="trend-choose__actions">
           <button type="submit" class="button button--sm">{% translate "Draw these stations" %}</button>
-          <a href="{{ overlay_url }}">{% translate "Back to the first eight" %}</a>
+          <a href="{{ overlay_url }}{{ overlay_kept }}">{% translate "Back to the first eight" %}</a>
         </div>
       </form>
     </details>
@@ -62,7 +62,7 @@ overlay.Overlay), chart_data (its payload), overlay_url (the page, for the form)
   <div class="table-wrap table-wrap--data" role="region" aria-labelledby="overlay-values-title" tabindex="0">
     <table class="table table--data overlay-table">
       <thead><tr>
-        <th scope="col">{% if overlay.step == "month" %}{% translate "Month" %}{% else %}{% translate "Year" %}{% endif %}</th>
+        <th scope="col">{% if overlay.season %}{% translate "Season" %}{% elif overlay.step == "month" %}{% translate "Month" %}{% else %}{% translate "Year" %}{% endif %}</th>
         {% for line in overlay.lines %}<th scope="col" class="num"><span class="overlay-table__station">{% if line.drawn %}<span class="chart__swatch swatch-chart-{{ line.slot }}" aria-hidden="true"></span>{% endif %}<span class="overlay-legend__name" title="{{ line.name }}">{{ line.name }}</span></span>{% if line.out_of_date %}<span class="overlay-table__tag"><span aria-hidden="true">{{ "·" }} </span>{% translate "out of date" %}</span>{% endif %}</th>{% endfor %}
       </tr></thead>
       <tbody>

@@ -59,7 +59,10 @@ well:
   data](https://doi.org/10.1002/wcc.147), *WIREs Climate Change* 2, 851–870.
 
 **Copy citation** on an index's page gives the station, the index, its years and the base
-period. **Copy methods text** on the workspace's Files gives a paragraph for a paper.
+period. **Methods text** on Files, of a workspace or of one station, has paragraphs for a paper: the
+stations and their years, the quality checks, the indices and settings, and the trends, as they
+were calculated. Its references are there as BibTeX and RIS, for Zotero and other reference
+managers. Check the text before you use it: you are responsible for what you publish.
 
 ## Which one made a file {#which-one}
 

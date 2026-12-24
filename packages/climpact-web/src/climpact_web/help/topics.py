@@ -490,6 +490,31 @@ HAND_WRITTEN = (
         "indices",
         "your-own-index",
     ),
+    T(
+        "param.season",
+        _("A season of your own"),
+        _(
+            "Calculates the indices over 2 to 11 whole months in a row, such as November to "
+            "March, as well as each year and month. A season that crosses the new year is "
+            "named by both years, as 2000/01. A season has no value when a month misses more "
+            "than 3 days, or the season misses more than its share of the 15 days a year may "
+            "miss."
+        ),
+        "indices",
+        "a-season-of-your-own",
+    ),
+    T(
+        "param.trend_method",
+        _("Allow for autocorrelation"),
+        _(
+            "When one year resembles the next, the years are not independent and too many "
+            "trends look significant. This removes the resemblance first (the zyp package's "
+            "zhang pre-whitening), from yearly values only. It also gives a trend file with "
+            "p-values."
+        ),
+        "trends",
+        "autocorrelation",
+    ),
     # ---- Trends -----------------------------------------------------------------------
     T(
         "trend.sen_slope",

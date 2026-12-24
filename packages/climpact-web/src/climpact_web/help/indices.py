@@ -25,6 +25,8 @@ from pathlib import Path
 from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 
+from climpact_web.core import seasons
+
 # Long names the core's file (copied from Climpact R's) gets wrong, corrected for the web
 # app only (#217). The core keeps R's text: it is the ``long_name`` attribute of the
 # gridded netCDF files, which the parity tests compare with R's.
@@ -346,9 +348,10 @@ _PATTERNS = (
 
 def index_for_output(name: str) -> IndexInfo | None:
     """The catalogue entry for an output name as the core writes it: ``txx``,
-    ``txx_MON``, ``rx3day_ANN``, ``r30mm``, ``TX90-HWN_ANN``, ``3month_spi_MON``...
+    ``txx_MON``, ``txx_NDJFM`` (a season), ``rx3day_ANN``, ``r30mm``, ``TX90-HWN_ANN``,
+    ``3month_spi_MON``...
     ``None`` for names that are not indices (a custom index such as ``TXge40``)."""
-    base = re.sub(r"_(ANN|MON|DAY)$", "", name)
+    base = seasons.without_code(re.sub(r"_(ANN|MON|DAY)$", "", name))
     indices = by_short()
     if base in indices:
         return indices[base]
@@ -377,6 +380,12 @@ PARAMETER_DEFINITIONS = (
     "Number of %(n)s consecutive days where both TX > 95th percentile and TN > 95th percentile",
     "Number of %(n)s consecutive days where both TX < 5th percentile and TN < 5th percentile",
     "Number of days where %(what)s",  # a custom index: "TX > 30"
+    # Over a season (#408), as climpact.io.output_files.season_definition words them.
+    "Seasonal number of days with at least %(n)s consecutive days when TX > 90th percentile",
+    "Seasonal number of days with at least %(n)s consecutive days when TN < 10th percentile",
+    "Seasonal sum of %(n)s - TM",
+    "Seasonal sum of TM - %(n)s",
+    "Maximum seasonal %(n)s-day precipitation total",
 )
 
 
@@ -408,6 +417,9 @@ def split_description(description: str) -> tuple[str, str]:
 def translated(text: str) -> str:
     """A definition the core writes for a run, in the interface language, with °C."""
     text = plain(text)
+    text, season = seasons.split_definition(text)
+    if season:
+        return f"{translated(text)} ({season})"
     if gettext(text) == text:
         for pattern, message in _parameter_patterns():
             if found := pattern.fullmatch(text):
@@ -433,7 +445,23 @@ def core_texts() -> list[str]:
     others += [text for _long, text, _units in _HW_ASPECTS.values()]
     others += [f"Heatwave {long}" for long, _text, _units in _HW_ASPECTS.values()]
     others += [split_description(text)[1] for text, _units in _EHF_ASPECTS.values()]
+    # An annual index's definition over a season (#408), without the months.
+    seasonal = [
+        _seasonal(plain(definition))
+        for short, _name, _unit, frequency, definition in index_files(IndexParams())
+        if frequency == "annual" and short != "gsl"
+    ]
+    others += [t for t in seasonal if not any(p.fullmatch(t) for p, _m in _parameter_patterns())]
     return list(dict.fromkeys(texts + others))
+
+
+def _seasonal(definition: str) -> str:
+    """An annual index's definition for a season, without the season."""
+    from climpact.config import Season
+    from climpact.io.output_files import season_definition
+
+    season = Season(6, 8)
+    return season_definition(definition, season).removesuffix(f" ({season.description})")
 
 
 MESSAGES_FILE = Path(__file__).with_name("index_messages.py")

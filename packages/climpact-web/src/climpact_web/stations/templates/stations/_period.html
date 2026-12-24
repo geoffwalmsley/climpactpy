@@ -1,0 +1,8 @@
+{% load i18n %}{% comment %}
+"Annual | Nov–Mar" (#408): which values the page shows, where the workspace has a season of
+its own; nothing without one. Links, so it works without JavaScript;
+js/results.js and js/trends.js keep them on the filters and the index chosen in place.
+Context: periods (core/seasons.switch), or empty.
+{% endcomment %}{% if periods %}<div class="segmented" role="group" aria-label="{% translate 'Period' %}">
+  {% for p in periods %}<a class="segmented__item" href="{{ p.href }}" data-period="{{ p.key }}"{% if p.current %} aria-current="true"{% endif %}>{{ p.label }}</a>{% endfor %}
+</div>{% endif %}

@@ -16,7 +16,7 @@
  * whose "y" is fetched when the chart is first used), x from "x0" and "dx" (times "d",
  * day offsets, when given), y from "low", "high", "top", "bottom"; "when" names each
  * value: {step:
- * "year" | "month" | "day" | "date", first} as the page's tables write them (1944,
+ * "year" | "season" | "month" | "day" | "date", first} as the page's tables write them (1944,
  * 1944-03, the "day" pattern, 1961-03-04); "label" and "unit" write the value ("TXx
  * 41.2 °C", by the number rules of core/numbers.py), "missing" a missing one. "ring":
  * false draws the crosshair only. Without JavaScript the chart is the server's image,
@@ -50,6 +50,7 @@
   function whenOf(spec, i, offset) {
     var first = spec.first;
     if (spec.step === "year") return String(+first + i);
+    if (spec.step === "season") return +first + i + "/" + pad((+first + i + 1) % 100); // 1944/45 (#408)
     if (spec.step === "month") {
       var parts = String(first).split("-"), m = +parts[0] * 12 + (+parts[1] - 1) + i;
       return Math.floor(m / 12) + "-" + pad((m % 12) + 1);

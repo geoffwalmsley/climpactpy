@@ -308,7 +308,7 @@ def compare_csv(request, workspace_id):
     """The trend grid as CSV (``?cols=`` the grid's indices, in its order; one for the
     interval plot's "CSV, all stations"): the rows of the workspace's Trends file
     (``workspace_files.trends_csv``) for those indices."""
-    from climpact_web.stations.views_files import items_of
+    from climpact_web.stations.views_files import count_download, items_of
 
     space = get_workspace(request, workspace_id)
     items = items_of(request, space)
@@ -327,6 +327,7 @@ def compare_csv(request, workspace_id):
     else:
         name = f"{base}_{workspace_files.season_index('trend_grid', season)}.csv"
     response["Content-Disposition"] = f'attachment; filename="{name}"'
+    count_download(request, items)
     return response
 
 
@@ -392,7 +393,7 @@ def overlay_page(request, workspace_id, code):
 def overlay_csv(request, workspace_id, code):
     """The overlay's CSV: the workspace's Indices file (station, index, year, month, value)
     cut to the index ``code``'s rows, every station's."""
-    from climpact_web.stations.views_files import items_of
+    from climpact_web.stations.views_files import count_download, items_of
 
     space = get_workspace(request, workspace_id)
     items = items_of(request, space)
@@ -405,6 +406,7 @@ def overlay_csv(request, workspace_id, code):
     base = workspace_files.download_name(space, "indices").removesuffix("_indices.csv")
     safe = workspace_files._UNSAFE.sub("_", workspace_files.season_index(code, season))
     response["Content-Disposition"] = f'attachment; filename="{base}_{safe}_indices.csv"'
+    count_download(request, items)
     return response
 
 

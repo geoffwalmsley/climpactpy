@@ -25,6 +25,7 @@ from climpact_web.core.limits import (
     record_job_start,
 )
 from climpact_web.jobs.models import CHANGE, SPECULATIVE, Job, Status, ordinary_q
+from climpact_web.jobs.registry import DOWNLOADED
 from climpact_web.jobs.stages import stage_label
 from climpact_web.jobs.storage import get_storage
 from climpact_web.jobs.worker import worker_running
@@ -239,4 +240,7 @@ def job_file(request, job_id, relative):
     path = get_storage().output_file(job, relative)
     if path is None:
         raise Http404
+    if request.method == "GET":
+        for func in DOWNLOADED:
+            func(job, relative)
     return FileResponse(path.open("rb"), as_attachment=True, filename=path.name)

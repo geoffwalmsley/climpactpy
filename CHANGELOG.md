@@ -24,6 +24,13 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   start with are beside it. Below, "Do your own analysis" starts a workspace from public
   records, which need no data of your own, or from your own files. "Upload your data" is at
   the end of the header on every page. The page's first-run tour is gone.
+- **A hosted site can count how it is used, without tracking people** (#379). With
+  `CLIMPACT_WEB_USAGE_COUNTS=true` it keeps five totals a week: the workspaces with their first
+  calculated indices, the workspaces changed on two or more days, the stations added from
+  people's own files, the files that could not be read by kind of problem, and the workspaces
+  whose results were downloaded. Nothing in them says who, which station or where. The sample
+  data do not count. It is off by default, and the help says what is counted while it is on.
+  `climpact-web manage usage` prints the totals. A copy on your own computer counts nothing.
 - **Indices over a season of your own** (#405, #406), such as November to March or a crop's
   growing season: what users of Climpact for R asked for most, and R does not have.
   `climpact run --season nov mar` and `climpact batch --season nov mar` write a file per

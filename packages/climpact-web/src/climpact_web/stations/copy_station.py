@@ -23,7 +23,7 @@ from django.db import transaction
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
-from climpact_web.stations import calculation, workspace
+from climpact_web.stations import calculation, usage, workspace
 from climpact_web.stations.models import Source, Station, Step, Workspace
 
 NEW = "new"
@@ -152,4 +152,5 @@ def copy_to(request, station: Station, target: Workspace | None) -> Station:
     calculation.bring_up_to_date(request, copy)
     if several:
         calculation.commit_workspace(request, space)
+    usage.changed(space.pk)  # the address names the other workspace (#379)
     return copy

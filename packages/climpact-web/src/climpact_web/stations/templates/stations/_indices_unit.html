@@ -38,6 +38,15 @@ IndexParamsForm.UNITS), analysis.
       {% include "components/field.html" with field=form.custom_threshold unit=unit narrow=True %}
     </div>
   </fieldset>
+  {% elif group == "season" %}
+  <fieldset class="field-set">
+    <legend class="sr-only">{% translate "Season" %}</legend>
+    {% include "components/field.html" with field=form.season_enabled %}
+    <div class="form__row items-end grid-cols-fit-60">
+      {% include "components/field.html" with field=form.season_first always_set=True %}
+      {% include "components/field.html" with field=form.season_last always_set=True %}
+    </div>
+  </fieldset>
   {% elif group == "trends" %}
   {% include "components/field.html" with field=form.prewhiten %}
   {% endif %}

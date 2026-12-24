@@ -25,6 +25,7 @@ from django.utils.translation import gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from climpact_web.core import seasons
 from climpact_web.core.limits import human_required
 from climpact_web.jobs.views import OWNER_KEY, poll_delay
 from climpact_web.stations import (
@@ -145,16 +146,35 @@ def trends_context(request, space: Workspace, table: list, page: str) -> dict:
     if any(r.indices.state in overview.RUNNING for r in table):
         return {"trends": None, "trends_waiting": True}
     items = workspace_files.entries(space, _owner(request), table)
-    found = trend_grid.grid(items, chosen_columns(request, space), request.GET.get("index"))
+    index = request.GET.get("index")
+    found = trend_grid.grid(
+        items, chosen_columns(request, space), index, seasonal=seasons.asked(request)
+    )
     csv_url = reverse("stations:workspace_compare_csv", args=[space.pk])
+    # The season's (#408) links keep to it: "&period=season".
+    kept = f"&{urlencode(seasons.kept(True))}" if found.season else ""
     query = "&".join(f"cols={c.code}" for c in found.columns)
     for plot in found.plots:
-        plot.csv_url = f"{csv_url}?cols={plot.choice.code}"
+        plot.csv_url = f"{csv_url}?cols={plot.choice.code}{kept}"
         plot.overlay_url = reverse("stations:workspace_overlay", args=[space.pk, plot.choice.code])
+        if kept:
+            plot.overlay_url += f"?{kept[1:]}"
+    periods = []
+    if found.offered is not None:
+        chosen = {"index": index} if index else {}
+        periods = seasons.switch(
+            seasons.label(found.offered),
+            bool(found.season),
+            f"{page}?{urlencode(chosen)}#trends" if chosen else f"{page}#trends",
+            f"{page}?{urlencode({**seasons.kept(True), **chosen})}#trends",
+        )
     return {
         "trends": found,
         "trends_page": page,
-        "trends_csv": f"{csv_url}?{query}",
+        "trends_csv": f"{csv_url}?{query}{kept}",
+        "trends_kept": kept,
+        "trends_season": seasons.description(found.offered) if found.season else "",
+        "periods": periods,
         "trends_waiting": False,
     }
 
@@ -273,6 +293,15 @@ def compare_page(request, workspace_id):
     return render(request, "stations/workspace_compare.html", context)
 
 
+def _season_code(request, items) -> str:
+    """The code of the season whose rows a CSV link asks for (``?period=season``): the one
+    the page it is on shows; "" for the annual ones."""
+    if not seasons.asked(request):
+        return ""
+    season = trend_grid.read(items, seasonal=True).season
+    return season.code if season is not None else ""
+
+
 @never_cache
 @require_safe
 def compare_csv(request, workspace_id):
@@ -284,14 +313,19 @@ def compare_csv(request, workspace_id):
     space = get_workspace(request, workspace_id)
     items = items_of(request, space)
     codes = [c for c in request.GET.getlist("cols") if c][:200]
+    season = _season_code(request, items)
     if not codes:
-        codes = [c.code for c in trend_grid.grid(items, None, None).columns]
+        grid = trend_grid.grid(items, None, None, seasonal=bool(season))
+        codes = [c.code for c in grid.columns]
     response = HttpResponse(
-        trend_grid.grid_csv(items, codes), content_type="text/csv; charset=utf-8"
+        trend_grid.grid_csv(items, codes, season), content_type="text/csv; charset=utf-8"
     )
     base = workspace_files.download_name(space, "trends").removesuffix("_trends.csv")
-    code = workspace_files._UNSAFE.sub("_", codes[0])
-    name = f"{base}_{code}_trend.csv" if len(codes) == 1 else f"{base}_trend_grid.csv"
+    code = workspace_files._UNSAFE.sub("_", workspace_files.season_index(codes[0], season))
+    if len(codes) == 1:
+        name = f"{base}_{code}_trend.csv"
+    else:
+        name = f"{base}_{workspace_files.season_index('trend_grid', season)}.csv"
     response["Content-Disposition"] = f'attachment; filename="{name}"'
     return response
 
@@ -327,14 +361,28 @@ def overlay_page(request, workspace_id, code):
     }
     if not context["waiting"]:
         wanted = [s for s in request.GET.getlist("stations") if s][:200]
-        found = overlay.for_index(items, code, wanted)
+        found = overlay.for_index(items, code, wanted, seasonal=seasons.asked(request))
         if found is None:
             raise Http404
+        page = reverse("stations:workspace_overlay", args=[space.pk, code])
+        kept = f"?{urlencode(seasons.kept(True))}" if found.season else ""
+        periods = []
+        if found.offered is not None:
+            chosen = [("stations", s) for s in wanted]
+            annual = f"{page}?{urlencode(chosen)}" if chosen else page
+            season = f"{page}?{urlencode([*seasons.kept(True).items(), *chosen])}"
+            periods = seasons.switch(
+                seasons.label(found.offered), bool(found.season), annual, season
+            )
         context.update(
             overlay=found,
             chart_data=overlay.payload(found) if found.chart else None,
-            overlay_url=reverse("stations:workspace_overlay", args=[space.pk, code]),
-            csv_url=reverse("stations:workspace_overlay_csv", args=[space.pk, code]),
+            overlay_url=page,
+            overlay_kept=kept,
+            csv_url=reverse("stations:workspace_overlay_csv", args=[space.pk, code]) + kept,
+            compare_url=f"{compare}?"
+            f"{urlencode({**seasons.kept(bool(found.season)), 'index': code})}#trends",
+            periods=periods,
         )
     return render(request, "stations/workspace_overlay.html", context)
 
@@ -350,9 +398,12 @@ def overlay_csv(request, workspace_id, code):
     items = items_of(request, space)
     if workspace_files.busy(items):
         raise Http404
-    response = HttpResponse(overlay.index_csv(items, code), content_type="text/csv; charset=utf-8")
+    season = _season_code(request, items)
+    response = HttpResponse(
+        overlay.index_csv(items, code, season), content_type="text/csv; charset=utf-8"
+    )
     base = workspace_files.download_name(space, "indices").removesuffix("_indices.csv")
-    safe = workspace_files._UNSAFE.sub("_", code)
+    safe = workspace_files._UNSAFE.sub("_", workspace_files.season_index(code, season))
     response["Content-Disposition"] = f'attachment; filename="{base}_{safe}_indices.csv"'
     return response
 

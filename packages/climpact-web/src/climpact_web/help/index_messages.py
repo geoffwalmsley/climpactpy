@@ -191,6 +191,48 @@ MESSAGES = (
     gettext_noop("Sum of EHF heatwave intensities."),
     gettext_noop("Number of EHF heatwaves."),
     gettext_noop("Number of days contributing to EHF heatwaves."),
+    gettext_noop("Seasonal number of days when TN < 0 °C"),
+    gettext_noop("Seasonal number of days when TN < 2 °C"),
+    gettext_noop("Seasonal number of days when TN < -2 °C"),
+    gettext_noop("Seasonal number of days when TN < -20 °C"),
+    gettext_noop("Seasonal number of days when TX < 0 °C"),
+    gettext_noop("Seasonal number of days when TX > 25 °C"),
+    gettext_noop("Seasonal number of days when TN > 20 °C"),
+    gettext_noop("Seasonal warmest daily TX"),
+    gettext_noop("Seasonal coldest daily TN"),
+    gettext_noop("Seasonal warmest daily TN"),
+    gettext_noop("Seasonal coldest daily TX"),
+    gettext_noop("Mean seasonal difference between daily TX and daily TN"),
+    gettext_noop(
+        "Seasonal number of days contributing to events where 6 or more consecutive days experience TX > 90th percentile"
+    ),
+    gettext_noop(
+        "Seasonal number of days contributing to events where 6 or more consecutive days experience TN < 10th percentile"
+    ),
+    gettext_noop("Seasonal percentage of days when TX > 50th percentile"),
+    gettext_noop("Seasonal percentage of days when TX < 10th percentile"),
+    gettext_noop("Seasonal percentage of days when TX > 90th percentile"),
+    gettext_noop("Seasonal percentage of days when TN < 10th percentile"),
+    gettext_noop("Seasonal percentage of days when TN > 90th percentile"),
+    gettext_noop("Seasonal number of days when TM >= 5 °C"),
+    gettext_noop("Seasonal number of days when TM < 5 °C"),
+    gettext_noop("Seasonal number of days when TM >= 10 °C"),
+    gettext_noop("Seasonal number of days when TM < 10 °C"),
+    gettext_noop("Seasonal number of days when TX >= 30 °C"),
+    gettext_noop("Seasonal number of days when TX >= 35 °C"),
+    gettext_noop("Maximum seasonal number of consecutive dry days (when precipitation < 1.0 mm)"),
+    gettext_noop("Maximum seasonal number of consecutive wet days (when precipitation >= 1.0 mm)"),
+    gettext_noop("Seasonal number of days when precipitation >= 10 mm"),
+    gettext_noop("Seasonal number of days when precipitation >= 20 mm"),
+    gettext_noop("Seasonal sum of daily precipitation >= 1.0 mm"),
+    gettext_noop(
+        "Seasonal total precipitation divided by the number of wet days (when total precipitation >= 1.0 mm)"
+    ),
+    gettext_noop("Seasonal sum of daily precipitation > 95th percentile"),
+    gettext_noop("Seasonal sum of daily precipitation > 99th percentile"),
+    gettext_noop("Seasonal mean daily mean temperature"),
+    gettext_noop("Seasonal mean daily maximum temperature"),
+    gettext_noop("Seasonal mean daily minimum temperature"),
     gettext_noop(
         "Annual number of days with at least %(n)s consecutive days when TX > 90th percentile"
     ),
@@ -209,4 +251,13 @@ MESSAGES = (
         "Number of %(n)s consecutive days where both TX < 5th percentile and TN < 5th percentile"
     ),
     gettext_noop("Number of days where %(what)s"),
+    gettext_noop(
+        "Seasonal number of days with at least %(n)s consecutive days when TX > 90th percentile"
+    ),
+    gettext_noop(
+        "Seasonal number of days with at least %(n)s consecutive days when TN < 10th percentile"
+    ),
+    gettext_noop("Seasonal sum of %(n)s - TM"),
+    gettext_noop("Seasonal sum of TM - %(n)s"),
+    gettext_noop("Maximum seasonal %(n)s-day precipitation total"),
 )

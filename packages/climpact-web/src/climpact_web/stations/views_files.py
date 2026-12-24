@@ -77,6 +77,8 @@ def files_page(request, workspace_id):
         return redirect(items[0].station.url("downloads"))
     built = model.build(space, items)
     names = labels()
+    # A season's rows and their column (#408): only when a station's results have a season.
+    season_column = (model.SEASON_COLUMN,) if model.has_seasons(items) else ()
     context = {
         **bar_context(request, space, "files"),
         "items": items,
@@ -93,9 +95,11 @@ def files_page(request, workspace_id):
                 model.TRENDS_UNITS,
                 model.TRENDS_OUT_OF_DATE,
                 model.TRENDS_METHOD,
+                *season_column,
             )
         ),
-        "indices_columns": ", ".join(model.INDICES_COLUMNS),
+        "indices_columns": ", ".join((*model.INDICES_COLUMNS, *season_column)),
+        "season_column": bool(season_column),
     }
     if built is not None:
         context |= {

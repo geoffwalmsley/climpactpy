@@ -13,6 +13,10 @@ the record of how they were made.
 - **Indices, all stations** (CSV, long format): every yearly and monthly value of every
   station's index tables (the daily tables, EHF and ECF, and TX95t's day of the year are
   left out: they have no year and month).
+- With a season of the workspace's own (#408), both have its rows after each station's
+  annual and monthly ones, the index named as the core names its files (``TXx_NDJFM``), and
+  a last column ``season``. Without one the files are as they always were, and the annual
+  and monthly rows are the same either way.
 - **climpact_run.json**, the provenance file, in every zip: the software, when the files
   were made, the base period, the settings, the trend method and each station's file,
   its SHA-256, variables and coordinates.
@@ -70,6 +74,9 @@ TRENDS_COLUMNS = ("station", "index", "slope", "lower", "upper", "significant", 
 TRENDS_UNITS = "units"  # after the board's columns: what the slope is in, "°C/decade"
 TRENDS_OUT_OF_DATE = "out_of_date"  # yes: the station's results are from before a change
 TRENDS_METHOD = "autocorrelation"  # what allowed for it in this trend ("zhang"), or nothing
+# The last column of both files when a station's results have a season (#408): "November to
+# March" in the trends, "2000/01" in the indices, nothing in the annual and monthly rows.
+SEASON_COLUMN = "season"
 INDICES_COLUMNS = ("station", "index", "year", "month", "value")
 # The station's R files, the columns of the by-station table, in the board's order.
 COLUMNS = ("folder", "report", "all_plots", "trends", "thresholds", "missing", "quality")
@@ -195,17 +202,32 @@ def _years_used(plot) -> int:
     return len({math.floor(x) for x, v in zip(plot.x, plot.values, strict=False) if v == v})
 
 
+def season_index(code: str, season: str) -> str:
+    """An index's name in the workspace's files over a season: ``TXx_NDJFM``, as the core
+    names its files, so a station and an index are still one series (#408)."""
+    return f"{code}_{season}" if season else code
+
+
+def has_seasons(items: list[Entry]) -> bool:
+    """Whether a station's results have a season: only then have the workspace's files the
+    season's rows and :data:`SEASON_COLUMN`, so without one they are as they always were."""
+    return any(e.source is not None and e.source.params.season is not None for e in items)
+
+
 def trends_csv(items: list[Entry]) -> str:
-    """The trend of every station's every index, as the Indices show it: per decade."""
+    """The trend of every station's every index, as the Indices show it: per decade; then
+    those over its season."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE, TRENDS_METHOD))
+    named = has_seasons(items)
+    extra = (SEASON_COLUMN,) if named else ()
+    writer.writerow((*TRENDS_COLUMNS, TRENDS_UNITS, TRENDS_OUT_OF_DATE, TRENDS_METHOD, *extra))
     for entry in items:
         if entry.source is None:
             continue
         run = _results(entry)
         out_of_date = "yes" if entry.out_of_date else "no"
-        for card in run.cards:
+        for card in _cards(run):
             trend, plot = card.trend, run.plots.get(card.main)
             if trend is None or plot is None:
                 continue  # no trend: TX95t's day of the year, the daily tables
@@ -221,31 +243,46 @@ def trends_csv(items: list[Entry]) -> str:
             units = numbers.trend_unit_key(card.units)
             units = f"{units}/decade" if units else "per decade"
             method = trend.get("method", "")
-            row = (entry.name, card.code, *values, _years_used(plot), units, out_of_date, method)
-            writer.writerow(row)
+            index = season_index(card.code, run.season.code if card.season else "")
+            row = (entry.name, index, *values, _years_used(plot), units, out_of_date, method)
+            months = run.season.description if card.season else ""
+            writer.writerow((*row, months) if named else row)
     return out.getvalue()
 
 
+def _cards(run) -> list:
+    """A run's cards for the files: the annual and monthly ones, then the season's."""
+    return [*run.cards, *(run.seasonal.cards if run.seasonal is not None else ())]
+
+
 def indices_csv(items: list[Entry]) -> str:
-    """Every yearly and monthly value of every station's indices, one per row."""
+    """Every yearly and monthly value of every station's indices, one per row; then those
+    over its season, whose ``year`` is the one the season starts in."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")
-    writer.writerow(INDICES_COLUMNS)
+    named = has_seasons(items)
+    writer.writerow((*INDICES_COLUMNS, SEASON_COLUMN) if named else INDICES_COLUMNS)
     for entry in items:
         if entry.source is None:
             continue
         run = _results(entry)
-        for card in run.cards:
+        for card in _cards(run):
             for series in card.series:
                 plot = run.plots.get(series.name)
+                if plot is not None and bool(plot.period) != bool(card.season):
+                    continue  # a card lists every series: each once, with its own values
                 if plot is None or series.name.startswith("day_of_"):
                     continue
                 if plot.step not in ("year", "month"):
                     continue
+                index = season_index(card.code, run.season.code if card.season else "")
                 for x, value in zip(plot.x, plot.values, strict=False):
                     year = math.floor(x)
                     month = round((x - year) * 12 + 0.5) if plot.step == "month" else ""
-                    writer.writerow((entry.name, card.code, year, month, _number(value)))
+                    row = (entry.name, index, year, month, _number(value))
+                    if named:
+                        row = (*row, run.season.year_label(year) if card.season else "")
+                    writer.writerow(row)
     return out.getvalue()
 
 

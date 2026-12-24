@@ -32,6 +32,7 @@ from django.views.decorators.http import require_safe
 
 import climpact_web
 from climpact_web.charts import data
+from climpact_web.core import seasons
 from climpact_web.jobs.models import Status
 from climpact_web.jobs.views import get_job
 from climpact_web.stations.views import get_station
@@ -145,6 +146,7 @@ def job_stations(job) -> dict[str, tuple[Path, object]]:
         ok = {s["name"] for s in result.get("stations", []) if s.get("ok")}
         shared = {
             "custom": custom_index(job.params.get("custom")),
+            "season": seasons.from_record(job.params.get("season")),
             "trend_method": job.params.get("trend_method"),
         }
         try:

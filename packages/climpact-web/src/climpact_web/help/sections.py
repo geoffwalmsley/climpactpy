@@ -245,6 +245,18 @@ SECTIONS = (
         ],
     ),
     S("calculate.custom", _("Your own index"), ["param.custom"]),
+    S(
+        "calculate.season",
+        _("Season"),
+        ["param.season"],
+        [
+            _(
+                "The growing season length, heatwaves, TX95t, SPI and SPEI have no values "
+                "over a season."
+            ),
+            _("The files end in the months' initials: txx_NDJFM is TXx from November to March."),
+        ],
+    ),
     S("calculate.trends", _("Trends"), ["param.trend_method", "trend.significance"]),
     S(
         "calculate.ehf",

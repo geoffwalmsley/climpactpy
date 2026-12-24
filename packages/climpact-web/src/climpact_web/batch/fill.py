@@ -105,9 +105,10 @@ def batch_inputs(station, job: Job, entry: check.StationCheck, file_hash: str, s
     inputs["qc"] = QCParamsForm.initial_for({})
     settings = workspace_settings(station.workspace)
     settings["params"]["custom"] = params.get("custom")
-    settings["params"].pop("trend_method", None)  # there only when it is on (#474)
-    if params.get("trend_method"):
-        settings["params"]["trend_method"] = params["trend_method"]
+    for name in ("season", "trend_method"):  # there only when they are on (#408, #474)
+        settings["params"].pop(name, None)
+        if params.get(name):
+            settings["params"][name] = params[name]
     settings["params"].update(entry.params or {})
     inputs["settings"] = settings
     return inputs

@@ -181,7 +181,7 @@ def test_the_form_has_every_r_parameter_with_its_default(client):
     assert "Written as" not in html
     for name in ("wsdi3", "rx3day", "hddheat18", "r30mm", "24month_spi"):
         assert name in html, name
-    assert html.count('data-help-section="calculate.') == 8 and "data-drawer-open" not in html
+    assert html.count('data-help-section="calculate.') == 9 and "data-drawer-open" not in html
     # Explanations: every parameter's help topic, and the EHF definition.
     assert "Nairn and Fawcett (2013)" in html
     topics = set(re.findall(r'data-help-topic="([^"]+)"', html))
@@ -1452,7 +1452,17 @@ def test_every_section_of_the_station_pages_has_its_help(client):
         sheet = settings_sheet(html)
         assert re.findall(r'data-help-section="([^"]+)"', sheet) == [
             f"calculate.{key}"
-            for key in ("plots", "spells", "degree", "prcp", "custom", "trends", "ehf", "files")
+            for key in (
+                "plots",
+                "spells",
+                "degree",
+                "prcp",
+                "custom",
+                "season",
+                "trends",
+                "ehf",
+                "files",
+            )
         ], path
     # The index page's help leads with the index itself.
     html = client.get(base + "/indices/txx").content.decode()

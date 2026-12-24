@@ -58,7 +58,7 @@ width; the provenance line says what made it.{% endcomment %}
           <span>{% if bars %}<span class="index-legend__key index-legend__key--bars" aria-hidden="true"></span>{% else %}<span class="index-legend__key index-legend__key--line" aria-hidden="true"></span>{% endif %}{{ series_name }}</span>
           {% if has_smooth %}<span><span class="index-legend__key index-legend__key--smooth" aria-hidden="true"></span>{% translate "11-year running mean" %}</span>{% endif %}
           {% if trend.valid %}<span><span class="index-legend__key index-legend__key--trend" aria-hidden="true"></span>{% translate "Sen's slope, with 95% interval shaded" %}</span>{% endif %}
-          {% if has_gaps %}<span><span class="index-legend__key index-legend__key--gap" aria-hidden="true"></span>{% if series.step == "month" %}{% translate "Month left out: incomplete" %}{% else %}{% translate "Year left out: incomplete" %}{% endif %}</span>{% endif %}
+          {% if has_gaps %}<span><span class="index-legend__key index-legend__key--gap" aria-hidden="true"></span>{{ gap_label }}</span>{% endif %}
         </figcaption>
       </figure>
       {{ chart_data|json_script:"index-chart-data" }}
@@ -79,7 +79,8 @@ width; the provenance line says what made it.{% endcomment %}
       </dl>
       {% if trend and not trend.valid %}<p class="index-stats__note">{% translate "A trend needs at least 10 values and 70% of the series." %}</p>{% endif %}
       {% for line in left_out %}<p class="index-stats__note">{{ line }}</p>{% endfor %}
-      {% if trend.prewhitened %}<p class="index-stats__note">{% translate "Removing autocorrelation leaves out the first year and the year after each gap." %}</p>{% endif %}
+      {% if trend.prewhitened %}<p class="index-stats__note">{% if card.season %}{% translate "Removing autocorrelation leaves out the first season and the season after each gap." %}{% else %}{% translate "Removing autocorrelation leaves out the first year and the year after each gap." %}{% endif %}</p>{% endif %}
+      {% if season_named %}<p class="index-stats__note">{% translate "A season is named by the years it starts and ends in. It counts in the base period by the year it starts in." %}</p>{% endif %}
       {% if not source.params.trend_method %}<p class="index-stats__note">{% translate "Method: Sen's slope (zyp), as Climpact for R." %}</p>{% elif trend.valid %}<p class="index-stats__note">{% blocktranslate with method=trend.method_text %}Method: {{ method }}.{% endblocktranslate %}</p>{% endif %}
     </aside>
   </div>

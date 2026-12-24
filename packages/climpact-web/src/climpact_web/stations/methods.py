@@ -20,7 +20,7 @@ from urllib.parse import quote
 from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 
 MAX_NAMED = 8  # more stations than this are counted, not named
 VARIABLES = ("TX", "TN", "PR")
@@ -692,8 +692,30 @@ def _indices(record: dict, stations: list[dict]) -> str:
             "than 15 or with such a month."
         )
     )
+    if season := seasons.from_record(record["settings"]["indices"].get("season")):
+        parts.append(_season(season))
     parts.append(_settings(record, stations))
     return " ".join(parts)
+
+
+def _season(season) -> str:
+    """The season's months, its missing-data rule and how a season is named (#408)."""
+    values = {
+        "season": seasons.description(season),
+        "most": season.max_missing_days,
+        "example": season.year_label(2000),
+    }
+    text = _(
+        "The indices were also calculated over a season, %(season)s, apart from growing season "
+        "length, heatwaves, SPI, SPEI and TX95t. A season with more than %(most)s missing days, "
+        "or with more than 3 in a month, has no value."
+    )
+    if season.crosses_year:
+        text += " " + _(
+            "A season is named by the years it starts and ends in (%(example)s) and belongs to "
+            "the year it starts in."
+        )
+    return text % values
 
 
 def _trends(record: dict) -> str:
@@ -707,6 +729,8 @@ def _trends(record: dict) -> str:
             "The lag-1 autocorrelation of the yearly series was removed first, by iterative "
             "pre-whitening (%(wang)s; zyp's method %(method)s)."
         ) % {"wang": WANG_SWAIL.cited, "method": method}
+        if record["settings"]["indices"].get("season"):
+            text += " " + _("The seasonal series were treated in the same way.")
     return text
 
 

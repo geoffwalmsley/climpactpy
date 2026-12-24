@@ -58,7 +58,8 @@ With it on:
 - A series with an autocorrelation below 0.05 is left as it is.
 - **Fewer years are used**: the first year is lost, and the year after each gap. A record
   with many gaps can lose a trend for that reason alone.
-- Only **yearly** values are treated. The autocorrelation of monthly values is mostly the
+- Only **yearly** values, and those of
+  [a season of your own](guide:indices#a-season-of-your-own), are treated. The autocorrelation of monthly values is mostly the
   seasons, so their trends stay as they are, and so do those of SPI and SPEI on the pages.
 - `trend/<station>_trend_prewhitened.csv` has the results, with p-values. The trend file
   below stays exactly as Climpact for R writes it.
@@ -87,6 +88,11 @@ days at a station that never has frost.
   used (APR is August, OCT is October, JUN is January and DEC is December).
 - The TX95t row is a slope across the 365 days of the year, not a trend over time. Ignore
   it.
+
+With [a season of your own](guide:indices#a-season-of-your-own), its trends are in a file
+beside it, `trend/<station>_trend_NDJFM.csv` for November to March, with the same columns, and
+`<station>_trend_NDJFM_prewhitened.csv` when you allow for autocorrelation. They are not the
+`DJF` to `SON` rows above, which come from the monthly values.
 
 ## Reading trends with care
 

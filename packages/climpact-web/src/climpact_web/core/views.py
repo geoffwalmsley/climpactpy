@@ -355,7 +355,7 @@ def overlay_demo() -> dict:
         entry = SimpleNamespace(
             name=name, source=True, station=SimpleNamespace(slug=f"s{k}", url=place.url)
         )
-        plot = SimpleNamespace(x=years, values=values, step="year")
+        plot = SimpleNamespace(x=years, values=values, step="year", period="", x_label="")
         stations.append(
             trend_grid._Station(entry, {"TXx": card}, out_of_date=k == 2, plots={"txx_ANN": plot})
         )
@@ -676,6 +676,8 @@ def indices_demo() -> dict:
             values=values,
             x=[float(y) for y in years],
             step="year",
+            period="",
+            x_label="",
             bars=False,
             trend=SimpleNamespace(
                 valid=True, intercept=mean - slope * 3.95, slope=slope / 10, prewhitened=False

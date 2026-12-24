@@ -65,14 +65,16 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 
 from climpact_web.batch import check
+from climpact_web.core import seasons
 from climpact_web.stations import archive_files, workspace
 from climpact_web.stations.models import Station, Workspace
 
 FILE_NAME = "climpact_workspace.zip"
 FORMAT = "climpact-workspace"
 # 2: break detection's settings and station history file (#367). 3: trends that allow for
-# autocorrelation (#474), written only when they do, so an older version opens the others.
-FORMAT_VERSION = 3
+# autocorrelation (#474). 4: a season of the user's own (#408). A file has the lowest
+# format that says what it holds, so an older version opens the others.
+FORMAT_VERSION = 4
 MANIFEST = "workspace.json"
 HISTORY = "station_history.csv"
 METADATA = "metadata.txt"
@@ -179,7 +181,7 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
     chosen = settings_record(space)
     return {
         "format": FORMAT,
-        "format_version": 3 if "trend_method" in chosen["indices"]["params"] else 2,
+        "format_version": _format_version(chosen["indices"]["params"]),
         "software": (
             f"climpact {workspace.core_version()} (Python port of Climpact {CLIMPACT_VERSION})"
         ),
@@ -188,6 +190,12 @@ def manifest(space: Workspace, stations: list[Station], created: dt.datetime) ->
         "settings": chosen,
         "stations": records,
     }
+
+
+def _format_version(params: dict) -> int:
+    if "season" in params:
+        return 4
+    return 3 if "trend_method" in params else 2
 
 
 def metadata_text(stations: list[Station]) -> str:
@@ -456,6 +464,12 @@ def check_settings(record) -> tuple[int, int, dict, dict]:
         raise _damaged(_("its custom index is not one."))
     if chosen["params"].get("trend_method") not in (None, TREND_METHOD):
         raise _damaged(_("its trend method is not known."))
+    try:
+        seasons.from_record(chosen["params"].get("season"))
+    except (KeyError, TypeError, ValueError):
+        raise _damaged(
+            _("its season is not one: a season is 2 to 11 months in a row, by number.")
+        ) from None
     title = chosen.get("plot_title", "")
     if not isinstance(title, str) or not all(
         isinstance(chosen.get(k, True), bool) for k in ("plots", "zip", "report")

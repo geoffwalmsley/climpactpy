@@ -568,17 +568,15 @@ def test_a_copy_keeps_the_source_and_a_new_file_does_not(station, client):
 
 @pytest.mark.django_db
 def test_the_methods_text_cites_the_data(station):
-    from climpact_web.stations import archive_files, workspace_files
+    from test_methods import record
 
-    source = archive_files.record_of(station.origin["archive"]["source"])
-    record = {
-        "software": "climpact 0.3.0 (…)",
-        "base_period": [1971, 2000],
-        "index_settings": "ET-SCI defaults",
-        "stations": [{"folder": "a", "source": source}, {"folder": "b"}],
-    }
-    text = workspace_files.methods_text(record)
-    assert "The daily data of 1 station are from GHCN-Daily, NOAA: Menne" in text
-    assert "10.7289/V5D21VHZ" in text and dt.date.today().isoformat() in text
-    del record["stations"][0]["source"]
-    assert "GHCN" not in workspace_files.methods_text(record)
+    from climpact_web.stations import archive_files, methods
+
+    of = record()
+    of["stations"][0]["source"] = archive_files.record_of(station.origin["archive"]["source"])
+    text = methods.paragraphs(of)[0]
+    assert "The data of 1 station are from GHCN-Daily, NOAA (Menne et al., 2012a, 2012b)" in text
+    assert f"accessed {dt.date.today().isoformat()}." in text
+    assert "10.7289/V5D21VHZ" in methods.bibtex(methods.references(of))
+    del of["stations"][0]["source"]
+    assert "GHCN" not in methods.text_file(of)

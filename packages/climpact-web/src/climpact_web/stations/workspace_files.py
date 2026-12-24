@@ -15,7 +15,9 @@ the record of how they were made.
   left out: they have no year and month).
 - **climpact_run.json**, the provenance file, in every zip: the software, when the files
   were made, the base period, the settings, the trend method and each station's file,
-  its SHA-256 and coordinates. "Copy methods text" is a sentence made from it.
+  its SHA-256, variables and coordinates.
+- The **methods text** (:mod:`.methods`, #414): paragraphs for a paper made from the
+  provenance file, and the works they cite as BibTeX and RIS.
 - Each station's folder as a zip of its own, R's station zip with ``climpact_run.json``
   added, for the by-station table (and the station's own Files and Indices).
 
@@ -48,13 +50,16 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from climpact_web.core import numbers
-from climpact_web.stations import archive_files, breaks, overview, workspace
+from climpact_web.stations import archive_files, breaks, methods, overview, workspace
 from climpact_web.stations.models import Station, Workspace, stations_dir
 
 PROVENANCE_FILE = "climpact_run.json"
 TRENDS_FILE = "trends_all_stations.csv"
 INDICES_FILE = "indices_all_stations.csv"
 EVERYTHING_FILE = "everything.zip"
+METHODS_FILE = "methods.txt"
+BIBTEX_FILE = "references.bib"
+RIS_FILE = "references.ris"
 TREND_METHOD = "Sen's slope per decade, 95% interval (zyp); significant when it excludes zero"
 TRENDS_COLUMNS = ("station", "index", "slope", "lower", "upper", "significant", "years_used")
 TRENDS_UNITS = "units"  # after the board's columns: what the slope is in, "°C/decade"
@@ -305,7 +310,9 @@ def _made_from(entry: Entry) -> dict:
     and the coordinates of one from before #179. A file made from one in another format has
     ``converted_from`` (#396): the originals' names and SHA-256, and how each was read. One from
     NOAA's archive has ``source`` (#399): the station's id there, and the day, address and
-    SHA-256 of the download."""
+    SHA-256 of the download. Index settings that are the station's own, not the workspace's,
+    are ``own_index_settings``, and ``breaks_tested`` says that its checks looked for breaks
+    (#414: the methods text says so)."""
     station = entry.station
     summary = station.summary or {}
     made = {
@@ -314,9 +321,17 @@ def _made_from(entry: Entry) -> dict:
         "lat": station.latitude,
         "lon": station.longitude,
         "years": [summary.get("first_year"), summary.get("last_year")],
+        "variables": _variables(workspace.file_record("", summary)["variables"]),
     }
     if entry.out_of_date:
         _as_recorded(made, entry)
+    # A batch's metadata file has every value for every station (#254): those that differ.
+    shared = workspace.workspace_settings(station.workspace)["params"]
+    own = {k: v for k, v in workspace.own_params(station).items() if v != shared.get(k)}
+    if own:
+        made["own_index_settings"] = own
+    if breaks.job_files(workspace.shown_qc(station)):
+        made["breaks_tested"] = True
     converted = (station.origin or {}).get("converted") or {}
     if converted.get("sha256") == made["sha256"]:  # not of a file that replaced it (#396)
         made["converted_from"] = converted["from"]
@@ -325,12 +340,20 @@ def _made_from(entry: Entry) -> dict:
     return made
 
 
+def _variables(keys: list[str]) -> list[str]:
+    """The variables of a station's file, by the names the indices use: TX, TN and PR."""
+    names = {"tmax": "TX", "tmin": "TN", "prcp": "PR"}
+    return [name for key, name in names.items() if key in keys]
+
+
 def _as_recorded(made: dict, entry: Entry) -> None:
     recorded = workspace.recorded_inputs(entry.station, entry.job)
     if data := recorded.get("data"):  # the name, hash and years of one file, never mixed
         made["file"] = data.get("name") or made["file"]
         made["sha256"] = recorded.get("file") or made["sha256"]
         made["years"] = [data.get("first_year"), data.get("last_year")]
+        if "variables" in data:
+            made["variables"] = _variables(data["variables"])
     if meta := recorded.get("metadata"):
         made["lat"], made["lon"] = meta.get("latitude"), meta.get("longitude")
 
@@ -348,53 +371,20 @@ def provenance_text(record: dict) -> str:
     return json.dumps(record, indent=2, ensure_ascii=False, default=str) + "\n"
 
 
-def methods_text(record: dict) -> str:
-    """ "Copy methods text": the provenance file in a sentence, for a paper's methods."""
-    from climpact.io.output_files import CITE_URL, CLIMPACT_VERSION, SOFTWARE_NAME
-
-    count = len([s for s in record["stations"] if "folder" in s])
-    start, end = record["base_period"]
-    version = record["software"].split(" ", 2)[1]
-    # "ET-SCI defaults" or "2 settings not the default" (settings_text, in English).
-    custom = record["index_settings"].split()[0]
-    if custom.isdecimal():
-        settings_part = _("%(settings)s (otherwise the ET-SCI defaults)") % {
-            "settings": settings_words(int(custom))
-        }
-    else:
-        settings_part = _("the ET-SCI default settings")
-    first = ngettext(
-        "Climate indices for %(count)s station were calculated with %(software)s "
-        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-        "%(start)s–%(end)s and %(settings)s.",
-        "Climate indices for %(count)s stations were calculated with %(software)s "
-        "%(version)s (%(url)s), a port of Climpact %(r)s, using the base period "
-        "%(start)s–%(end)s and %(settings)s.",
-        count,
-    ) % {
-        "count": count,
-        "software": SOFTWARE_NAME,
-        "version": version,
-        "url": CITE_URL,
-        "r": CLIMPACT_VERSION,
-        "start": start,
-        "end": end,
-        "settings": settings_part,
+@in_english
+def methods_files(record: dict) -> dict[str, str]:
+    """The methods text and its references as files (#414), by name."""
+    works = methods.references(record)
+    return {
+        METHODS_FILE: methods.text_file(record),
+        BIBTEX_FILE: methods.bibtex(works),
+        RIS_FILE: methods.ris(works),
     }
-    second = _(
-        "Trends are Sen's slopes with 95%% confidence intervals (zyp); a trend is "
-        "significant when its interval excludes zero."
-    )
-    text = f"{first} {second}"
-    sources = [s["source"] for s in record["stations"] if "folder" in s and "source" in s]
-    if cite := archive_files.citation(sources):
-        data = ngettext(
-            "The daily data of %(count)s station are from GHCN-Daily, NOAA: %(citation)s",
-            "The daily data of %(count)s stations are from GHCN-Daily, NOAA: %(citation)s",
-            len(sources),
-        ) % {"count": len(sources), "citation": cite}
-        text += f" {data}"
-    return text
+
+
+def one_station(record: dict, folder: str) -> dict:
+    """The provenance record of one station: its own entry only."""
+    return {**record, "stations": [s for s in record["stations"] if s.get("folder") == folder]}
 
 
 # ---- making and keeping them -------------------------------------------------------------
@@ -469,7 +459,7 @@ def _station_zip(entry: Entry, target: Path, record: dict) -> None:
     files of its checks (#365)."""
     from climpact_web.stations.downloads import zip_path
 
-    one = {**record, "stations": [s for s in record["stations"] if s.get("folder") == entry.folder]}
+    one = one_station(record, entry.folder)
     made = zip_path(entry.source)
     if made is not None and made.is_file():
         shutil.copyfile(made, target)
@@ -548,7 +538,7 @@ def build(space: Workspace, items: list[Entry]) -> Built | None:
             for entry in items:
                 if entry.source is not None:
                     _station_zip(entry, temp / f"{entry.station.slug}.zip", record)
-            _everything(items, temp / EVERYTHING_FILE, texts)
+            _everything(items, temp / EVERYTHING_FILE, texts | methods_files(record))
             for name in (TRENDS_FILE, INDICES_FILE):
                 (temp / name).write_text(texts[name], encoding="utf-8")
             # Last, so a folder with it is complete.
@@ -577,6 +567,9 @@ def download_name(space: Workspace, what: str) -> str:
         "everything": f"{base}.zip",
         "trends": f"{base}_trends.csv",
         "indices": f"{base}_indices.csv",
+        "methods": f"{base}_{METHODS_FILE}",
+        "bibtex": f"{base}_{BIBTEX_FILE}",
+        "ris": f"{base}_{RIS_FILE}",
     }[what]
 
 

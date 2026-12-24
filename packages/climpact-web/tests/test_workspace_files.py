@@ -93,8 +93,8 @@ def test_the_files_tab_shows_the_workspace_files_and_each_stations(client):
     assert "climpact_run.json</span> into every zip" in html
     assert "&quot;base_period&quot;: [\n    2000,\n    2001\n  ]" in html
     assert "Copy methods text" in html and "data-copy-text" in html
-    assert "Climate indices for 2 stations were calculated with Climpact for Python " in html
-    assert f"({CITE_URL}), a port of Climpact 3.4.3" in html
+    assert "from 2 stations were analysed" in html
+    assert f"(Walmsley; {CITE_URL}), a port of Climpact 3.4.3" in html
     assert "Keeping the files" in html and "provenance file lets you rerun" in html
 
 

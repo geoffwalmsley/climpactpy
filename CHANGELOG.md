@@ -42,6 +42,14 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
   whether the series was pre-whitened, and the number of years the test used. Off by
   default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+- **A methods text and its references** (#414), on the Files of a workspace and of each
+  station: paragraphs for a paper that say what was calculated (the stations, their years and
+  variables, the quality thresholds, the break tests, the base period, the settings that are
+  not the default, and the trends), and the works they cite as BibTeX and RIS for Zotero and
+  other reference managers. It is built from `climpact_run.json` with fixed sentences and names
+  only what was done. It replaces the one sentence of "Copy methods text".
+  `climpact_run.json` now also has each station's variables, its own index settings and
+  whether it was tested for breaks.
 - **Compare an index opens at once with more than eight stations** (#489). Every page that
   compares stations calculated all their trends again: about 9 seconds a page with ten
   stations. Now only the first page does, in about 6 seconds.

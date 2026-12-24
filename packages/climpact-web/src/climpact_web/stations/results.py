@@ -735,7 +735,9 @@ def skipped_tables(keys, summary: dict | None, base: tuple[int, int] | None) -> 
 
 # ---- cache -------------------------------------------------------------------------------
 
-_CACHE_SIZE = 8
+# Runs kept. A page that compares stations reads them all in turn, so a workspace with more
+# stations than this finds none of them kept (#489). A run is about 1.1 MB.
+_CACHE_SIZE = 40
 _cache: OrderedDict[tuple, RunResults] = OrderedDict()
 _lock = threading.Lock()
 

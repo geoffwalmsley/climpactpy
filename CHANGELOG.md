@@ -50,6 +50,9 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
+- **Compare an index opens at once with more than eight stations** (#489). Every page that
+  compares stations calculated all their trends again: about 9 seconds a page with ten
+  stations. Now only the first page does, in about 6 seconds.
 - **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
   15 days missing no longer has a mean temperature or a number of days above 30 °C in the
   scatter plots: Climpact for R averages the days there are, so a year with only its summer

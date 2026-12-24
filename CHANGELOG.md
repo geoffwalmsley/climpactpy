@@ -64,6 +64,11 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
+- **A trend table for a paper** (#415). "Table for a paper", beside the trend grid's CSV,
+  shows the grid as a paper prints it: a station a row, an index a column, Sen's slope per
+  decade with its 95% interval and an asterisk when the interval excludes zero, and a caption
+  and notes that say the years, the method and the software. Copy it into Word or a
+  spreadsheet, or download it for Word, Excel, LaTeX or as CSV.
 - **A map of the trends** (#412) under a workspace's trend grid: the index selected in the
   grid, at each station's place. A triangle points up for an increase and down for a
   decrease, is larger for a larger trend, and is filled when the trend is significant, so

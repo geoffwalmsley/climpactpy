@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 07:18+0000\n"
+"POT-Creation-Date: 2026-12-24 07:21+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -817,7 +817,7 @@ msgstr ""
 msgid "mm/day"
 msgstr ""
 
-#: core/numbers.py:182
+#: core/numbers.py:182 stations/trend_table.py:137
 msgid "pp"
 msgstr ""
 
@@ -2784,7 +2784,7 @@ msgstr ""
 
 #: core/views.py:207 core/views.py:795 core/views.py:796 core/views.py:797
 #: core/views.py:798 stations/templates/stations/_inputs_bar.html:13
-#: stations/views_workspace.py:532 stations/workspace.py:1075
+#: stations/views_workspace.py:623 stations/workspace.py:1075
 msgid "Edit"
 msgstr ""
 
@@ -2818,7 +2818,7 @@ msgid "Index settings"
 msgstr ""
 
 #: core/views.py:213 stations/templates/stations/workspace_breaks.html:19
-#: stations/views_workspace.py:524
+#: stations/views_workspace.py:615
 msgid "Break detection"
 msgstr ""
 
@@ -2920,7 +2920,7 @@ msgstr ""
 msgid "percentage points"
 msgstr ""
 
-#: core/views.py:318 stations/templates/stations/_trends.html:83
+#: core/views.py:318 stations/templates/stations/_trends.html:84
 #: stations/workspace_files.py:133
 msgid "failed"
 msgstr ""
@@ -3049,7 +3049,7 @@ msgstr ""
 #: core/views.py:454 help/sections.py:260 help/topics.py:76
 #: stations/downloads.py:104
 #: stations/templates/stations/_settings_fields.html:56
-#: stations/views_files.py:59
+#: stations/trend_table.py:299 stations/views_files.py:59
 msgid "Trends"
 msgstr ""
 
@@ -3082,9 +3082,11 @@ msgstr ""
 #: stations/templates/stations/_import_body.html:105
 #: stations/templates/stations/_overview.html:42
 #: stations/templates/stations/_trend_map.html:36
-#: stations/templates/stations/_trends.html:71
-#: stations/templates/stations/workspace_files.html:66 stations/views.py:827
-#: stations/workspace.py:877
+#: stations/templates/stations/_trends.html:72
+#: stations/templates/stations/workspace_files.html:66
+#: stations/templates/stations/workspace_table.html:38
+#: stations/trend_table.py:305 stations/trend_table.py:417
+#: stations/views.py:827 stations/workspace.py:877
 msgid "Station"
 msgstr ""
 
@@ -4449,6 +4451,7 @@ msgid "%(units)s/decade"
 msgstr ""
 
 #: gridded/map_page.py:663 stations/trend_map.py:542
+#: stations/trend_table.py:310
 msgid "per decade"
 msgstr ""
 
@@ -13347,17 +13350,17 @@ msgid_plural "%(count)d stations, %(date)s"
 msgstr[0] ""
 msgstr[1] ""
 
-#: stations/overlay.py:146 stations/trend_grid.py:381
+#: stations/overlay.py:146 stations/trend_grid.py:377
 #, python-format
 msgid "%(name)s: failed"
 msgstr ""
 
-#: stations/overlay.py:149 stations/trend_grid.py:384
+#: stations/overlay.py:149 stations/trend_grid.py:380
 #, python-format
 msgid "%(name)s: no indices"
 msgstr ""
 
-#: stations/overlay.py:152 stations/trend_grid.py:387
+#: stations/overlay.py:152 stations/trend_grid.py:383
 #, python-format
 msgid "%(name)s: no results"
 msgstr ""
@@ -13455,8 +13458,8 @@ msgstr[1] ""
 
 #: stations/overview.py:142 stations/templates/stations/_overlay_chart.html:15
 #: stations/templates/stations/_overlay_chart.html:67
-#: stations/templates/stations/_trends.html:83
-#: stations/templates/stations/_trends.html:107
+#: stations/templates/stations/_trends.html:84
+#: stations/templates/stations/_trends.html:108
 msgid "out of date"
 msgstr ""
 
@@ -15405,6 +15408,7 @@ msgid "Before you use it"
 msgstr ""
 
 #: stations/templates/stations/_methods.html:27
+#: stations/templates/stations/workspace_table.html:26
 msgid "Download:"
 msgstr ""
 
@@ -15467,7 +15471,7 @@ msgid "No station has values of this index, so there is nothing to draw."
 msgstr ""
 
 #: stations/templates/stations/_overlay_chart.html:56
-#: stations/templates/stations/_trends.html:123
+#: stations/templates/stations/_trends.html:124
 msgid "Not shown:"
 msgstr ""
 
@@ -16299,59 +16303,64 @@ msgstr ""
 msgid "Grid as CSV"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:66
+#: stations/templates/stations/_trends.html:62
+#: stations/templates/stations/workspace_table.html:21
+msgid "Table for a paper"
+msgstr ""
+
+#: stations/templates/stations/_trends.html:67
 msgid "Trend grid"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:68
+#: stations/templates/stations/_trends.html:69
 #, python-format
 msgid ""
 "Sen's slope per decade of each station's indices, with its 95%% interval and "
 "whether it is significant."
 msgstr ""
 
-#: stations/templates/stations/_trends.html:83
+#: stations/templates/stations/_trends.html:84
 msgid "no indices"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:83
+#: stations/templates/stations/_trends.html:84
 msgid "(no results)"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:83
+#: stations/templates/stations/_trends.html:84
 msgid "These trends are from before the last change."
 msgstr ""
 
-#: stations/templates/stations/_trends.html:95
+#: stations/templates/stations/_trends.html:96
 msgid "Interval plot"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:99
+#: stations/templates/stations/_trends.html:100
 #, python-format
 msgid "%(code)s · %(units)s per decade"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:99
+#: stations/templates/stations/_trends.html:100
 #, python-format
 msgid "%(code)s · per decade"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:121
+#: stations/templates/stations/_trends.html:122
 msgid "No station has a trend for this index."
 msgstr ""
 
-#: stations/templates/stations/_trends.html:124
+#: stations/templates/stations/_trends.html:125
 #, python-format
 msgid ""
 "Dot: slope. Line: 95%% interval. Centre line: zero. Grey dot: not "
 "significant."
 msgstr ""
 
-#: stations/templates/stations/_trends.html:125
+#: stations/templates/stations/_trends.html:126
 msgid "Overlay the series"
 msgstr ""
 
-#: stations/templates/stations/_trends.html:125
+#: stations/templates/stations/_trends.html:126
 #: stations/templates/stations/workspace_overlay.html:35
 msgid "CSV, all stations"
 msgstr ""
@@ -17721,6 +17730,7 @@ msgid "%(code)s at each station: %(name)s"
 msgstr ""
 
 #: stations/templates/stations/workspace_overlay.html:25
+#: stations/templates/stations/workspace_table.html:18
 #: stations/views_workspace.py:110
 msgid "Compare an index"
 msgstr ""
@@ -17794,6 +17804,47 @@ msgstr ""
 msgid "Back to the overview"
 msgstr ""
 
+#: stations/templates/stations/workspace_table.html:11
+#, python-format
+msgid "Trend table: %(name)s"
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:22
+msgid "The indices of the trend grid. Choose others there."
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:25
+msgid "Copied"
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:25
+msgid "Not copied. Select the table and copy it, or download it."
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:25
+msgid "Copy table"
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:30
+msgid "The table appears once every station has been calculated."
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:32
+msgid "No station has a trend yet, so there is no table."
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:34
+msgid "Leave out the intervals"
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:34
+msgid "Show the intervals"
+msgstr ""
+
+#: stations/templates/stations/workspace_table.html:46
+msgid "Not in the table, without results:"
+msgstr ""
+
 #: stations/templates/stations/workspaces.html:18
 #, python-format
 msgid ""
@@ -17856,72 +17907,73 @@ msgstr ""
 msgid "Growing season and degree days"
 msgstr ""
 
-#: stations/trend_grid.py:291
+#: stations/trend_grid.py:287
 #, python-format
 msgid "%(code)s %(slope)s, 95%% interval %(interval)s, significant"
 msgstr ""
 
-#: stations/trend_grid.py:292
+#: stations/trend_grid.py:288
 #, python-format
 msgid "%(code)s %(slope)s, 95%% interval %(interval)s, not significant"
 msgstr ""
 
-#: stations/trend_grid.py:298
+#: stations/trend_grid.py:294
 #, python-format
 msgid "%(label)s, out of date"
 msgstr ""
 
-#: stations/trend_grid.py:308
+#: stations/trend_grid.py:304
 #, python-format
 msgid "no %(variables)s in the file"
 msgstr ""
 
-#: stations/trend_grid.py:310
+#: stations/trend_grid.py:306
 #, python-format
 msgid "not calculated over %(season)s"
 msgstr ""
 
-#: stations/trend_grid.py:311 stations/workspace_files.py:138
+#: stations/trend_grid.py:307 stations/trend_table.py:87
+#: stations/workspace_files.py:138
 msgid "not calculated"
 msgstr ""
 
-#: stations/trend_grid.py:323
+#: stations/trend_grid.py:319
 #, python-format
 msgid "%(code)s: failed"
 msgstr ""
 
-#: stations/trend_grid.py:325
+#: stations/trend_grid.py:321
 #, python-format
 msgid "%(code)s: no indices"
 msgstr ""
 
-#: stations/trend_grid.py:327
+#: stations/trend_grid.py:323
 #, python-format
 msgid "%(code)s: no results"
 msgstr ""
 
-#: stations/trend_grid.py:334
+#: stations/trend_grid.py:330
 #, python-format
 msgid "%(code)s: too few values for a trend"
 msgstr ""
 
-#: stations/trend_grid.py:394
+#: stations/trend_grid.py:390
 #, python-format
 msgid "%(name)s: too few values for a trend"
 msgstr ""
 
-#: stations/trend_grid.py:420
+#: stations/trend_grid.py:416
 #, python-format
 msgid ""
 "%(code)s: %(significant)s of %(total)s stations with a significant trend."
 msgstr ""
 
-#: stations/trend_grid.py:483
+#: stations/trend_grid.py:505
 #, python-format
 msgid "each station's own years, between %(first)s and %(last)s"
 msgstr ""
 
-#: stations/trend_grid.py:506
+#: stations/trend_grid.py:511
 msgid "allowing for autocorrelation"
 msgstr ""
 
@@ -17942,7 +17994,7 @@ msgstr ""
 msgid ", no trend at %(count)s"
 msgstr ""
 
-#: stations/trend_map.py:542
+#: stations/trend_map.py:542 stations/trend_table.py:309
 #, python-format
 msgid "%(units)s per decade"
 msgstr ""
@@ -17979,6 +18031,88 @@ msgstr ""
 
 #: stations/trend_map.py:579
 msgid "No trend"
+msgstr ""
+
+#: stations/trend_table.py:89
+msgid "too few values for a trend"
+msgstr ""
+
+#: stations/trend_table.py:104
+#, python-format
+msgid "Trends per decade in climate indices at %(count)s station"
+msgid_plural "Trends per decade in climate indices at %(count)s stations"
+msgstr[0] ""
+msgstr[1] ""
+
+#: stations/trend_table.py:109
+#, python-format
+msgid "%(text)s over %(season)s"
+msgstr ""
+
+#: stations/trend_table.py:113
+#, python-format
+msgid "%(text)s, %(first)s–%(last)s"
+msgstr ""
+
+#: stations/trend_table.py:115
+#, python-format
+msgid "%(text)s, each over its own years between %(first)s and %(last)s"
+msgstr ""
+
+#: stations/trend_table.py:121
+#, python-format
+msgid "%(text)s (Sen's slope, with its 95%% confidence interval)."
+msgstr ""
+
+#: stations/trend_table.py:122
+#, python-format
+msgid "%(text)s (Sen's slope)."
+msgstr ""
+
+#: stations/trend_table.py:134
+msgid "* The 95% confidence interval excludes zero."
+msgstr ""
+
+#: stations/trend_table.py:136
+msgid ""
+"– No trend: too few values, or the station does not measure the variable."
+msgstr ""
+
+#: stations/trend_table.py:138
+msgid "pp: percentage points."
+msgstr ""
+
+#: stations/trend_table.py:140
+#, python-format
+msgid "%(names)s."
+msgstr ""
+
+#: stations/trend_table.py:143
+#, python-format
+msgid "Autocorrelation was removed from yearly values first (zyp, %(method)s)."
+msgstr ""
+
+#: stations/trend_table.py:148
+#, python-format
+msgid "Percentile indices use the base period %(start)s–%(end)s."
+msgstr ""
+
+#: stations/trend_table.py:153
+#, python-format
+msgid "Out of date, from before the last change: %(names)s."
+msgstr ""
+
+#: stations/trend_table.py:156
+#, python-format
+msgid "Calculated with %(software)s %(version)s (%(url)s)."
+msgstr ""
+
+#: stations/trend_table.py:313
+msgid "lower 95%"
+msgstr ""
+
+#: stations/trend_table.py:314
+msgid "upper 95%"
 msgstr ""
 
 #: stations/views.py:168
@@ -18041,11 +18175,11 @@ msgstr ""
 msgid "The new file is loaded. The checks and results are updated."
 msgstr ""
 
-#: stations/views.py:1047 stations/views_workspace.py:705
+#: stations/views.py:1047 stations/views_workspace.py:796
 msgid "The change was undone. The earlier settings and results are back."
 msgstr ""
 
-#: stations/views.py:1053 stations/views_workspace.py:711
+#: stations/views.py:1053 stations/views_workspace.py:802
 msgid ""
 "The recalculation has finished, so the change can no longer be undone. "
 "Change the settings back instead."
@@ -18244,39 +18378,47 @@ msgstr ""
 msgid "Overview"
 msgstr ""
 
-#: stations/views_workspace.py:451
+#: stations/views_workspace.py:424
+msgid "Word"
+msgstr ""
+
+#: stations/views_workspace.py:424
+msgid "Excel"
+msgstr ""
+
+#: stations/views_workspace.py:542
 msgid "Workspace name"
 msgstr ""
 
-#: stations/views_workspace.py:454
+#: stations/views_workspace.py:545
 msgid "Leave it empty for the default name."
 msgstr ""
 
-#: stations/views_workspace.py:471
+#: stations/views_workspace.py:562
 #, python-format
 msgid "The workspace is now called %(name)s."
 msgstr ""
 
-#: stations/views_workspace.py:613
+#: stations/views_workspace.py:704
 msgid "The settings are changed. Every station is being recalculated."
 msgstr ""
 
-#: stations/views_workspace.py:650
+#: stations/views_workspace.py:741
 msgid "Break detection is unchanged."
 msgstr ""
 
-#: stations/views_workspace.py:655
+#: stations/views_workspace.py:746
 msgid ""
 "Break detection changed. Each station has its breaks for these settings "
 "already: they are shown again."
 msgstr ""
 
-#: stations/views_workspace.py:777
+#: stations/views_workspace.py:868
 #, python-format
 msgid "%(name)s was deleted."
 msgstr ""
 
-#: stations/views_workspace.py:809
+#: stations/views_workspace.py:900
 #, python-format
 msgid "%(name)s is now kept until %(date)s."
 msgstr ""

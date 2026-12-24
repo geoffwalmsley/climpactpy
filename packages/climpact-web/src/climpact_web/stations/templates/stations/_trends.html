@@ -10,10 +10,10 @@ one hatched "· failed" instead when trend_grid.SHOW_FAILED_OUT_OF_DATE is off; 
 run made no index table (#298, #315) hatched "· no indices". Each
 column's code is a link that selects it (?index=); js/trends.js
 shows its plot in place instead. "Choose indices" (?cols=, remembered for the workspace)
-and the grid's CSV above it. Each plot ends with "Overlay the series" (#276: the index's
+the grid's CSV and "Table for a paper" (#415, stations/trend_table.py) above it. Each plot ends with "Overlay the series" (#276: the index's
 series at every station, a page of its own, stations/overlay.py) and its CSV. Under the grid,
 the selected column on a map (#412, stations/_trend_map.html). Context: views_workspace.trends_context (trends: a
-trend_grid.Grid, trends_page, trends_csv, trends_waiting; periods, trends_kept and
+trend_grid.Grid, trends_page, trends_csv, trends_table, trends_waiting; periods, trends_kept and
 trends_season for the workspace's season, #408).
 {% endcomment %}<section id="trends" class="stack stack--sm page-section" aria-labelledby="trends-title" data-trends>
   <div class="trends__head">
@@ -59,6 +59,7 @@ trends_season for the workspace's season, #408).
       </form>
     </details>
     <a href="{{ trends_csv }}" download>{% translate "Grid as CSV" %}</a>
+    <a href="{{ trends_table }}">{% translate "Table for a paper" %}</a>
   </div>
 
   <div class="trends__body">

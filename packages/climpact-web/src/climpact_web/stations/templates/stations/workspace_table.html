@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load i18n static ui %}{% comment %}
+The trend table (#415, stations/trend_table.py): the trend grid's indices as a table ready to
+paste into a paper, on a page of its own under Compare an index. The workspace's context bar;
+a link back; Copy (js/copy-table.js: the caption, the table and its notes as a real table for
+Word or a spreadsheet; without JavaScript, the files are the way) and the files; then the
+table itself with three rules, as it will be in the paper. Context from
+views_workspace.table_page (table: a trend_table.Table, files, toggle_url, compare_url,
+waiting).
+{% endcomment %}
+{% block title %}{% blocktranslate with name=space_name %}Trend table: {{ name }}{% endblocktranslate %}{% endblock %}
+{% block head %}<script src="{% static 'climpact_web/js/copy-table.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div class="stack stack--lg station-page">
+  {% include "stations/_space_bar.html" %}
+
+  <section class="stack page-section" aria-labelledby="table-title">
+    <p class="m-0 text-sm"><a class="overlay-page__back" href="{{ compare_url }}">{% icon "arrow-left" %}<span>{% translate "Compare an index" %}</span></a></p>
+    <div class="overlay-page__head">
+      <div class="overlay-page__title">
+        <h2 id="table-title" class="m-0">{% translate "Table for a paper" %}</h2>
+        {% if table %}<p class="m-0 text-sm text-text-muted">{% translate "The indices of the trend grid. Choose others there." %}</p>{% endif %}
+      </div>
+      {% if table %}<div class="paper-table__tools text-sm">
+        <button type="button" class="button button--secondary button--sm" data-copy-table="paper-table" data-copied="{% translate 'Copied' %}" data-failed="{% translate 'Not copied. Select the table and copy it, or download it.' %}" hidden>{% translate "Copy table" %}</button>
+        <span>{% translate "Download:" %} {% for f in files %}<a href="{{ f.url }}" download>{{ f.label }}</a>{% if not forloop.last %} {{ "·" }} {% endif %}{% endfor %}</span>
+      </div>{% endif %}
+    </div>
+    {% if waiting %}
+    <p class="text-sm text-text-muted">{% translate "The table appears once every station has been calculated." %}</p>
+    {% elif not table %}
+    <p class="text-sm text-text-muted">{% translate "No station has a trend yet, so there is no table." %}</p>
+    {% else %}
+    <p class="m-0 text-sm"><a href="{{ toggle_url }}">{% if table.intervals %}{% translate "Leave out the intervals" %}{% else %}{% translate "Show the intervals" %}{% endif %}</a></p>
+    <div class="paper-table" role="region" aria-labelledby="table-title" tabindex="0" id="paper-table">
+      <p>{{ table.caption }}</p>
+      <table>
+        <thead><tr><th scope="col">{% translate "Station" %}</th>{% for c in table.columns %}<th scope="col">{{ c.code }}{% if c.units %}<br><span>{{ c.under }}</span>{% endif %}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for row in table.rows %}<tr><th scope="row">{{ row.name }}</th>{% for c in row.cells %}<td{% if c.why %} title="{{ c.why }}"{% endif %}>{{ c.marked }}{% if table.intervals and c.interval %}<br><small>{{ c.interval }}</small>{% endif %}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p><small>{{ table.notes|join:" " }}</small></p>
+    </div>
+    {% if table.left_out %}<p class="m-0 text-xs text-text-muted">{% translate "Not in the table, without results:" %} {{ table.left_out|join:"; " }}</p>{% endif %}
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

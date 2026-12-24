@@ -367,6 +367,16 @@ def test_the_grid_its_plot_and_the_overlay_over_the_season(client):
     assert made.content != client.get(f"{base}compare/TNn/map.svg").content
     assert client.get(f"{base}compare/GSL/map.svg?period=season").status_code == 404
 
+    # So are the trend table (#415) and its files.
+    assert f"{base}compare/table?cols=TXx" in page and "&amp;period=season" in page
+    page = text_of(client, f"{base}compare/table?cols=TXx&cols=TNn&period=season")
+    assert "at 2 stations over November to March, 2000/01–2010/11 (Sen" in page
+    assert "table.csv?cols=TXx&amp;cols=TNn&amp;period=season" in page
+    assert f"{base}compare/?period=season#trends" in page
+    assert "Autocorrelation was removed from yearly values first" in page
+    made = client.get(f"{base}compare/table.csv?cols=TXx&period=season")
+    assert "_table_NDJFM.csv" in made["Content-Disposition"]
+
     # An index with no season, chosen before, is named and not forgotten.
     page = text_of(client, f"{base}compare/?cols=TXx&cols=GSL&cols=EHF-HWN&period=season")
     assert "Not shown, as they have no season: GSL, EHF-HWN." in page

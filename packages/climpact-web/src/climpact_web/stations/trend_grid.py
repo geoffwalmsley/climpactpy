@@ -176,10 +176,6 @@ class _Read:
     seasonless: set = field(default_factory=set)  # codes with a trend and no season
 
 
-def _stations(items: list[workspace_files.Entry]) -> list[_Station]:
-    return read(items).stations
-
-
 def _season_of(items: list[workspace_files.Entry], runs: list) -> object:
     """The season to compare: the workspace's when a station has values for it, else the
     first station's (results from before a change); None without any."""
@@ -466,24 +462,25 @@ def map_of(stations: list[_Station], choices: list[Choice]) -> trend_map.Map | N
     return trend_map.build(where, columns)
 
 
-def years_of(stations: list[_Station], code: str) -> str:
-    """The years of the trends on the map: "1961–2020", or "between 1950 and 2020, each
-    station's own" when the stations' differ."""
+def years_of(found: _Read, codes: list[str]) -> tuple[str, str, bool] | None:
+    """The first and last year with a value among the trends of ``codes``, and whether every
+    trend has the same ones; a season's are named as it is, "2000/01". For the map's file and
+    the trend table (#415)."""
     spans = set()
-    for s in stations:
-        card = s.cards.get(code) if s.has_results else None
-        plot = s.plots.get(card.main) if card is not None else None
-        if plot is not None and card.trend.get("valid") and len(plot.x):
-            spans.add((int(plot.x[0]), int(plot.x[-1])))
+    for s in found.stations:
+        for code in codes:
+            card = s.cards.get(code) if s.has_results else None
+            plot = s.plots.get(card.main) if card is not None else None
+            if plot is None or not card.trend.get("valid"):
+                continue
+            years = [int(x) for x, v in zip(plot.x, plot.values, strict=False) if v == v]
+            if years:
+                spans.add((years[0], years[-1]))
     if not spans:
-        return ""
+        return None
+    crosses = found.seasonal and found.season.crosses_year
     first, last = min(a for a, _b in spans), max(b for _a, b in spans)
-    if len(spans) == 1:
-        return f"{first}–{last}"
-    return _("each station's own years, between %(first)s and %(last)s") % {
-        "first": first,
-        "last": last,
-    }
+    return seasons.year_label(first, crosses), seasons.year_label(last, crosses), len(spans) == 1
 
 
 def map_file(
@@ -492,19 +489,27 @@ def map_file(
     """The map of the index ``code`` as a PNG or an SVG, with ``seasonal`` over the season;
     None when there is no such index or no map. Under its title it says the season, the
     years, and whether the trends allow for autocorrelation (#474), as the page does."""
-    read_ = read(items, seasonal)
-    if seasonal and not read_.seasonal:
+    results = read(items, seasonal)
+    if seasonal and not results.seasonal:
         return None
-    stations = read_.stations
+    stations = results.stations
     choice = next((c for c in available(stations) if c.code == code), None)
     found = map_of(stations, [choice]) if choice is not None else None
     if found is None:
         return None
-    details = [seasons.description(read_.season)] if seasonal else []
-    details.append(years_of(stations, code))
+    details = [seasons.description(results.season)] if seasonal else []
+    if years := years_of(results, [code]):
+        first, last, same = years
+        words = f"{first}–{last}"
+        if not same:
+            words = _("each station's own years, between %(first)s and %(last)s") % {
+                "first": first,
+                "last": last,
+            }
+        details.append(words)
     if any(s.cards[code].trend.get("method") for s in stations if code in s.cards):
         details.append(_("allowing for autocorrelation"))
-    return trend_map.figure(found, found.layers[0], kind, [d for d in details if d], note)
+    return trend_map.figure(found, found.layers[0], kind, details, note)
 
 
 # ---- the whole ----------------------------------------------------------------------------

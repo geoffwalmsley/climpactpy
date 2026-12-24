@@ -8,6 +8,7 @@ of listing files (DESIGN.md, "Don't offer downloads everywhere"). Before the ind
 calculated it holds the quality-control files alone. Context from views_downloads.
 {% endcomment %}
 {% block title %}{% blocktranslate with name=analysis.station_name %}Files: {{ name }}{% endblocktranslate %}{% endblock %}
+{% block head %}{% if methods %}<script src="{% static 'climpact_web/js/copy.js' %}" defer></script>{% endif %}{% endblock %}
 {% block content %}
 <div class="stack stack--xl station-page">
   {% include "stations/_workspace.html" with heading=True %}
@@ -144,6 +145,8 @@ calculated it holds the quality-control files alone. Context from views_download
       {% endfor %}
     </div>
   </section>
+
+  {% if methods %}{% include "stations/_methods.html" %}{% endif %}
 
   {% if others %}
   <section class="page-section stack" aria-labelledby="others-title">

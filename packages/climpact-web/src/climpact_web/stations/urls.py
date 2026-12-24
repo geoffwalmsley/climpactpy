@@ -56,6 +56,11 @@ station_patterns = [
     path("downloads", views_downloads.downloads, name="downloads"),
     # The station's folder as a zip with its provenance file (#239): stations/views_files.py.
     path("zip", views_files.station_zip, name="station_zip"),
+    # Its methods text and references (#414): stations/methods.py.
+    *[
+        path(f"downloads/{name}", views_files.station_methods, {"what": what}, f"station_{what}")
+        for what, (name, _type) in views_files.METHODS_FILES.items()
+    ],
 ]
 
 # ``/station/`` (the upload page before #201), ``/station/new`` (New station, #201) and
@@ -157,6 +162,19 @@ urlpatterns = [
         views_workspace.compare_csv,
         name="workspace_compare_csv",
     ),
+    # The map of the trends (#412), as a file.
+    path(
+        "w/<uuid:workspace_id>/compare/<str:code>/map.<str:kind>",
+        views_workspace.trend_map_file,
+        name="workspace_trend_map",
+    ),
+    # The trend table (#415): the grid as a table for a paper, and its files.
+    path("w/<uuid:workspace_id>/compare/table", views_workspace.table_page, name="workspace_table"),
+    path(
+        "w/<uuid:workspace_id>/compare/table.<str:kind>",
+        views_workspace.table_file,
+        name="workspace_table_file",
+    ),
     # A figure for a paper (#413): panels at a journal's size, and its files.
     path(
         "w/<uuid:workspace_id>/compare/figure", views_workspace.figure_page, name="workspace_figure"
@@ -197,5 +215,14 @@ urlpatterns = [
         {"what": "indices"},
         name="workspace_indices",
     ),
+    *[
+        path(
+            f"w/<uuid:workspace_id>/files/{name}",
+            views_files.workspace_methods,
+            {"what": what},
+            f"workspace_{what}",
+        )
+        for what, (name, _type) in views_files.METHODS_FILES.items()
+    ],
     path("w/<uuid:workspace_id>/<slug:slug>/", include(station_patterns)),
 ]

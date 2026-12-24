@@ -16,10 +16,15 @@ import os
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from django.utils.text import get_text_list
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 
 # The core's names for the three variables, and R's names for them in the web form.
 ROLES = ("tasmax", "tasmin", "pr")
+# The set-up form's value of "Not in my data" (#447); no netCDF variable can have this
+# name (a name starts with a letter, a digit or _). In a run's names it is None.
+NOT_IN_DATA = "-"
 # Names tried, in order, when guessing each variable (R's app defaults first: tmax, tmin,
 # precip; then CMIP and other common names).
 GUESSES = {
@@ -219,9 +224,29 @@ def _inspect_file(path: str | Path) -> FileInfo:
     return info
 
 
-def guess_names(files: list[FileInfo]) -> dict[str, str]:
+ROLE_WORDS = {
+    "tasmax": gettext_lazy("maximum temperature"),
+    "tasmin": gettext_lazy("minimum temperature"),
+    "pr": gettext_lazy("precipitation"),
+}
+
+
+def role_words(roles) -> str:
+    """The variables in words, as a list: "maximum temperature and precipitation"."""
+    return get_text_list([str(ROLE_WORDS[role]) for role in roles], _("and"))
+
+
+def in_data(names: dict[str, str | None]) -> tuple[str, ...]:
+    """The roles not said to be missing from the data (#447): all but those whose name is
+    None. One still to be chosen ("") counts."""
+    return tuple(role for role in ROLES if names.get(role, "") is not None)
+
+
+def guess_names(files: list[FileInfo]) -> dict[str, str | None]:
     """Which variable is TX, TN and precipitation: by name first (R's defaults, then
-    common names), then by units and standard name. Empty where nothing fits."""
+    common names), then by units and standard name. Where nothing fits: None, "Not in my
+    data" (#447), when every file was read and every daily variable in them has its role;
+    else "", to be chosen, as one of the others may be it (the core's rule too)."""
     variables = [v for f in files if f.ok for v in f.variables]
     names = {v.name for v in variables}
     lower = {v.name.lower(): v.name for v in variables}
@@ -242,7 +267,8 @@ def guess_names(files: list[FileInfo]) -> dict[str, str]:
         elif not out["tasmin"] and "min" in text and "temp" in text:
             out["tasmin"] = v.name
         taken = {x for x in out.values() if x}
-    return {role: (name if name in names else "") for role, name in out.items()}
+    others = not names or names - taken or not all(f.ok for f in files)
+    return {role: (name if name in names else "" if others else None) for role, name in out.items()}
 
 
 def variable_choices(files: list[FileInfo]) -> list[tuple[str, str]]:
@@ -417,18 +443,28 @@ class Summary:
         return int(self.last[:4]) if self.last else None
 
 
-def check_names(files: list[FileInfo], names: dict[str, str]) -> tuple[dict[str, str], Summary]:
+def no_variables(names: dict[str, str | None]) -> bool:
+    """Every one of the three is said to be missing from the data (#447)."""
+    return not in_data(names)
+
+
+def check_names(
+    files: list[FileInfo], names: dict[str, str | None]
+) -> tuple[dict[str, str], Summary]:
     """Problems with the chosen variables, by role (``{role: message}``), and what they
-    make together. The rules are the core reader's (``open_grid``): each variable in one
-    file or split along time across several that follow on, the same grid and the same
-    time axis, units Climpact reads."""
+    make together. A variable not in the data (None, #447) is no problem, unless none of
+    the three is (then under the first role). The rules are the core reader's
+    (``open_grid``): each variable in one file or split along time across several that
+    follow on, the same grid and the same time axis, units Climpact reads."""
     problems: dict[str, str] = {}
     summary = Summary()
     chosen: dict[str, Joined] = {}
-    for role in ROLES:
+    if no_variables(names):
+        return {ROLES[0]: _("Choose at least one of the three variables.")}, summary
+    for role in in_data(names):
         name = names.get(role, "")
         if not name:
-            problems[role] = _("Choose the variable.")
+            problems[role] = _("Choose the variable, or “Not in my data”.")
             continue
         found = holders(files, name)
         if not found:
@@ -552,7 +588,47 @@ def group_files(files: list[FileInfo]) -> list[FileGroup]:
     ]
 
 
-def preflight(paths: list[str], names: dict[str, str], max_values: int) -> dict:
+def threshold_names(source) -> frozenset[str]:
+    """The thresholds a file holds (the variables a thresholds run writes), from its
+    header; empty when it is not a thresholds file. ``source``: a path, or an uploaded
+    file still in memory."""
+    import netCDF4
+
+    from climpact.gridded.indices import THRESHOLD_FILE_VARIABLES
+    from climpact_web.gridded import netcdf
+
+    try:
+        if hasattr(source, "read"):
+            source.seek(0)
+            with netcdf.LOCK, netCDF4.Dataset("thresholds.nc", memory=source.read()) as nc:
+                found = set(nc.variables)
+            source.seek(0)
+        else:
+            with netcdf.dataset(source) as nc:
+                found = set(nc.variables)
+    except (OSError, ValueError):
+        return frozenset()
+    return frozenset(found.intersection(THRESHOLD_FILE_VARIABLES))
+
+
+def lacking_thresholds(held, roles) -> list[str]:
+    """The variables among ``roles`` whose thresholds a file that holds ``held`` does not
+    have (#447): the core reads those of the variables in the data, and no others
+    (``ThresholdVariable.needs``)."""
+    from climpact.gridded.indices import THRESHOLD_FILE_VARIABLES
+    from climpact.gridded.thresholds import threshold_variables
+
+    missing = [
+        v.needs
+        for v in threshold_variables(roles)
+        if v.name in THRESHOLD_FILE_VARIABLES and v.name not in held
+    ]
+    alone = {role for needs in missing if len(needs) == 1 for role in needs}
+    lacking = alone or {role for needs in missing for role in needs}
+    return [role for role in ROLES if role in lacking]
+
+
+def preflight(paths: list[str], names: dict[str, str | None], max_values: int) -> dict:
     """Open the files with the core's reader, as the run will: raises ``ValueError`` or
     ``NotImplementedError`` with the core's message when it would fail. Returns what the
     run needs to know: the number of blocks, whether the input will be rechunked to a

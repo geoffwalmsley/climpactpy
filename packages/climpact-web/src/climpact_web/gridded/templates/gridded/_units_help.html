@@ -2,9 +2,11 @@
 Under the Variables table (#293): what each variable that cannot be used needs. A unit
 Climpact cannot read says what it reads and how to convert, with a CDO command and a Copy
 button (gridded.js) for ERA5's tp in metres and an hourly rate; any other problem in one
-line. Parameters: variable_rows, oob.
+line; with none of the three in the data, that one is needed (#447). Parameters:
+variable_rows, no_variables, oob.
 {% endcomment %}<div id="units-help" class="gridded-units-help"{% if oob %} hx-swap-oob="true"{% endif %}>
-  {% for row in variable_rows %}{% if not row.ok %}
+  {% if no_variables %}<p class="field__error">{% icon "error" %}<span>{% translate "Choose at least one of the three variables." %}</span></p>{% endif %}
+  {% for row in variable_rows %}{% if not row.ok and not row.absent %}
   {% if row.help %}
   <div class="gridded-units-help__box" id="units-help-{{ row.role }}">
     <p><strong>{{ row.help.lead }}</strong> {{ row.help.text }}</p>

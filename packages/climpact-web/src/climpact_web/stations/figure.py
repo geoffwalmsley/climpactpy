@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from django.utils.translation import gettext as _
 
+from climpact_web.core import seasons
 from climpact_web.stations import trend_grid, workspace_files
 
 FIRST = 6  # the stations drawn until others are chosen
@@ -36,6 +37,7 @@ class Figure:
     problem: str = ""
     left_out: list[str] = field(default_factory=list)  # "Oxford Rain, TXx: no TX in the file"
     out_of_date: list[str] = field(default_factory=list)
+    season: str = ""  # "Nov–Mar" when the values are over the season (#408)
 
     @property
     def slugs(self) -> list[str]:
@@ -56,13 +58,19 @@ class Figure:
 
 
 def figure(
-    items: list[workspace_files.Entry], wanted: list[str], slugs: list[str], width: str
+    items: list[workspace_files.Entry],
+    wanted: list[str],
+    slugs: list[str],
+    width: str,
+    seasonal: bool = False,
 ) -> Figure | None:
     """The figure of the indices ``wanted`` (else the grid's first) at the stations
-    ``slugs`` (else the first six); None when no station has a trend to choose from."""
+    ``slugs`` (else the first six); None when no station has a trend to choose from.
+    ``seasonal`` draws the values over the workspace's season (#408), as in the grid."""
     from climpact.figures import MAX_PANELS, Panel
 
-    every = [s for s in trend_grid._stations(items) if s.has_results]
+    read = trend_grid.read(items, seasonal)
+    every = [s for s in read.stations if s.has_results]
     offered = trend_grid.available(every)
     if not offered:
         return None
@@ -89,6 +97,7 @@ def figure(
             for s in every
         ],
         width="1" if width == "1" else "2",
+        season=seasons.label(read.season) if read.seasonal else "",
     )
     drawn = [s for s in every if s.entry.station.slug in chosen]
     panels = []

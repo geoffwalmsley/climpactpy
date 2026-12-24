@@ -9,6 +9,7 @@ a folder to copy the results to."""
 
 from __future__ import annotations
 
+import functools
 import glob
 import os
 import re
@@ -20,7 +21,8 @@ from django.core.validators import MaxValueValidator
 from django.utils.translation import gettext_lazy as _
 
 from climpact_web.batch.forms import MultipleFileField, MultipleFileInput, cpu_count
-from climpact_web.gridded.inspection import ROLES, Summary, is_netcdf
+from climpact_web.gridded import inspection
+from climpact_web.gridded.inspection import NOT_IN_DATA, ROLES, Summary, is_netcdf
 
 ACCEPT_NETCDF = ".nc,.nc4,.netcdf,application/netcdf,application/x-netcdf"
 MAX_FILES = 200  # a variable may be split across many files, one per year (#291)
@@ -174,6 +176,15 @@ TEMPLATE_RE = re.compile(r"^[^/\\_]+(_[^/\\_]+){5,}\.nc$")
 FILE_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*\.nc$")
 
 
+@functools.cache
+def index_needs() -> dict[str, frozenset[str]]:
+    """The input variables each index is calculated from, by short name: the core's
+    (``IndexFile.needs``)."""
+    from climpact.gridded.indices import index_files
+
+    return {spec.index: spec.needs for spec in index_files()}
+
+
 def index_choices() -> list[tuple[str, list[tuple[str, str]]]]:
     """The indices R's gridded code writes, grouped by the variable they need, as
     ``(group label, [(short name, label)])``; labels name the long name."""
@@ -195,8 +206,10 @@ def index_choices() -> list[tuple[str, list[tuple[str, str]]]]:
     ]
 
 
-def all_indices() -> list[str]:
-    return [i for _group, items in index_choices() for i, _label in items]
+def all_indices(variables=ROLES) -> list[str]:
+    """The indices that data with ``variables`` allow (#447), all by default."""
+    needs, there = index_needs(), set(variables)
+    return [i for _group, items in index_choices() for i, _label in items if needs[i] <= there]
 
 
 SLOW_INDICES = ("hw", "hwEHF", "spi", "spei")
@@ -266,15 +279,15 @@ class SetupForm(forms.Form):
 
     tasmax = forms.ChoiceField(
         label=_("Maximum temperature (TX)"),
-        error_messages={"required": _("Choose the variable.")},
+        error_messages={"required": _("Choose the variable, or “Not in my data”.")},
     )
     tasmin = forms.ChoiceField(
         label=_("Minimum temperature (TN)"),
-        error_messages={"required": _("Choose the variable.")},
+        error_messages={"required": _("Choose the variable, or “Not in my data”.")},
     )
     pr = forms.ChoiceField(
         label=_("Precipitation"),
-        error_messages={"required": _("Choose the variable.")},
+        error_messages={"required": _("Choose the variable, or “Not in my data”.")},
     )
 
     task = forms.ChoiceField(
@@ -396,10 +409,15 @@ class SetupForm(forms.Form):
     def __init__(self, *args, choices=(), summary: Summary | None = None, **kwargs):
         self.summary = summary or Summary()
         self.thresholds_uploaded = kwargs.pop("thresholds_uploaded", "")
+        self.thresholds_folder = kwargs.pop("thresholds_folder", None)
         super().__init__(*args, **kwargs)
         empty = [("", _("Choose a variable"))]
         for role in ROLES:
-            self.fields[role].choices = empty + list(choices)
+            self.fields[role].choices = [
+                *empty,
+                *choices,
+                (NOT_IN_DATA, _("Not in my data")),  # #447
+            ]
         self.fields["indices"].choices = index_choices()
         if settings.IS_HOSTED:
             for name in self.LOCAL_ONLY:
@@ -424,6 +442,26 @@ class SetupForm(forms.Form):
                     % {"count": cores},
                 }
             )
+
+    def _clean_variable(self, role: str) -> str | None:
+        """None for a variable that is not in the data (#447), as in the run's names."""
+        value = self.cleaned_data[role]
+        return None if value == NOT_IN_DATA else value
+
+    def clean_tasmax(self) -> str | None:
+        return self._clean_variable("tasmax")
+
+    def clean_tasmin(self) -> str | None:
+        return self._clean_variable("tasmin")
+
+    def clean_pr(self) -> str | None:
+        return self._clean_variable("pr")
+
+    def clean_indices(self) -> list[str]:
+        """Without those that need a variable the data do not have (#447): the page hides
+        them, ticked or not."""
+        offered = set(all_indices(inspection.in_data(self.cleaned_data)))
+        return [i for i in self.cleaned_data["indices"] if i in offered]
 
     def clean_template(self) -> str:
         value = (self.cleaned_data.get("template") or "").strip()
@@ -495,13 +533,46 @@ class SetupForm(forms.Form):
                         self.add_error("thresholds_path", _("This is not a netCDF file."))
                     else:
                         data["thresholds_path"] = str(path.resolve())
-        if task in ("indices", "both") and "indices" in data and not data["indices"]:
+        if use_file and not self.errors.keys() & {"thresholds_path", "thresholds_upload"}:
+            self._check_thresholds(data)
+        if (
+            task in ("indices", "both")
+            and "indices" in data
+            and not data["indices"]
+            and not inspection.no_variables(data)  # says so itself
+        ):
             self.add_error("indices", _("Choose at least one index."))
         if task in ("thresholds", "both") and not data.get("thresholds_name") and start:
             data["thresholds_name"] = ""
         if start is not None and end is not None and self.summary.first:
             self._check_base_period(start, end, use_file)
         return data
+
+    def _check_thresholds(self, data: dict) -> None:
+        """The thresholds file must have the thresholds of the variables in the data
+        (#447), as the core's ``check_thresholds_file`` requires in the run."""
+        if settings.IS_HOSTED:
+            field, source = "thresholds_upload", data.get("thresholds_upload")
+            if source and hasattr(source, "temporary_file_path"):
+                source = source.temporary_file_path()
+            elif not source and self.thresholds_folder:
+                source = self.thresholds_folder / self.thresholds_uploaded
+        else:
+            field, source = "thresholds_path", data.get("thresholds_path")
+        held = inspection.threshold_names(source) if source else frozenset()
+        if not held:
+            self.add_error(field, _("This is not a thresholds file written by Climpact."))
+            return
+        lacking = inspection.lacking_thresholds(held, inspection.in_data(data))
+        if lacking:
+            self.add_error(
+                field,
+                _(
+                    "This file has no thresholds for %(variables)s. Use a thresholds file "
+                    "made from every variable these data have."
+                )
+                % {"variables": inspection.role_words(lacking)},
+            )
 
     def _check_base_period(self, start: int, end: int, use_file: bool) -> None:
         from climpact_web.gridded.views import base_days

@@ -35,7 +35,8 @@ class Listed:
     variables: list[str] = field(default_factory=list)
     dates: str = ""  # "1961–2020", or the base period of a thresholds file
     note: str = ""  # why it cannot be chosen: "no time axis", "thresholds file", ...
-    thresholds: bool = False  # a thresholds file, written by a thresholds run
+    # The thresholds in it, when it is a thresholds file, written by a thresholds run.
+    thresholds: frozenset[str] = frozenset()
 
     @property
     def usable(self) -> bool:
@@ -71,14 +72,13 @@ def _has_time_axis(path: str) -> bool:
 
 
 def _describe(path: str) -> Listed:
-    from climpact.gridded.indices import THRESHOLD_FILE_VARIABLES
-
     info = inspection.inspect_file(path)
     listed = Listed(path=path, name=info.name, size=info.size)
     names = [v.name for v in info.variables]
-    if any(name in THRESHOLD_FILE_VARIABLES for name in names):
+    # Of any shape: a file of precipitation thresholds alone has no daily grid (#447).
+    if thresholds := inspection.threshold_names(path):
         listed.note = _("thresholds file")
-        listed.thresholds = True
+        listed.thresholds = thresholds
         listed.dates = _global_attr(path, "base_period").replace("-", "–")
         return listed
     listed.variables = names
@@ -172,12 +172,22 @@ def summary(paths: list[str]) -> dict:
     return {"count": count, "variables": variables, "size": size}
 
 
-def picking(folder: str | Path, pick: str) -> dict:
+def picking(folder: str | Path, pick: str, roles=inspection.ROLES) -> dict:
     """The set-up page's Browse (#320): a folder's listing for choosing one thresholds file
-    (``pick="file"``: every netCDF file is listed, but only thresholds files can be
-    chosen) or a folder (``pick="folder"``: the subfolders alone)."""
+    (``pick="file"``: every netCDF file is listed, but only thresholds files with the
+    thresholds of the variables in the data, ``roles``, can be chosen, #447) or a folder
+    (``pick="folder"``: the subfolders alone)."""
     out = listing(folder, with_files=pick == "file")
-    other = _("not a thresholds file")
     # Copies: the descriptions are cached for New run's listing too.
-    out["files"] = [f if f.thresholds or f.note else replace(f, note=other) for f in out["files"]]
+    out["files"] = [replace(f, note=_pick_note(f, roles)) for f in out["files"]]
     return out
+
+
+def _pick_note(listed: Listed, roles) -> str:
+    """Why Browse cannot choose the file, or ""."""
+    if not listed.thresholds:
+        return listed.note or _("not a thresholds file")
+    lacking = inspection.lacking_thresholds(listed.thresholds, roles)
+    if not lacking:
+        return ""
+    return _("no thresholds for %(variables)s") % {"variables": inspection.role_words(lacking)}

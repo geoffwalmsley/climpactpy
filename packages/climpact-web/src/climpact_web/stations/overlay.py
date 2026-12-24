@@ -7,7 +7,8 @@ Each station with values is a line in a categorical chart slot (``--chart-1`` to
 order and never cycled, so the chart draws **eight stations at most**: with more, the first
 eight with values are drawn and the user chooses which eight (``?stations=``); the table
 view and the CSV have every station. The series is the one whose trend the trend grid
-shows (the card's main series: annual where the index has it, monthly for SPI and SPEI).
+shows (the card's main series: annual where the index has it, monthly for SPI and SPEI; or
+the workspace's season, ``?period=season``, #408).
 
 Stations are treated as the trend grid treats them (``trend_grid._stations``): a station
 whose results are out of date (#279) is drawn and tagged "· out of date"; one whose run made
@@ -32,9 +33,10 @@ from django.utils.translation import gettext as _
 from django.utils.translation import ngettext
 
 from climpact_web.charts import data as chart_data
-from climpact_web.core import numbers
+from climpact_web.core import numbers, seasons
 from climpact_web.stations import trend_grid, workspace_files
 from climpact_web.stations.index_page import _year_ticks, nice_ticks
+from climpact_web.stations.results import has_season
 
 # The categorical slots (--chart-1 to --chart-8): a fixed order, never cycled.
 SLOTS = 8
@@ -71,7 +73,7 @@ class Line:
 @dataclass
 class Overlay:
     choice: trend_grid.Choice
-    step: str  # "year" or "month"
+    step: str  # "year", "month", or "season" (one that crosses the new year, #408)
     x: list[float]
     lines: list[Line]  # every station with values, in the overview's order
     left_out: list[str]  # "Empty Hill: no indices"
@@ -80,6 +82,8 @@ class Overlay:
     rows: list[dict] = field(default_factory=list)  # the table view, most recent first
     chosen_too_many: bool = False  # more than eight were asked for: the first eight drawn
     unit_source: str = ""  # the index's units, as the card has them
+    season: str = ""  # "Nov–Mar" when the values are the season's (#408)
+    offered: object = None  # the season the page can show, for its control
 
     @property
     def drawn(self) -> list[Line]:
@@ -99,12 +103,18 @@ class Overlay:
         return f"{self.choice.code} {self.units}".strip()
 
     @property
-    def first_year(self) -> int | None:
-        return math.floor(self.x[0]) if self.x else None
+    def first_year(self) -> int | str | None:
+        return self._year(self.x[0]) if self.x else None
 
     @property
-    def last_year(self) -> int | None:
-        return math.floor(self.x[-1]) if self.x else None
+    def last_year(self) -> int | str | None:
+        return self._year(self.x[-1]) if self.x else None
+
+    def _year(self, x: float) -> int | str:
+        """The year of a value, or its season when that is of two years: ``2000/01``."""
+        if self.step == "season":
+            return chart_data._x_label("season", x)
+        return math.floor(x)
 
 
 # ---- the stations' series --------------------------------------------------------------
@@ -119,11 +129,15 @@ def _value(v) -> float | None:
 
 
 def overlay(
-    stations: list[trend_grid._Station], choice: trend_grid.Choice, wanted: list[str] | None
+    stations: list[trend_grid._Station],
+    choice: trend_grid.Choice,
+    wanted: list[str] | None,
+    season=None,
 ) -> Overlay:
     """The overlay of ``choice`` at ``stations`` (``trend_grid._stations``, in the
     overview's order): every station with values as a line, the first eight drawn (or the
-    first eight of the slugs ``wanted``), the others named and why."""
+    first eight of the slugs ``wanted``), the others named and why. ``season``: the
+    stations' cards are that season's (:func:`trend_grid.read`)."""
     series, left_out, step, units = [], [], "year", ""
     for s in stations:
         entry = s.entry
@@ -154,13 +168,17 @@ def overlay(
         Line(
             name=s.entry.name,
             slug=s.entry.station.slug,
-            url=s.entry.station.url("result", card.key),
+            url=trend_grid.index_url(s, card),
             values=[values.get(k) for k in x],
             out_of_date=s.out_of_date,
         )
         for s, card, values in series
     ]
+    if season is not None and season.crosses_year:
+        step = "season"
     result = Overlay(choice, step, x, lines, left_out, unit_source=units)
+    if season is not None:
+        result.season = seasons.label(season)
     _choose(result, wanted)
     result.summary = summary(result, {s.entry.station.slug: c for s, c, _v in series})
     result.chart = chart(result)
@@ -215,7 +233,14 @@ def summary(result: Overlay, cards: dict) -> str:
         "first": result.first_year,
         "last": result.last_year,
     }
-    if result.step == "month":
+    if result.season:
+        values["season"] = result.season
+        text = ngettext(
+            "%(code)s %(name)s, %(season)s values at %(count)s station, %(first)s–%(last)s.",
+            "%(code)s %(name)s, %(season)s values at %(count)s stations, %(first)s–%(last)s.",
+            n,
+        )
+    elif result.step == "month":
         text = ngettext(
             "%(code)s %(name)s, monthly values at %(count)s station, %(first)s–%(last)s.",
             "%(code)s %(name)s, monthly values at %(count)s stations, %(first)s–%(last)s.",
@@ -254,6 +279,8 @@ def summary(result: Overlay, cards: dict) -> str:
         )
         % {"significant": significant, "total": len(with_trend)}
     )
+    if any(t.get("method") for t in with_trend):
+        parts.append(_("These trends allow for autocorrelation."))
     stale = [line.name for line in result.lines if line.out_of_date]
     if stale:
         parts.append(
@@ -317,7 +344,10 @@ def chart(result: Overlay) -> dict | None:
         line.path, line.dots = _path(line.values, x, y)
     offset = 0.5 / 12 if result.step == "month" else 0.0
     years = _year_ticks(math.floor(xs[0]), math.floor(xs[-1]))
-    x_ticks = [{"x": at(year + offset), "text": str(year), "anchor": "middle"} for year in years]
+    x_ticks = [
+        {"x": at(year + offset), "text": str(result._year(year)), "anchor": "middle"}
+        for year in years
+    ]
     if x_ticks:
         x_ticks[0]["anchor"] = "start" if x_ticks[0]["x"] <= LEFT + 20 else "middle"
         if len(x_ticks) > 1:
@@ -370,8 +400,8 @@ def payload(result: Overlay) -> dict:
     return {
         "kind": "overlay",
         "version": chart_data.SCHEMA_VERSION,
-        "name": f"{result.choice.code}_all_stations",
-        "title": title,
+        "name": "_".join(filter(None, (result.choice.code, result.season, "all_stations"))),
+        "title": f"{result.season} {title}" if result.season else title,
         "units": result.units,
         "axis": result.axis,
         "step": result.step,
@@ -395,21 +425,37 @@ def payload(result: Overlay) -> dict:
 
 
 def for_index(
-    items: list[workspace_files.Entry], code: str, wanted: list[str] | None
+    items: list[workspace_files.Entry],
+    code: str,
+    wanted: list[str] | None,
+    seasonal: bool = False,
 ) -> Overlay | None:
     """The overlay of the index ``code`` at the workspace's stations (``items``, in the
     overview's order); None when no station has a trend of it (an index the trend grid
-    does not offer)."""
-    stations = trend_grid._stations(items)
-    choice = next((c for c in trend_grid.available(stations) if c.code == code), None)
+    does not offer). ``seasonal`` asks for the season's values (#408): an index with none
+    is shown with its annual or monthly ones, and says so."""
+    read = trend_grid.read(items, seasonal)
+    choice = _choice(read, code)
+    if choice is None and read.seasonal:
+        read = trend_grid.read(items)
+        choice = _choice(read, code)
     if choice is None:
         return None
-    return overlay(stations, choice, wanted)
+    result = overlay(read.stations, choice, wanted, read.season if read.seasonal else None)
+    if has_season(choice.key):
+        result.offered = read.season
+    return result
 
 
-def index_csv(items: list[workspace_files.Entry], code: str) -> str:
+def _choice(read, code: str) -> trend_grid.Choice | None:
+    return next((c for c in trend_grid.available(read.stations) if c.code == code), None)
+
+
+def index_csv(items: list[workspace_files.Entry], code: str, season: str = "") -> str:
     """The workspace's Indices file (``workspace_files.indices_csv``: station, index, year,
-    month, value) cut to the rows of one index."""
+    month, value) cut to the rows of one index, or of the index over the season with the
+    code ``season`` ("NDJFM")."""
+    code = workspace_files.season_index(code, season)
     reader = csv.reader(io.StringIO(workspace_files.indices_csv(items)))
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

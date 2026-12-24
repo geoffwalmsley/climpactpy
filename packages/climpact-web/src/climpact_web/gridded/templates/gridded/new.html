@@ -14,7 +14,7 @@ breadcrumb, no stepper. Context from views.new_context.
   <header class="stack stack--sm">
     {% include "gridded/_breadcrumb.html" with crumbs="new" %}
     <h1>{% translate "New gridded run" %}</h1>
-    <p class="lead">{% translate "Daily netCDF files of maximum and minimum temperature and precipitation on one grid: one file per variable, one with all three, or a series split by years (joined along time). Climpact reads their headers first; nothing is calculated until you start." %}</p>
+    <p class="lead">{% translate "Daily netCDF files of maximum and minimum temperature and precipitation on one grid: one file per variable, one with all three, or a series split by years (joined along time). One or two of the three are enough for the indices they allow. Climpact reads their headers first; nothing is calculated until you start." %}</p>
   </header>
 
   {% if local %}

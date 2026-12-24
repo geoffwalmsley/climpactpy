@@ -17,6 +17,9 @@ The **interval plot** is the selected column: each station's slope as a dot and 
 interval as a line about a zero line, on an axis shared by the stations (symmetric about
 zero, round ends), each station's name a link to its index page.
 
+The **map** (#412, :mod:`climpact_web.stations.trend_map`) is the selected column where the
+stations are, each trend a triangle; :func:`map_of` gives it the grid's own trends.
+
 Both read the results each station shows (``workspace_files.entries``), so the grid, its
 CSV and the per-station trend files agree. On the overview and on Compare an index
 (``views_workspace.compare_page``).
@@ -30,9 +33,10 @@ from dataclasses import dataclass, field
 
 from django.utils.translation import gettext as _
 
-from climpact_web.core import numbers
-from climpact_web.stations import workspace_files
+from climpact_web.core import numbers, seasons
+from climpact_web.stations import trend_map, workspace, workspace_files
 from climpact_web.stations.index_page import nice_ticks
+from climpact_web.stations.results import has_season
 
 # The board's columns, in its order (the ticket's defaults).
 DEFAULT_CODES = (
@@ -129,8 +133,16 @@ class Grid:
     selected: str  # the code of the plotted column
     choices: list[dict] = field(default_factory=list)  # by theme: {"label", "items"}
     chosen: set = field(default_factory=set)
+    allows: bool = False  # yearly trends allow for autocorrelation (#474)
     has_results: bool = False
     choice_count: int = 0
+    map: trend_map.Map | None = None  # the plotted columns where the stations are (#412)
+    # The season's trends (#408): its label ("Nov–Mar") when the grid shows them, the
+    # chosen indices it can't show because they have no season, and the season some
+    # station has results for, whether or not the grid shows it.
+    season: str = ""
+    seasonless: list[str] = field(default_factory=list)
+    offered: object = None
 
     @property
     def plot(self) -> IntervalPlot | None:
@@ -148,27 +160,65 @@ class _Station:
     failed: bool = False  # out of date and failed, hidden (``SHOW_FAILED_OUT_OF_DATE``)
     no_indices: bool = False  # its run made no index table (#298): nothing to show
     plots: dict = field(default_factory=dict)  # series name -> IndexPlot (the overlay, #276)
+    season: str = ""  # the season of ``cards`` ("Nov–Mar"), "" for the annual values (#408)
 
     @property
     def has_results(self) -> bool:
         return self.entry.source is not None and not self.failed and not self.no_indices
 
 
-def _stations(items: list[workspace_files.Entry]) -> list[_Station]:
-    out = []
+@dataclass
+class _Read:
+    """The stations' results as the grid and the overlay read them."""
+
+    stations: list[_Station]
+    season: object = None  # the climpact.config.Season some station has values for
+    seasonal: bool = False  # the cards are that season's
+    seasonless: set = field(default_factory=set)  # codes with a trend and no season
+
+
+def _season_of(items: list[workspace_files.Entry], runs: list) -> object:
+    """The season to compare: the workspace's when a station has values for it, else the
+    first station's (results from before a change); None without any."""
+    found = [run.season for run in runs if run is not None and run.seasonal is not None]
+    if not found:
+        return None
+    chosen = workspace.workspace_settings(items[0].station.workspace)["params"].get("season")
+    wanted = seasons.from_record(chosen)
+    return wanted if wanted in found else found[0]
+
+
+def read(items: list[workspace_files.Entry], seasonal: bool = False) -> _Read:
+    """The annual and monthly trends of each station, or with ``seasonal`` those over the
+    season (:func:`_season_of`): a station whose results have another season, or none, has
+    none of them, so a season's trend never stands beside an annual one."""
+    out, runs = [], []
     for entry in items:
-        cards, plots = {}, {}
         # A run that skipped every index (#298) has no trend to show, out of date or not.
         no_indices = entry.source is not None and not entry.source.has_tables
         out_of_date = entry.source is not None and entry.out_of_date and not no_indices
         failed = out_of_date and entry.failed and not SHOW_FAILED_OUT_OF_DATE
+        run = None
         if entry.source is not None and not failed and not no_indices:
             run = workspace_files._results(entry)
-            ordered = [c for theme in run.themes() for c in theme.cards]
-            cards = {c.code: c for c in ordered if c.trend is not None}
-            plots = run.plots
-        out.append(_Station(entry, cards, out_of_date and not failed, failed, no_indices, plots))
-    return out
+        runs.append(run)
+        out.append(_Station(entry, {}, out_of_date and not failed, failed, no_indices))
+    season = _season_of(items, runs)
+    seasonal = seasonal and season is not None
+    seasonless = set()
+    for station, run in zip(out, runs, strict=True):
+        if seasonal:
+            station.season = seasons.label(season)
+        if run is None:
+            continue
+        seasonless |= {c.code for c in run.cards if c.trend and not has_season(c.key)}
+        if seasonal and (run.season != season or run.seasonal is None):
+            continue
+        shown = run.over(seasonal)
+        ordered = [c for theme in shown.themes() for c in theme.cards]
+        station.cards = {c.code: c for c in ordered if c.trend is not None}
+        station.plots = shown.plots
+    return _Read(out, season, seasonal, seasonless)
 
 
 def available(stations: list[_Station]) -> list[Choice]:
@@ -253,7 +303,15 @@ def why_not(station: _Station, choice: Choice) -> str:
 
     if without := not_measured(getattr(station.entry.station, "summary", None), choice.key):
         return _("no %(variables)s in the file") % {"variables": without}
+    if station.season:
+        return _("not calculated over %(season)s") % {"season": station.season}
     return _("not calculated")
+
+
+def index_url(station: _Station, card) -> str:
+    """The station's index page, at the season's values when they are what is shown."""
+    page = station.entry.station.url("result", card.key)
+    return f"{page}?series={card.main}" if station.season else page
 
 
 def _cell(station: _Station, choice: Choice, scale: float) -> Cell:
@@ -265,7 +323,7 @@ def _cell(station: _Station, choice: Choice, scale: float) -> Cell:
     if entry.source is None:
         return Cell("none", label=_("%(code)s: no results") % {"code": choice.code})
     card = station.cards.get(choice.code)
-    url = entry.station.url("result", card.key) if card is not None else ""
+    url = index_url(station, card) if card is not None else ""
     if card is None:
         return Cell("invalid", "–", f"{choice.code}: {why_not(station, choice)}")
     trend = card.trend
@@ -339,7 +397,7 @@ def interval_plot(stations: list[_Station], choice: Choice) -> IntervalPlot:
         bars.append(
             Bar(
                 name=entry.name,
-                url=entry.station.url("result", card.key),
+                url=index_url(s, card),
                 slope=trend["slope_text"],
                 interval=trend["interval_text"],
                 state=state,
@@ -364,16 +422,117 @@ def interval_plot(stations: list[_Station], choice: Choice) -> IntervalPlot:
     return IntervalPlot(choice, bars, left_out, ticks, summary)
 
 
+# ---- the map (#412) ------------------------------------------------------------------------
+
+
+def _results_url(station: _Station) -> str:
+    """The station's Indices, over the season when these trends are (#408)."""
+    return station.entry.station.url("results") + ("?period=season" if station.season else "")
+
+
+def _map_trend(station: _Station, choice: Choice) -> trend_map.Trend:
+    """A station's mark on the map, from what its cell shows: the same slope, the same words."""
+    cell = _cell(station, choice, 0.0)
+    card = station.cards.get(choice.code) if station.has_results else None
+    if card is None or not card.trend.get("valid"):
+        return trend_map.Trend(None, False, cell.label, cell.url)
+    return trend_map.Trend(card.trend["slope"], card.significant, cell.label, cell.url)
+
+
+def map_of(stations: list[_Station], choices: list[Choice]) -> trend_map.Map | None:
+    """The map with a layer for each of ``choices``; None when fewer than two stations have
+    coordinates."""
+    where = [
+        {
+            "name": s.entry.name,
+            "url": _results_url(s),
+            "latitude": getattr(s.entry.station, "latitude", None),
+            "longitude": getattr(s.entry.station, "longitude", None),
+        }
+        for s in stations
+    ]
+    columns = [
+        {
+            "code": c.code,
+            "title": c.title,
+            "units": c.units,
+            "trends": [_map_trend(s, c) for s in stations],
+        }
+        for c in choices
+    ]
+    return trend_map.build(where, columns)
+
+
+def years_of(found: _Read, codes: list[str]) -> tuple[str, str, bool] | None:
+    """The first and last year with a value among the trends of ``codes``, and whether every
+    trend has the same ones; a season's are named as it is, "2000/01". For the map's file and
+    the trend table (#415)."""
+    spans = set()
+    for s in found.stations:
+        for code in codes:
+            card = s.cards.get(code) if s.has_results else None
+            plot = s.plots.get(card.main) if card is not None else None
+            if plot is None or not card.trend.get("valid"):
+                continue
+            years = [int(x) for x, v in zip(plot.x, plot.values, strict=False) if v == v]
+            if years:
+                spans.add((years[0], years[-1]))
+    if not spans:
+        return None
+    crosses = found.seasonal and found.season.crosses_year
+    first, last = min(a for a, _b in spans), max(b for _a, b in spans)
+    return seasons.year_label(first, crosses), seasons.year_label(last, crosses), len(spans) == 1
+
+
+def map_file(
+    items: list[workspace_files.Entry], code: str, kind: str, note: str, seasonal: bool = False
+) -> bytes | None:
+    """The map of the index ``code`` as a PNG or an SVG, with ``seasonal`` over the season;
+    None when there is no such index or no map. Under its title it says the season, the
+    years, and whether the trends allow for autocorrelation (#474), as the page does."""
+    results = read(items, seasonal)
+    if seasonal and not results.seasonal:
+        return None
+    stations = results.stations
+    choice = next((c for c in available(stations) if c.code == code), None)
+    found = map_of(stations, [choice]) if choice is not None else None
+    if found is None:
+        return None
+    details = [seasons.description(results.season)] if seasonal else []
+    if years := years_of(results, [code]):
+        first, last, same = years
+        words = f"{first}–{last}"
+        if not same:
+            words = _("each station's own years, between %(first)s and %(last)s") % {
+                "first": first,
+                "last": last,
+            }
+        details.append(words)
+    if any(s.cards[code].trend.get("method") for s in stations if code in s.cards):
+        details.append(_("allowing for autocorrelation"))
+    return trend_map.figure(found, found.layers[0], kind, details, note)
+
+
 # ---- the whole ----------------------------------------------------------------------------
 
 
 def grid(
-    items: list[workspace_files.Entry], wanted: list[str] | None, selected: str | None
+    items: list[workspace_files.Entry],
+    wanted: list[str] | None,
+    selected: str | None,
+    seasonal: bool = False,
 ) -> Grid:
     """The trend grid of the workspace's stations (``items``, in the overview's order):
     the columns ``wanted`` (else the defaults), the plot of ``selected`` (else the first
-    column's). Every column's plot is made, so a column is shown in place."""
-    return grid_of(_stations(items), wanted, selected)
+    column's). Every column's plot is made, so a column is shown in place. ``seasonal``
+    shows the season's trends instead of the annual ones, where a station has them."""
+    found = read(items, seasonal)
+    out = grid_of(found.stations, wanted, selected)
+    out.offered = found.season
+    if found.seasonal:
+        out.season = seasons.label(found.season)
+        out.seasonless = [c for c in wanted or () if c in found.seasonless]
+    return out
 
 
 def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | None) -> Grid:
@@ -384,7 +543,7 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
     rows = []
     for s in stations:
         cells = [_cell(s, c, scales[c.code]) for c in columns]
-        url = s.entry.station.url("results")
+        url = _results_url(s)
         rows.append(
             GridRow(
                 s.entry.name,
@@ -407,6 +566,9 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
     plots = [interval_plot(stations, c) for c in plotted]
     for plot in plots:
         plot.selected = plot.choice.code == selected
+    where = map_of(stations, plotted) if plots else None
+    for found in where.layers if where else []:
+        found.selected = found.code == selected
     groups: dict[str, dict] = {}
     for c in choices:
         groups.setdefault(c.theme, {"label": c.theme_label, "hue": c.hue, "items": []})
@@ -420,14 +582,18 @@ def grid_of(stations: list[_Station], wanted: list[str] | None, selected: str | 
         chosen=set(codes),
         choice_count=len(choices),
         has_results=any(s.has_results for s in stations),
+        map=where,
+        allows=any(c.trend.get("method") for s in stations for c in s.cards.values()),
     )
 
 
-def grid_csv(items: list[workspace_files.Entry], codes: list[str]) -> str:
+def grid_csv(items: list[workspace_files.Entry], codes: list[str], season: str = "") -> str:
     """The grid's indices of every station as the workspace's Trends file has them
     (``workspace_files.trends_csv``: per decade, the interval, significant, the years used,
     the units and whether they are out of date), in the grid's order: a column of the grid
-    is a block of rows."""
+    is a block of rows. ``season`` is the code of the season whose rows they are ("NDJFM");
+    without it they are the annual ones."""
+    codes = [workspace_files.season_index(c, season) for c in codes]
     text = workspace_files.trends_csv(items)
     reader = csv.reader(io.StringIO(text))
     header = next(reader)

@@ -52,6 +52,11 @@
   {% include "components/empty_state.html" with icon="table" level=2 title=empty_title text=empty_text action_label=empty_action action_href=input_urls.file action_sheet="file" %}
   {% endif %}
 
+  {% if season_empty %}
+  {% blocktranslate with season=season_text asvar season_note trimmed %}No index has a value for {{ season }}: no season had enough data. The annual and monthly values are below.{% endblocktranslate %}
+  {% include "components/alert.html" with kind="info" title="" message=season_note %}
+  {% endif %}
+
   {% if run.skipped %}
   <div class="alert alert--warning">
     {% icon "warning" %}

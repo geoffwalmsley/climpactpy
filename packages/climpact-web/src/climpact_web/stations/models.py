@@ -111,6 +111,15 @@ class Workspace(models.Model):
     # id (the ``change`` of the jobs it queued), the settings before it, and each station's
     # jobs and own index values before it. Empty when there is nothing to undo.
     undo = models.JSONField(default=dict, blank=True)
+    # What the hosted site has counted this workspace for, so that it counts it once (#379,
+    # stations/usage.py): the first day it was changed with data of the user's own, and
+    # whether it was counted as changed on another day, calculated and downloaded. Never set
+    # unless counting is on. Only that module writes them (see :meth:`save`).
+    usage_first_day = models.DateField(null=True, blank=True)
+    usage_returned = models.BooleanField(default=False, db_default=False)
+    usage_calculated = models.BooleanField(default=False, db_default=False)
+    usage_downloaded = models.BooleanField(default=False, db_default=False)
+    USAGE_MARKS = ("usage_first_day", "usage_returned", "usage_calculated", "usage_downloaded")
 
     class Meta:
         ordering = ["-updated_at"]
@@ -136,6 +145,14 @@ class Workspace(models.Model):
             "count": count,
             "date": date,
         }
+
+    def save(self, *args, **kwargs) -> None:
+        """Save, leaving the marks of what was counted alone: the worker may have set one
+        since this workspace was read, and writing it back would count it twice."""
+        if not self._state.adding and not args and kwargs.get("update_fields") is None:
+            fields = (f.name for f in self._meta.concrete_fields if not f.primary_key)
+            kwargs["update_fields"] = [f for f in fields if f not in self.USAGE_MARKS]
+        super().save(*args, **kwargs)
 
     def touch(self) -> None:
         self.updated_at = timezone.now()
@@ -342,3 +359,17 @@ class Station(models.Model):
         """When the station's workspace, with the station, is deleted (None: never, or not
         saved yet)."""
         return self.workspace.expires_at if self.workspace_id else None
+
+
+class UsageCount(models.Model):
+    """How often something happened on the hosted site in a week (#379, :mod:`.usage`). These
+    columns are all there is: nothing says which workspace, station or person it was."""
+
+    pk = models.CompositePrimaryKey("week", "measure", "problem")
+    week = models.DateField()  # its Monday
+    measure = models.CharField(max_length=20)  # usage.MEASURES
+    problem = models.CharField(max_length=20, blank=True)  # of files that could not be read
+    count = models.PositiveIntegerField(default=0)
+
+    def __str__(self) -> str:
+        return f"{self.week} {self.measure} {self.problem}: {self.count}"

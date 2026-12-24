@@ -40,7 +40,7 @@ Parameters: row (views_indices._row), series_years, analysis.
     {% if row.mean_text %}<div><dt>{% if series_years %}{% blocktranslate with years=series_years %}Mean, {{ years }}{% endblocktranslate %}{% else %}{% translate "Mean" %}{% endif %}</dt><dd>{{ row.mean_text }}</dd></div>{% endif %}
     <div><dt>{% translate "Significant" %}</dt><dd class="index-detail__words">{% if not card.trend.valid %}{{ "–" }}{% elif card.significant %}{% translate "Yes: the interval excludes zero" %}{% else %}{% translate "No" %}{% endif %}</dd></div>
     {% if row.used %}<div><dt>{{ row.used_label }}</dt><dd>{{ row.used }}</dd></div>{% endif %}
-    <div><dt>{% translate "Method" %}</dt><dd class="index-detail__words">{% translate "Sen's slope (zyp)" %}</dd></div>
+    <div><dt>{% translate "Method" %}</dt><dd class="index-detail__words">{% if card.trend.valid %}{{ card.trend.method_text }}{% else %}{% translate "Sen's slope (zyp)" %}{% endif %}</dd></div>
   </dl>
   <p class="index-detail__links">
     <a href="{{ row.links.page }}">{% translate "Open full page" %}<span class="sr-only"> {{ card.code }}</span></a>

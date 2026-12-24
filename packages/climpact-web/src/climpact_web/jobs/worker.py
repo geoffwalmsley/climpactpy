@@ -51,6 +51,7 @@ from climpact_web.jobs.models import Job, Status, Worker, ordinary_q, speculativ
 from climpact_web.jobs.registry import (
     BACKGROUND,
     DOWNLOADS,
+    FINISHED,
     HOURLY,
     JobCancelled,
     JobContext,
@@ -412,7 +413,10 @@ def run_job(
     Job.objects.filter(pk=job.pk, status=Status.RUNNING).update(
         finished_at=timezone.now(), log=log, **outcome
     )
-    return Job.objects.get(pk=job.pk)
+    job = Job.objects.get(pk=job.pk)
+    for func in FINISHED:
+        func(job)
+    return job
 
 
 # The worker loop ---------------------------------------------------------------------------

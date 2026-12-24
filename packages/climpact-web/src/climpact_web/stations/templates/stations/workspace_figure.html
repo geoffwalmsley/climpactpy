@@ -17,7 +17,7 @@ figure_page, compare_url, waiting).
     <div class="overlay-page__head">
       <div class="overlay-page__title">
         <h2 id="figure-title" class="m-0">{% translate "Figure for a paper" %}</h2>
-        <p class="m-0 text-sm text-text-muted">{% translate "A panel for each index at each station, sized for a journal." %}</p>
+        <p class="m-0 text-sm text-text-muted">{% translate "A panel for each index at each station, sized for a journal." %}{% if figure.season %} {% blocktranslate with season=figure.season trimmed %}Values over {{ season }}.{% endblocktranslate %}{% endif %}</p>
       </div>
       {% if files %}<p class="m-0 text-sm">{% translate "Download:" %} {% for f in files %}<a href="{{ f.url }}" download>{{ f.label }}</a>{% if not forloop.last %} {{ "·" }} {% endif %}{% endfor %}</p>{% endif %}
     </div>
@@ -27,6 +27,7 @@ figure_page, compare_url, waiting).
     <p class="text-sm text-text-muted">{% translate "No station has a trend yet, so there is nothing to draw." %}</p>
     {% else %}
     <form class="trend-choose__form paper-figure__form" method="get" action="{{ figure_page }}">
+      {% if figure.season %}<input type="hidden" name="period" value="season">{% endif %}
       <details class="trend-choose">
         <summary><span>{% translate "Indices" %}</span> <span class="font-mono text-xs text-text-muted">{{ figure.codes|join:", " }}</span>{% icon "chevron-down" %}</summary>
         <div class="trend-choose__groups">

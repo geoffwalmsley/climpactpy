@@ -67,7 +67,8 @@ def test_the_files_tab_shows_the_workspace_files_and_each_stations(client):
         assert f'<h3 class="m-0 text-base">{title}</h3>' in html
         assert f'href="{url}{link}" download>Download<' in html
     assert "zip · " in html and "csv · " in html
-    columns = "station, index, slope, lower, upper, significant, years_used, units, out_of_date"
+    columns = "station, index, slope, lower, upper, significant, years_used, units, out_of_date, "
+    columns += "autocorrelation"
     assert columns in html
     assert "station, index, year, month, value (long format)" in html
     assert "What is in the zip" in html
@@ -93,8 +94,8 @@ def test_the_files_tab_shows_the_workspace_files_and_each_stations(client):
     assert "climpact_run.json</span> into every zip" in html
     assert "&quot;base_period&quot;: [\n    2000,\n    2001\n  ]" in html
     assert "Copy methods text" in html and "data-copy-text" in html
-    assert "Climate indices for 2 stations were calculated with Climpact for Python " in html
-    assert f"({CITE_URL}), a port of Climpact 3.4.3" in html
+    assert "from 2 stations were analysed" in html
+    assert f"(Walmsley; {CITE_URL}), a port of Climpact 3.4.3" in html
     assert "Keeping the files" in html and "provenance file lets you rerun" in html
 
 
@@ -182,7 +183,7 @@ def test_every_zip_holds_the_provenance_file(client):
     assert not any(n.startswith("c/") for n in names)
     assert {model.TRENDS_FILE, model.INDICES_FILE} <= set(names)
     assert trends.startswith(
-        "station,index,slope,lower,upper,significant,years_used,units,out_of_date\n"
+        "station,index,slope,lower,upper,significant,years_used,units,out_of_date,autocorrelation\n"
     )
     # The provenance: software, created, base period, settings, trend method, stations.
     assert record["software"].startswith("climpact ") and "Climpact 3.4.3" in record["software"]

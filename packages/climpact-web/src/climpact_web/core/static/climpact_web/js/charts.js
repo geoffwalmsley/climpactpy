@@ -196,14 +196,16 @@
     };
   }
 
-  // A value's key as the page's tables write it: "1944", "1944-03", "200" (a day).
+  // A value's key as the page's tables write it: "1944", "1944/45" (a season that crosses
+  // the new year, #408), "1944-03", "200" (a day).
   function whenKey(step, v) {
     if (step === "month") {
       var year = Math.floor(v);
       var month = Math.round((v - year) * 12 + 0.5);
       return year + "-" + (month < 10 ? "0" : "") + month;
     }
-    return String(Math.round(v));
+    var n = Math.round(v), next = (n + 1) % 100;
+    return n + (step === "season" ? "/" + (next < 10 ? "0" : "") + next : "");
   }
 
   function indexModel(p, viewKey) {
@@ -293,8 +295,7 @@
       var year = Math.floor(v);
       return monthFormat.format(new Date(Date.UTC(year, Math.round((v - year) * 12 - 0.5))));
     }
-    if (step === "day") return t("day") + " " + Math.round(v);
-    return String(Math.round(v));
+    return (step === "day" ? t("day") + " " : "") + whenKey(step, v);
   }
 
   /* Overlay the series (#276): a line a station, each in its own categorical slot. */
@@ -411,7 +412,7 @@
       xAxis.values = function (u, splits) {
         return splits.map(function (v) {
           if (model.step === "day") return String(Math.round(v));
-          if (Math.abs(v - Math.round(v)) < 1e-6) return String(Math.round(v));
+          if (Math.abs(v - Math.round(v)) < 1e-6) return whenKey(model.step === "season" ? "season" : "year", v);
           return model.step === "month" ? monthFormat.format(new Date(Date.UTC(Math.floor(v), Math.round((v - Math.floor(v)) * 12)))) : "";
         });
       };
@@ -990,7 +991,7 @@
     var caption = table.createCaption();
     caption.textContent = t("tableCaption", { from: model.label(model.x[v[0]]), to: model.label(model.x[v[1]]) });
     wrap.setAttribute("aria-label", caption.textContent);
-    var head = "<tr><th scope='col'>" + esc(t(model.step === "day" && model.time ? "date" : model.step)) + "</th>";
+    var head = "<tr><th scope='col'>" + esc(this.payload.when || t(model.step === "day" && model.time ? "date" : model.step)) + "</th>";
     if (model.kind === "index" && this.payload.bars) head += "<th scope='col' class='num'>" + esc(this.payload.label) + "</th>";
     columns.forEach(function (s) {
       head += "<th scope='col' class='num'>" + esc(s.trend ? t("trend") : s.label) + (s.unit ? " (" + esc(s.unit) + ")" : "") + "</th>";

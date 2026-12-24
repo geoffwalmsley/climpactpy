@@ -30,7 +30,7 @@ from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy, ngettext
 
 from climpact_web.core import numbers
-from climpact_web.gridded import runs
+from climpact_web.gridded import inspection, runs
 from climpact_web.gridded.models import GriddedRun
 from climpact_web.jobs.models import Job, Status
 from climpact_web.jobs.runners import read_stage_times
@@ -389,7 +389,7 @@ def _check_text(job: Job) -> str:
 def _indices_text(job: Job) -> str:
     p = job.params or {}
     chosen = p.get("indices")
-    count = len(chosen) if chosen else _all_index_count()
+    count = len(chosen) if chosen else _all_index_count(p.get("names"))
     return ngettext(
         "%(count)s index in blocks of cells, %(workers)s at a time.",
         "%(count)s indices in blocks of cells, %(workers)s at a time.",
@@ -397,10 +397,11 @@ def _indices_text(job: Job) -> str:
     ) % {"count": count, "workers": int(p.get("workers") or 1)}
 
 
-def _all_index_count() -> int:
+def _all_index_count(names: dict | None) -> int:
+    """Every index the data allow (#447)."""
     from climpact_web.gridded.forms import all_indices
 
-    return len(all_indices())
+    return len(all_indices(inspection.in_data(names or {})))
 
 
 def _read_row(js: JobStages, path: str, check: StageRow, now) -> StageRow:
@@ -547,7 +548,8 @@ def failure_for(rows: list[StageRow], run: GriddedRun, options: dict) -> Failure
         out.button, out.href = _("Check the variables"), f"{setup}#variables-title"
     elif any(p in lower for p in VARIABLE_PROBLEMS):
         out.fix = _(
-            "Choose the variable for each of TX, TN and precipitation under Set-up › Variables."
+            "Choose the variable for each of TX, TN and precipitation, or “Not in my data”, "
+            "under Set-up › Variables."
         )
         out.button, out.href = _("Check the variables"), f"{setup}#variables-title"
     elif "stopped unexpectedly" in lower:
@@ -739,8 +741,8 @@ def facts(run: GriddedRun, options: dict, names: dict, jobs: list[Job]) -> list[
     if task == "thresholds":
         out.append((_("Indices"), _("Thresholds file only")))
     elif task:
-        count = len(options.get("indices") or []) or _all_index_count()
-        files = _index_file_count(options)
+        count = len(options.get("indices") or []) or _all_index_count(names)
+        files = _index_file_count(options, names)
         text = str(count)
         if files:
             text += " · " + ngettext("%(count)s file", "%(count)s files", files) % {"count": files}
@@ -756,7 +758,7 @@ def facts(run: GriddedRun, options: dict, names: dict, jobs: list[Job]) -> list[
     return out
 
 
-def _index_file_count(options: dict) -> int:
+def _index_file_count(options: dict, names: dict) -> int:
     """The index files the run writes: one for each chosen index and frequency."""
     from dataclasses import replace
 
@@ -766,7 +768,7 @@ def _index_file_count(options: dict) -> int:
         from climpact.gridded.indices import WRAPPER_PARAMS, index_files
 
         values = {k: options[k] for k in SetupForm.PARAMS if options.get(k) is not None}
-        specs = index_files(replace(WRAPPER_PARAMS, **values))
+        specs = index_files(replace(WRAPPER_PARAMS, **values), inspection.in_data(names))
     except (ImportError, TypeError, ValueError):
         return 0
     chosen = set(options.get("indices") or [])

@@ -167,9 +167,20 @@ def find_series(out_dir: str | Path, station: str, index: str) -> str:
     raise ValueError(f"{station} has no index {index!r}")
 
 
+def _trend_method(folder: Path, station: str) -> str | None:
+    """What the run removed autocorrelation with (``IndexParams.trend_method``, #410), from
+    the file of those trends; None without one."""
+    path = folder / "trend" / f"{station}_trend_prewhitened.csv"
+    if not path.is_file():
+        return None
+    methods = read_climpact_csv(path).data["Method"].dropna()
+    return str(methods.iloc[0]) if len(methods) else None
+
+
 def read_series(out_dir: str | Path, station: str, index: str) -> IndexPlot:
     """The series ``index`` (see :func:`find_series`) of a station already run, read from
-    its index file, with the trend :func:`climpact.plots.index_plots` gives it."""
+    its index file, with the trend :func:`climpact.plots.index_plots` gives it: without its
+    autocorrelation when the run was calculated so (``--trend-method``)."""
     name = find_series(out_dir, station, index)
     table = read_climpact_csv(Path(out_dir) / station / "indices" / f"{station}_{name}.csv")
     key = _SUFFIX.sub("", name)
@@ -177,7 +188,8 @@ def read_series(out_dir: str | Path, station: str, index: str) -> IndexPlot:
     period = ""
     if "season" in table.data and (m := _MONTHS.search(description)):
         period = f"{m.group(1)[:3]}\N{EN DASH}{m.group(2)[:3]}"
-    plot = _series(name, description, _units(key), table.data, period=period)
+    method = _trend_method(Path(out_dir) / station, station)
+    plot = _series(name, description, _units(key), table.data, period=period, method=method)
     if plot is None:
         raise ValueError(f"{station} has no values of {index_code(name)}")
     if period and table.data["season"].astype(str).str.contains("/").any():
@@ -255,6 +267,8 @@ def caption(panels: Sequence[Panel], trends: bool = True) -> str:
         elif sure == {False}:
             lines += "; dashed, as its 95% confidence interval includes zero"
         text += f" {lines}; the slope and its interval are above each panel."
+        if methods := sorted({p.trend.method for p in drawn if p.trend.method}):
+            text += f" Autocorrelation was removed from yearly values first (zyp, {methods[0]})."
     return f"{text} Calculated with {software_credit()}."
 
 

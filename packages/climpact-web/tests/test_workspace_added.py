@@ -36,7 +36,7 @@ def states(space, owner, c):
     row = next(r for r in table if r.station.pk == c.pk)
     items = workspace_files.entries(space, owner, table)
     entry = next(e for e in items if e.station.pk == c.pk)
-    grid = trend_grid._stations(items)
+    grid = trend_grid.read(items).stations
     cards = next(s.cards for s in grid if s.entry.station.pk == c.pk)
     return {
         "overview": row.indices.state,

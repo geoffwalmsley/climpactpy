@@ -42,6 +42,13 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
   whether the series was pre-whitened, and the number of years the test used. Off by
   default; the trend file and every other file are unchanged. Not yet in the web app (#474).
+- **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
+  day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
+  and Rx5day of stations already run, and gives each level with its 95% profile likelihood
+  interval, never without. It refuses records of fewer than 30 years and return periods longer
+  than twice the record, and when the yearly values have a trend it also gives the levels in the
+  climate of the last year. Checked against R's extRemes. They describe one station's record and
+  are not a substitute for engineering design standards. Climpact for R has none.
 - **Compare an index opens at once with more than eight stations** (#489). Every page that
   compares stations calculated all their trends again: about 9 seconds a page with ten
   stations. Now only the first page does, in about 6 seconds.

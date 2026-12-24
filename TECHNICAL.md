@@ -41,8 +41,8 @@ x86_64, the SPI and SPEI values agree to 1e-10 relative; see [SPI and SPEI](#spi
 | Heatwaves | Tx90/Tn90 (HWM, HWA, HWN, HWD, HWF each), EHF (HWN, HWF, HWD, HWMD, HWPI, HWLI, HWPS, HWLS), daily EHF and ECF | |
 | Drought | SPI, SPEI (3, 6, 12 months and the custom scale `spei_months`) | |
 | Quality control | qc/nastatistics, qc/tmaxmin, qc/toolarge, qc/duplicates, qc/tx_jumps, qc/tn_jumps, qc/tx_flatline, qc/tn_flatline, qc/outliers (see [Quality control](#quality-control)) | QC plots are not written as files (#9); the web QC screen draws the same plots (#77, see [A station's pages](#a-stations-pages)) |
-| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)) | |
-| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
+| Other outputs | thresholds file (`thres/thres`), trend file (`trend/trend`), the trends of pre-whitened series (`trend/trend_prewhitened`, on request, not in R; see [Trends of pre-whitened series](#trends-of-pre-whitened-series-not-in-r)), CSV files for all ported outputs, gridded thresholds netCDF, gridded index netCDF files, gridded trends (`trends.nc`, not in R; see [Gridded trends](#gridded-trends)), index plots (PNG) and the combined PDF, zip archive (see [Plots and zip archive](#plots-and-zip-archive)), a PDF report of a station run (not in R; see [PDF report](#pdf-report)), sector correlation tables and plots (`corr/`, see [Sector correlation](#sector-correlation)), return levels (`extremes/`, not in R; see [Return levels](#return-levels-not-in-r)) | |
+| Running | single station (`climpact run`), batch of stations from R's metadata file (`climpact batch`), gridded thresholds (`climpact gridded-thresholds`), gridded indices (`climpact gridded-indices`), sector correlation after a station run (`climpact sector-correlation`), return levels after a station run (`climpact return-levels`, not in R; see [Return levels](#return-levels-not-in-r)), spreadsheets and CSV exports to station files (`climpact convert`, not in R; see [Spreadsheets and CSV exports](#spreadsheets-and-csv-exports)), public station records (`climpact stations`, not in R; see [Public station records](#public-station-records)) | |
 | Web app | Django + htmx skeleton (`climpact_web`): `climpact-web` starts it locally and offline, hosted mode reads its settings from the environment, health check; background jobs in a database-backed queue with a worker, progress pages, cancel, retry and retention; the design system (tokens, components, landing page, pattern library); Add stations (#233: one way into a workspace, for one file or many, reviewed in one table, see [Add stations](#add-stations)); the single-station workspace (#179, #198, #199, #201: a New station page with the file and the details and one button that checks and calculates (replaced by Add stations; its page stays as a station's setup page), then Quality, Indices (Results until #236) and Files as tabs beside the Inputs panel ("Your inputs") whose Edit opens a side sheet for each input, the quality thresholds and index settings included, with results kept and marked out of date after a change; the sector comparison as an action on Indices) with the PDF report (#79); the workspace overview (#234: a workspace of several stations, its run status line and Stations table, live as they calculate, Rename and Workspace settings, see [Workspace overview](#workspace-overview)); the workspace's Files (#239: Everything, the trends and indices of all stations as CSV, each station's R files and `climpact_run.json` in every zip, see [Workspace files](#workspace-files)); trends across stations (#238: the trend grid and the selected index's interval plot on the overview and Compare an index; #276: Overlay the series, an index's series at every station on a page of its own, see [Trends across stations](#trends-across-stations)); Copy to workspace… (#241: a station copied to another workspace or a new one, recalculated with its settings, see [Copy to workspace](#copy-to-workspace)); the landing page (#475: it leads into Explore, with one search that opens the map on a station, stations to start with, then a workspace from public records or the visitor's own files, and the parity suite's facts), Get started and Workspaces (#242: every workspace of the browser in one table, Delete, see [Landing page and Workspaces](#landing-page-and-workspaces)); the workspace file (#240: Save file and Open a workspace file rebuild a workspace anywhere, see [Workspace file](#workspace-file)); interactive charts; batch processing of stations; gridded runs (#289: Gridded lists the runs, and a run has its context bar and Map, Files and Set-up tabs; #293: set-up is one page of sections beside a summary panel that is the check, and starting a finished run again keeps its results until the new ones are ready; #294: while a run calculates, or after it failed, its Map tab shows its stages and what to change, and starting again keeps the finished stages, see [Gridded pages](#gridded-pages)); in-app help: guide pages, contextual help topics and search (see [Web front end](#web-front-end), [Background jobs](#background-jobs), [A station's pages](#a-stations-pages), [Batch page](#batch-page), [Gridded pages](#gridded-pages), [Help](#help) and [Charts](#charts)) | |
 | Modules | QC, homogeneity and index module interfaces, third-party modules as plugins, module options (see [Modules and plugins](#modules-and-plugins)); built-in homogeneity modules `none` (pass-through, the default) and `detect` (break detection with Pettitt, SNHT, RHtests PMFred and PMTred, #34; not in R, see [Homogeneity break detection](#homogeneity-break-detection)) | homogeneity adjustment (#35) |
 
@@ -134,6 +134,7 @@ src/climpact/
                      grid; `--trends` also writes trends.nc), `climpact modules` (list the modules available
                      and their options),
                      `climpact sector-correlation` (sector data against a station already run),
+                     `climpact return-levels` (return levels of stations already run),
                      `climpact convert` (spreadsheets and CSV exports to station files),
                      `climpact stations search` and `climpact stations get` (GHCN-Daily)
   tabular/           reading spreadsheets and CSV exports (#395, not in R; see Spreadsheets
@@ -223,6 +224,8 @@ src/climpact/
   trends.py          Sen's slope and its 95% bounds (zyp.sen, confint.zyp, Kendall's Var(S)),
                      the plots' trend: zyp.sen's intercept, Mann-Kendall p-value; and the
                      trends of pre-whitened series (zyp.trend.vector: zyp_zhang, zyp_yuepilon)
+  extremes.py        return levels of TXx, Rx1day and Rx5day (#416, not in R): the GEV fit, its
+                     profile likelihood intervals, what is refused, the file and the summary
 tests/
   conftest.py        running in parallel: thread limits per worker, xdist groups of the
                      modules with module-scoped fixtures, and the R parity summary hook
@@ -3243,173 +3246,52 @@ gained). The correction changes little at these three stations, as their annual 
 have little autocorrelation; on all 14 reference stations' annual series, with zyp's
 p-value, 40 of 430 significant trends were lost and 2 gained (#410).
 
-### Station input
+### Return levels (not in R)
 
-| R behaviour | Python |
-| --- | --- |
-| Commas are treated as separators; a header row is skipped when the first field is not an integer | same |
-| Values equal to `-99.9` are missing | same |
-| Rows with an invalid date (e.g. 29 February in a non-leap year) are dropped | same |
-| `qualityControlCheck` merges the rows onto the dates from the first row's date to the last row's date (`merge(dffull, user_data, by = "dates", all.x = TRUE)`): rows dated outside that range are dropped, which only happens when the file is not in date order | same (`io.station.merged_rows`, used by `station_dataset` and the QC checks). A file whose last row is dated before its first row is an error, as R's `seq` fails |
-| A date that appears more than once keeps all its rows, in file order, through both merges; `create.filled.series` then keeps the last, even when it is missing. The QC step lists the repeats (`qc/duplicates`) | same: the indices use the last row of each date in file order, the QC checks see every row. Checked on the `qc_stress` run, whose index files match R's (see [Reference outputs](#reference-outputs)) |
-| The time axis is padded to whole years; padded days count as missing | same |
-| `northern.hemisphere = latitude > 0`, so latitude 0 is treated as Southern Hemisphere | same (`StationMetadata.northern_hemisphere`); matters for gsl and heatwaves |
-| `qualityControlCheck` stops with "Years are not in ascending order" when they are not | the check runs after the merge, which sorts the rows, so it never fires; Python has no such check either |
-| `read_user_file` reads the columns with `read.table(colClasses = rep("real", 6))`, whose default `na.strings = "NA"` makes the field `NA` (exactly; `na`, `N/A`, `+NA` stop R with "scan() expected 'a real'") missing in any column. `NaN` in any case is read as a missing number too, and `Inf`/`infinity` (any case) as infinite numbers. An `NA` in the year, month or day makes the date invalid, so the row is dropped (and in the first row's first field it makes the row a header). Checked with the R image in `reference/r` | same (`io.station.read_station_rows` reads `NA` as NaN, `NA_STRING`; Python's `float` already reads `NaN` and `Inf` as R does and refuses `na`). The web app's station file check (`stations/station_file.py`, used by a station's setup page and Add stations' review) accepts `NA` as missing too; it still refuses `Inf` and offers "-99.9 (or NA, in capitals)" for `na`, `N/A`, `NULL`, `-` and `.` (#99). The help guides keep -99.9 as the recommended code |
-| `scan` reads hexadecimal numbers (`0x10` is 16) and refuses digit separators (`1_0`) | Python's `float` does the opposite: `0x10` is an error and `1_0` is 10. Neither appears in a real station file; not changed |
-| A UTF-8 byte-order mark is kept by `readLines`, so the first row's first field is not an integer and the first data row is skipped as a header | same in the core; the web app stores uploads without the BOM, so it keeps that row |
+Climpact for R has no return levels: they were asked for, and left aside because the method
+needed agreement. `climpact return-levels --out OUT` (`climpact.extremes`, #416) reads the
+annual `txx`, `rx1day` and `rx5day` files of stations already run, prints each level with its
+interval, and writes `OUT/<station>/extremes/<station>_return_levels.csv`: two lines starting
+with `#`, the second of which says that the levels are not a substitute for engineering design
+standards, then a row per level (`index`, `units`, `climate`, `return_period`, `level`,
+`lower_95`, `upper_95`, `first_year`, `last_year`, `years`, `location`, `scale`, `shape`,
+`location_trend`, `trend_p`). No other file changes, and the web app does not have them.
 
-### Output files
-
-| R behaviour | Python |
-| --- | --- |
-| Values are written with 15 significant digits and `-99.9` for missing | same, including R's digit-count quirk (`format_r_number`); tables in memory hold full-precision floats |
-| No file is written when an index is missing for every period (`write.index.csv`; heatwave files differ, below) | same (`write_outputs`); `build_all` still returns the all-missing table. Exercised by `oxford`, `new_delhi` and `nairobi` |
-| A 7-line metadata header (version, date of calculation, ...) | same; `Climpact_version` is `3.4.3`. Ignored by the table comparison; only `Date_of_calculation` is ignored by the text comparison |
-| `tx95t_DAY`: `write.index.csv` writes the row names of an unnamed vector as `time`, so every `time` is `-99.9` | reproduced: `time` is missing on every row |
-| `thres.csv` is written by a plain `write.table`: no metadata header, missing values as `NA` (not `-99.9`), and each precipitation threshold repeated on all 365 rows (`as.data.frame` recycling) | reproduced; `write_outputs` writes it with no header and `NA` (`_DESCRIPTIONS`/`_NA_TOKENS` in `io/output_files.py`) |
-| `write.hwEHF.csv` writes the eight EHF files and `EHFdaily`/`ECFdaily` unless HWF is missing in every year; the daily files are joined by `","`, and their description says 29 February is omitted, though it is not | reproduced (`_HEATWAVE_FILE`, `_SEPARATORS`, `_EHF_DESCRIPTIONS`) |
-| `write.hw.csv` writes the ten Tx90/Tn90 heatwave files with `time, <aspect>` columns (no standardised column) and writes them even when one is missing in every year | reproduced (`_HEATWAVE_FILE` in `io/output_files.py`). Exercised by `new_delhi` |
-| `write.precindex.csv` writes the four SPI (SPEI) files with `time, spi` columns and no standardised column, all four unless every value is missing | reproduced (`_PRECINDEX_FILE`, `_PRECINDEX_DESCRIPTIONS`) |
-| The trend file is written with `cat(paste(..., sep = ","))`: no spaces after commas, `NA` for missing, numbers as `as.character` | reproduced (`_SEPARATORS`, `_NA_TOKENS`); the reader treats `NA` as missing in numeric columns |
-| `index.calc` writes a PNG per plotted series and `<station>_all_plots.pdf`; the app zips the station folder | written with `--plots` and `--zip`, under R's names; drawn differently (see [Plots and zip archive](#plots-and-zip-archive)) |
-| No report | `--report` (and the web app, by default) also writes `<station>_report.pdf` (`climpact.report`, #79), beside the station folder, so the zip's file list is still R's (checked for Sydney by `tests/parity/test_plots.py`); see [PDF report](#pdf-report) |
-
-### Sector correlation
-
-| R behaviour | Python | Effect |
+| Question | What is done | Why |
 | --- | --- | --- |
-| `create.correlation.plots` reads the indices back from their CSV files without `na.strings`, so a missing index value is correlated as the number -99.9; `cor` has no `use =`, so one missing sector value makes every correlation `NA` | the years with both values are correlated, and the table gives their number and the 95% interval (#404). `r_compatible` / `--r-compatible` gives R's numbers | Sydney's temperature indices miss one of the 64 years in common, and with the sample wheat data (detrended) that year alone gives fd, tnlt2, tnltm2, tnltm20 and tmlt5, constant in every year they have, R's -0.25; Python gives `NA`. dtr goes from -0.26 to -0.40, tn90p from -0.19 to 0.21. The 10 indices with every year are the same. R's ten files are identical with `r_compatible` |
-| `create.correlation.plots` averages the days a year has, and counts a missing day as not above 30 °C | a year with more than 15 days missing for the variable has no summary (#428). `r_compatible` / `--r-compatible` gives R's | none for Sydney. Of the other reference stations, Beijing leaves out 8 of 60 years (its mean TX of 2017 is 13.2 °C from the mean of the complete years, whose standard deviation is 0.7), Dublin 6, Yakutsk 3, Darwin 1, New Delhi 36 and Nairobi all |
-| `calculateDeTrendValues` multiplies the slope by the distance in rows, so a sector file that skips a year has the wrong correction on one side of the gap | the distance is in years (#428); R's with `r_compatible` | none for a file with every year, as the sample |
-| `calculateDeTrendValues` takes the slope from `lm`, whose QR decomposition runs in the image's OpenBLAS (`dnrm2`, `ddot` in SIMD order) | `detrend` uses the exact least-squares slope, rounded once to a double (`fractions`), the same on every platform | R's slope for the sample wheat file is 1 ulp above the exact one (0.016154604888782106 against ...103). One detrended value of 64 (1994) differs in the 15th significant digit; the detrended column is compared at `CLOSE`. Correlations, rounded to 2 decimals, are identical |
-| `cbind` pairs the station's years (sorted) with the sector rows **by position**, so a sector file not in year order, or with a year twice, silently pairs values with the wrong years (or stops on a row-count mismatch) | `SectorData` refuses years that do not increase from row to row (`SectorCorrelationError`) | an error instead of wrong numbers; files in year order, as the sample, are unaffected |
-| With more than two columns, R's detrended column is the file's third column and the file names take its name (`[2:3]`) | `read_sector_file` refuses a file without exactly two columns | an error instead of wrong numbers |
-| `Year` must be the first column's name (`filter(Year %in% ...)` fails otherwise, with an R error) | same requirement, with a clear message | none |
-| When an index has no year in common with the sector data, R stops after writing the four scatter files | the error is raised before anything is written | no partial `corr/` folder |
-| The plots are drawn with ggplot2 (red points, black line, equation in the plot) | drawn with matplotlib in the style of the index plots, under R's file names; the equation and R² (rounded to 2 decimals, as R) under the plot | look only |
+| The distribution | A generalised extreme value (GEV) distribution fitted to the yearly values by maximum likelihood | The usual start for yearly maxima (Coles 2001, *An Introduction to Statistical Modeling of Extreme Values*), and extRemes' default |
+| The uncertainty | The 95% profile likelihood interval, always beside the level. A level whose interval has no end is not given | An estimate plus and minus two standard errors is as wide below as above, which is badly wrong for long return periods |
+| Short records | Fewer than 30 years with a value: refused. A return period longer than twice the years with a value: refused, and the output says so | Past that the level comes from the shape parameter, which so few values hardly fix |
+| A poor fit | A shape at or below -0.5: refused | Below it the likelihood theory behind the interval does not hold |
+| A trend | A second fit whose location moves in a straight line over the years. If it is better (likelihood-ratio test, p < 0.05), the levels in the climate of the last year of the record are given as well, with intervals of their own. `climate` is `whole record` or that year | One level for a record that is warming describes no year in it; which of the two is right depends on the use |
 
-### Homogeneity tests
+Limits: the maxima are of calendar years, so a wet season that crosses the new year is
+divided between two; the trend test takes the years to be independent; and one station's
+record says little about its shape, which regional methods pool stations to find.
 
-Climpact R has no homogeneity check, so these are differences from the R implementations
-the `detect` module ports (see [Homogeneity break detection](#homogeneity-break-detection)).
+**Checked against extRemes.** `tests/data/r_return_levels.R` runs extRemes 2.2.1's `fevd`
+and `ci` (R 4.6.1) on the three indices of every reference run with at least 30 values: 47
+series, 282 levels, in `tests/data/r_return_levels.txt`. `tests/test_extremes.py` requires:
 
-| R behaviour | Python | Effect |
-| --- | --- | --- |
-| `trend::snh.test` standardises the observed statistic with `sd()` (divisor n - 1) but its Monte Carlo null distribution (`mcsnht.f`) with the population standard deviation (divisor n), so its p-values are slightly larger than a consistent definition would give | kept (`homogeneity/snht.py`) | p-values identical to R's |
-| `snh.test`'s p-value depends on R's random number state, which it does not set: two calls give different p-values (by Monte Carlo error, about 0.0015 at p = 0.05) | the simulation draws R's random numbers after `set.seed(1)` (`climpact.rrandom`), as `run_homogeneity.R` does before each test; the null distribution is kept per length | identical to R's p-values after `set.seed(1)`, and the same on every run |
-| `snh.test` sums the standardised values with R's `sum` (extended precision) | numpy's cumulative sums | statistics within 1e-12 relative; no decision changes on the reference series |
-| `pettitt.test` and `snh.test` return every `k` at which the maximum is reached (`K <- k[Uka == U]`) | the first, as `run_homogeneity.R` takes `K[1]` | none |
-| `trend`'s tests find one break; it has no segmentation | binary segmentation (`homogeneity/segmentation.py`), which `run_homogeneity.R` implements with the same rule | the R reference tests the same segments |
-| RHtests' `getPFx95` finds the autocorrelation's interval with strict comparisons (`cor>phi[i]&cor<phi[i+1]`), so an autocorrelation exactly on an interior grid value finds none and R errors (or uses a stale global) | the tabulated value at that grid point, as `getPTx95` gives | an answer where R has none; no reference series is affected |
-| RHtests stops with R errors that do not give the reason on series with no values, on a PMT series with a month of fewer than 5 values (`FindU.wRef` does not check `Read.wRef`'s error and fails with "object 'Y0' not found"), and on a PMF series with fewer than 10 consecutive pairs | `RHtestsError` with the reason; the series is `not tested` | the same 11 reference cases are refused (see [Homogeneity break detection](#homogeneity-break-detection)) |
-| RHtests runs PMF on fewer than 20 values and PMT on fewer than 11, though its scan for the first changepoint then runs backwards and its critical values are interpolated towards 0 below its tables; a missing (NaN) autocorrelation makes R error | `RHtestsError` | none of the reference series is that short |
+- every level within 0.5% of extRemes' (the largest difference is 0.14%), and within 1% with
+  the trend (0.53%), and a likelihood never lower than extRemes', whose optimiser stops a
+  little early;
+- every interval within 1e-5 of the profile likelihood interval found in the same script with
+  R's own `optim` and `uniroot` (the largest difference is 4e-8);
+- the lower end of every interval within 3% of extRemes' own (`method = "proflik"`, which
+  reads it off a smoothed curve), and the upper end too when the shape is below 0.15.
 
-RHtests' other quirks are reproduced, each marked "R quirk" in `homogeneity/rhtests.py`:
-`Rphi` uses each value's own consecutive-values flag where `LSmultipleRed` uses the
-previous one's; `FindU`'s final lower and upper probabilities are `pf()` of the prewhitened
-F rather than of the F of the bounds; PMT's searches use the critical value for `Nseg - 1`
-and its labels the one for `Nseg`; `Read.wRef`'s check for 10 values per month counts
-two matrix elements per value (5 values in effect) and its check for 10 pairs counts
-adjacent rows, not consecutive periods; `Read` takes the calendar months from the rows
-with values and `Read.wRef` from all rows; `LSmultiRedCycle` re-estimates the annual cycle
-up to 20 times; ties go to the first maximum.
+**extRemes' upper ends are too low for heavy tails.** With a shape above about 0.2 and long
+return periods, its upper end is up to half of the right one (the synthetic `qc_stress`,
+1-in-100-year Rx1day: 242 mm against 508; Potsdam: 247 against 331). For each level it
+searches for the best fit from one start, and the search stops at the edge of what the values
+allow. Python searches for how far the scale is above that edge instead
+(`_interval`, `lowest_scale`); a dense grid of the parameters gives the same ends, and for
+the levels with a trend, which extRemes gives no profile for, so does a global search
+(`test_an_interval_with_a_trend_ends_where_a_global_search_says`).
 
-### Gridded data
-
-The gridded thresholds match R's file exactly on all six reference grids that have one,
-and every gridded index file matches R's exactly in all twelve reference runs (see
-[Reference outputs](#reference-outputs)); the per-cell rules R follows are in
-[Gridded indices](#gridded-indices). Differences in behaviour (the reference grids
-exercise only those said to be):
-
-| R behaviour | Python |
-| --- | --- |
-| `create.thresholds.file` copies every attribute of the input time variable onto the output `time`, including `units`; with input units in hours (Climpact's own sample, `hours since 1800-01-01 00:00:00`) or seconds, the output says hours although its values are days | the input's units are kept when they are in days, as R; otherwise `time` keeps `days since <origin>`. The values are identical; `grid_sample` exercises this |
-| `get.quantiles.for.stripe` takes the base-period TAVG, EHF and raw data by position in the full-year date series (`date.series`) but indexes the file's series with it, and `base_time` holds the file's base-period dates: if the file does not start on 1 January or skips days, the positions shift and `txraw` and `base_time` differ in length | Python pads every series to whole years by date first (as `create.filled.series` does for the percentiles), so the positions are right and missing days are missing. Identical for files starting on 1 January with every day, as all reference grids |
-| `create.file.metadata` and `get.data` (climdex.pcic.ncdf) read each variable from one file; R's gridded screens and wrapper scripts take one file per variable | a variable may be split along time across several files, joined in the order of their first day after checking grid, calendar, units, overlaps and gaps (#291, see [Gridded data](#gridded-data)). The results are those of the joined file: the sample grid split into 20 yearly files gives identical index and thresholds files (`tests/test_gridded_split.py`) |
-| `calculate_EHF` on a series that does not start on 1 January has its first 32 values missing; with the padding, the first EHF values of such a file use the padded (missing) days | as above: only files not starting on 1 January differ |
-| Bounds variables of X and Y (`lat_bnds`, ...) are copied (Climpact's README says inputs must not have them) | not copied; `time_bnds` uses a dimension `bnds` |
-| Non-standard calendars: PCICt supports `365_day`/`noleap` and `360_day` (and stops on others) | supported the same way (#66), including R's `%Y-%j` threshold dates in `noleap` leap years, `climdex.hw`'s threshold lookup by month and day of 2001, and `day_of_<index>` numbers read as standard dates (see [Non-standard calendars](#non-standard-calendars)); `all_leap` and `julian` raise `NotImplementedError`. Identical on `grid_filled_noleap`, `grid_filled_360day` and `grid_sample_360day` |
-| Units udunits cannot convert to kg m-2 d-1 (`mm/day`) stop the run | `mm/day`, `mm d-1`, `mm day-1` and `mm` are accepted as kg m-2 d-1 |
-| `put.ETCCDI.atts` writes `R_version` and `climdex.pcic_version` (1.2.0); `history` says `Created by climdex.pcic 1.2.0 on <date>` | no `R_version`; `climpact_python_version` instead; `climdex.pcic_version` is 1.2.0 (the version reproduced, as `Climpact_version` 3.4.3); `history` says `Created by Climpact for Python <version> on <date>` |
-| A thresholds file from one or two of TX, TN and precipitation: `get.thresholds.metadata` still lists all 21 variables and writing stops | the thresholds of the variables there are written (#443). Each equals the one calculated with all three (`test_thresholds_of_some_variables`), and `gridded-indices --thresholds` needs from a file only the thresholds of the variables its data have |
-| `climpact.ncdf.wrapper.r` with indices that need a variable the data do not have: `missing value where TRUE/FALSE needed` | an error naming the index and the variable |
-| R writes an uncompressed file with one chunk per day | compressed (zlib), chunked by block; the content is the same |
-| R reads each stripe straight from the input files, however they are chunked: with files chunked by time step, every stripe decompresses the whole file | inputs chunked by time step are copied once to a temporary file laid out by block (`GriddedInput.block_reader`, see [Rechunking](#rechunking-inputs-chunked-by-time-step)); the values read are identical |
-| Gridded indices: R stops in `write.climdex.results` on the `hw` and `hwEHF` files of any grid with an all-missing cell (`climdex.results[[i]][[ind]][[2]]` of the cell's `NA`), after writing part of the files | **Not copied** (decided 2026-11-14, #87): Python writes every file, with missing values (the fill value) for the all-missing cell, as for every other index. The `grid_stations` and `grid_future` R references leave `hw` and `hwEHF` out for this reason; `grid_filled` has no all-missing cell. `test_r_missing_values` checks the all-missing cell |
-| Gridded indices: for a cell with TAVG on less than half of the base period, `climdex.hwEHF` prints "NOT CALCULATING EHF HEATWAVES, LESS THAN 50% OF BASE PERIOD DATA AVAILABLE..." and returns `NULL`; `write.climdex.results` then stops on `hwEHF` ("subscript out of bounds": it turns the `NULL` into a one-element list and takes its second element). The first `grid_filled` run hit this on its sparse cell, which is why that cell was changed | **Not copied** (#87, same decision): the cell's eight EHF variables are missing (`hwehf_values`), as the station product writes no EHF files then. With a thresholds file R makes no such check, and neither does Python. `test_ehf_needs_half_of_the_base_period_unless_thresholds_are_given` |
-| Gridded indices: EHF85 missing from a thresholds file (a cell without positive base-period EHF) makes every severity `NA`; R's `max(na.rm = TRUE)` and `sum(na.rm = TRUE)` then give EHF-HWPS `-Inf` and EHF-HWLS 0 in years with heatwaves, written as such | reproduced (`annual_aspects` drops missing severities; `_write_block` keeps infinite values). The station product had raised an error in this case (possible only with no positive base-period EHF); it now gives R's values too. No reference grid has such a cell; the unit test above checks it |
-| Gridded indices: bounds variables of X and Y, a `grid_mapping` variable and two-dimensional coordinate variables named in `coordinates` are copied to every index file | not copied, as for the thresholds; X and Y are float64 |
-| Gridded indices: `create.climdex.cmip5.filenames` names monthly files with years only (it looks for `_mon` in lower case) and needs a six-part template; `rxnday_n = 5` writes `rx5day` twice | the same names; a template with fewer parts is refused; `rx5day` is written once |
-| Gridded indices: `create.ncdf.output.files` gives tx95t's `time` a `calendar` of `365_day`, replaced by the input time's calendar when it has one; its `bounds` attribute names a variable that does not exist | the same |
-| R's gridded code (`climpact.ncdf.wrapper.r`) writes no trends, base-period means or grid means | **Not in R** (#290): `trends.nc` (`gridded/trends.py`, `climpact gridded-indices --trends`, on by default in the web app): each cell's Sen's slope per decade and 95% interval, computed as the station trend file does and equal to `climpact.trends.sen_trend` on the cell's values bit for bit; the base-period mean; the cos-latitude weighted grid mean; the same for each calendar month of a monthly file, in float32 (#348). The index files are unchanged. No R reference; see [Gridded trends](#gridded-trends) |
-
-### RClimDex
-
-RClimDex 2.0 uses climdex.pcic too, but is not Climpact, so it is not part of the parity
-suite. `reference/run_rclimdex.sh` runs its code on the 14 stations and
-`tests/test_rclimdex.py` compares every annual and monthly value (#381). The guide
-`coming-from-r.md` gives users the result:
-
-| RClimDex 2.0 | Climpact (R and Python) |
-| --- | --- |
-| 24 of its 29 indices (27 core indices, TMAXmean and TMINmean) | the same, to the decimals RClimDex writes |
-| `daysopthreshold.r` replaces climdex.pcic's `tx10p`, `tx90p`, `tn10p` and `tn90p` by functions that sum the days, although its manual says percent | percent: `days / days with data * 100`, the same numbers |
-| `climdex.rx5day(center.mean.on.last.day = TRUE)`: the five days count in the month of the last one | the month of the middle one: 1,649 of 9,466 monthly values and 10 of 860 annual ones differ |
-| `BaseShorten` leaves out years without any data at the ends of the base period (`nairobi`: 1971-1997) | the base period as given; with 1971-1997 the results are the same |
-| Its quality control sets rain below 0, TX and TN where TX < TN, and temperatures beyond ±70 °C to missing, and keeps the first row of a repeated date | nothing is changed, and the last row is used |
-
-### Quality control
-
-The per-value QC checks are in `climpact.qc`, one function per R check
-(`services/check/*.R`), and every QC file is declared once in `QC_REPORTS`
-(`climpact.products.qc`): its name, its check, its description (from `QCParams`), whether R
-writes a "NO ... FOUND" line and whether it quotes the column names. All of R's
-behaviour is reproduced, and every QC file is text-identical to R's on all 18 runs.
-
-| R behaviour (`services/check/`) | Python |
-| --- | --- |
-| `allqc` runs on a temporary file of the merged rows written with `na = "-99.9"` and read back with `na.strings = "-99.9"`. Since `-99.9` already means missing in the input, the checks see the same values and missing values as the indices | the checks run on `StationRun.rows` (`io.station.merged_rows`) |
-| QC only reports: `allqc` writes files and plots, and the climdex input object the indices use is built before it and never changed | same: the QC products read the rows and change nothing |
-| `duplivals` lists every repeat of a date (`duplicated` on year, month, day), so a date given three times is listed twice | `duplicate_dates` |
-| `tmaxmin` lists `tx - tn <= 0`: TN >= TX, not only TN > TX as its description says. Rows with TX or TN missing are left out; a missing precipitation is written `NA` | `tmax_le_tmin` |
-| `humongous` lists precipitation above `prec_threshold` or below 0, or TX or TN above `temp_threshold` or below its negative. A missing value does not hide the others (`NA \| TRUE` is `TRUE`) | `too_large` |
-| `jumps_tx`, `jumps_tn`: `abs(round(diff(x), 1))`, run-length encoded (`rle`), runs `>= temp_change_threshold` kept, although the description says `>`. A run of equal changes is reported once, on the date of its last change, which is the first of the two days compared. A missing value breaks runs | `jumps`, with R's `round` (`rnumerics.r_round`) and `rle` (`_runs`) |
-| `jumps_tx` writes the rounded change in its `TX` column; `jumps_tn` writes the TN value of the date (they select different columns after the merge) | reproduced |
-| `flatline_tx`, `flatline_tn`: runs of at least `no_variability_threshold` zero rounded changes (more than that many equal values), reported on the second-last day of the run with the value and the number of equal values | `flatline` |
-| `flatline_tn`'s description says "TX" | reproduced |
-| `duplivals`, `jumps_*` and `flatline_*` write a quoted "NO ... FOUND" line when nothing is found; `tmaxmin` and `humongous` test `length(data.frame) == 0`, which counts columns, so they never do | reproduced (`QCReport.empty_message`) |
-| `flatline_*` quote their column names (`write.table` default); the others do not. Missing values are written `NA` and numbers with `as.character` | reproduced (`QCReport.quote_header`, `FileFormat.na`); `format_r_number` gives the same text as `as.character` |
-| `fourboxes` (`qc/outliers`) draws one box per calendar month with `boxplot`, whose `boxplot.stats` uses Tukey's hinges (`fivenum`: medians of the lower and upper halves, each including the median when n is odd), not the quartiles `numpy.percentile` gives | `qc.fivenum`, `qc.boxplot_stats`, checked against values printed by R (`tests/data/r_boxplot.R`), n = 0 to 12 and longer samples, ties, IQR 0, missing values and values on a fence |
-| Boxes are drawn from non-zero precipitation (whiskers at `iqr_threshold_prec` IQRs) and from TX, TN and DTR = TX - TN (`iqr_threshold_temp`). The file lists the days above each month's upper whisker (`up`) and, for the temperatures, below its lower one (`low`), so values beyond the fences `hinge ± coef × IQR`, compared in doubles: a value on a fence is listed or not depending on its last bit | `qc.outliers`, with the same arithmetic |
-| Sections in the order `Prec up`, `TX up`, `TX low`, `TN up`, `TN low`, `DTR up`, `DTR low`, each a quoted title line followed by its rows month by month (merged-row order within a month), each row with all four values. A section is written even when empty; a variable missing throughout (for precipitation, with no non-zero value) has no sections. A month without values has no box and lists nothing | reproduced (`FileFormat.sections`, from the categorical `Section` column `qc.outliers` returns) |
-| The rows are `cbind`ed with the dates, so the values go through `as.character` (15 significant digits): DTR is written as, say, `8.2` although `tx - tn` is 8.200000000000001 | the table holds the values as written, so `qc/outliers` passes the `EXACT` tier as well as the text comparison |
-
-**QC plots and the app's Quality tab (#77).** R's quality-control step also draws plots
-(`createPlots`/`pplotts`: daily series and the precipitation histogram;
-`fourboxes`, `roundcheck`, `boxseries` in `services/check/`) as PNG and PDF files, combined
-into `<station>_QC_PLOTS.pdf`. The core does not write them (the QC CSV files are what the
-parity suite compares); the web app's Quality tab shows the same plots on screen instead
-(interactive daily charts per variable, and `stations/qc_plots.py` for the box plots,
-decimals and histogram, see [A station's pages](#a-stations-pages)), so a station
-run from the web or the command line has no QC plot files. R's step 2 writes the
-thresholds file as well (`thres/`); the web QC job writes only `qc/`, and the thresholds
-file comes with the indices (the station run). R's per-station QC zip holds the `qc` folder; the
-web QC job's `<station>.zip` holds `<station>/qc/`, the same files.
-
-R's `round(x, 1)` (`nmath/fround.c`, R >= 4.0.0) is not Python's: it picks the nearer of
-`floor(x * 10) / 10` and `ceil(x * 10) / 10` computed in doubles (ties to even), so
-`round(0.45, 1)` is 0.4 in R and 0.5 in Python. `r_round` ports it; on 813 changes printed
-by R (`tests/data/r_round.R`), numpy's `round` differs from R's on 11 and `r_round` on none.
-On the reference stations, whose values have one decimal, the two agree; on `qc_stress`,
-30.05 - 10.1 (19.950000000000003) rounds to 20 and is reported as a jump.
-
-The outlier edges no reference run has (a month with no TX, a month with no rain, a
-station with no rain and no TN, TX values on the fences, an IQR of 0, non-default
-thresholds) are checked against R's own `fourboxes` run on synthetic stations
-(`tests/data/make_fourboxes_synthetic.py`, `tests/data/r_fourboxes.R`): the files are
-text-identical.
+These are tolerances of a test against another package, not a parity tier: no file of
+Climpact for R is involved.
 
 ### User-defined seasons (not in R)
 

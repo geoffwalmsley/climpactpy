@@ -7328,7 +7328,7 @@ rail's foot since #236, and are changed in the Inputs panel's sheet since #199. 
 sector comparison's section below the catalogue (#173) is gone: it is the header's
 secondary action again (#200). Building the
 cards reads every table and computes the trends (about 0.9 s for the Sydney run), so the
-result is cached in memory (8 runs), keyed by the files' modification times, the
+result is cached in memory (40 runs of about 1.1 MB, #489), keyed by the files' modification times, the
 parameters and the language.
 
 **Indices: one index** (`stations:result`, `result.html`, `stations/index_page.py`; #237,

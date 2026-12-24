@@ -326,12 +326,16 @@ class _Tables(Mapping):
 
     def __init__(self, source: IndexSource, only: str | None = None):
         self.source, self.only, self.cache = source, only, {}
+        self.listed: list[str] | None = None
 
     def _names(self) -> list[str]:
         if self.only is not None:
             return [self.only]
-        prefix = f"{self.source.station}_"
-        return sorted(p.stem[len(prefix) :] for p in self.source.indices_dir.glob(f"{prefix}*.csv"))
+        if self.listed is None:  # once: a run's tables are all written before it is read
+            prefix = f"{self.source.station}_"
+            files = self.source.indices_dir.glob(f"{prefix}*.csv")
+            self.listed = sorted(p.stem[len(prefix) :] for p in files)
+        return self.listed
 
     def __getitem__(self, key: str):
         from climpact.io.climpact_csv import read_climpact_csv

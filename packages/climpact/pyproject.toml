@@ -29,6 +29,10 @@ dependencies = [
     "xclim>=1.0,<1.1",
     "xarray>=2025.1",
     "numpy>=2.0",
+    # xclim's, named here to leave out numba 0.63.0b1: the only numba without a limit on
+    # numpy, so uv installs it with a numpy newer than any numba supports, and it cannot be
+    # imported (#494). From 0.64 on, numba's own limit decides the numpy.
+    "numba>=0.64",
     "pandas>=2.2",
     "scipy>=1.13",
     "dask>=2024.1",

@@ -79,6 +79,10 @@ gives R's numbers.
 - `climpact stations` keeps its copy when a new download can't be read, and follows no
   redirect to another server (#398).
 - **Python 3.15** is supported and tested (#451).
+- **A new install with uv works again** (#494). Since numpy 2.6.0 came out on 2026-12-28,
+  `uv pip install climpact` took it with a beta of numba from 2025, and `climpact` stopped at
+  "module 'numpy' has no attribute 'row_stack'". `numba>=0.64` is now a dependency, so numba
+  chooses a numpy it supports. `pip install` was not affected.
 
 ### climpact-web
 

@@ -237,6 +237,7 @@ source = { editable = "packages/climpact" }
 dependencies = [
     { name = "dask" },
     { name = "netcdf4" },
+    { name = "numba" },
     { name = "numpy" },
     { name = "pandas" },
     { name = "platformdirs" },
@@ -270,6 +271,7 @@ requires-dist = [
     { name = "defusedxml", marker = "extra == 'excel'", specifier = ">=0.7" },
     { name = "matplotlib", marker = "extra == 'plots'", specifier = ">=3.8" },
     { name = "netcdf4", specifier = ">=1.7" },
+    { name = "numba", specifier = ">=0.64" },
     { name = "numpy", specifier = ">=2.0" },
     { name = "openpyxl", marker = "extra == 'excel'", specifier = ">=3.1" },
     { name = "pandas", specifier = ">=2.2" },

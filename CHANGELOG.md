@@ -7,6 +7,85 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
 
 ## Unreleased
 
+## 0.4.0 - 2026-12-30
+
+The web app now opens on **Explore**, a map of the world's weather stations: choose one and
+see how its climate has changed, with no data of your own. It also finds public records in
+NOAA's archive and reads spreadsheets as they are. For a paper there are indices over a season
+of your own, trends that allow for autocorrelation, a map and a table of the trends, figures
+ready for a journal, a methods text with its references, and return levels.
+
+**Sector comparisons change** (#428). A year with more than 15 days missing no longer has a
+mean temperature or a number of days above 30 °C in the scatter plots: Climpact for R averages
+the days there are, so a year with only its summer looks very hot. A sector file that skips a
+year is detrended by year instead of by row. **Calculate again any comparison of a station or
+a sector file with such years.** The Sydney sample's results are the same. `--r-compatible`
+gives R's numbers.
+
+### Upgrading the hosted site
+
+- **Paste `deploy/cloudflare/rate-limit.txt` into the rate-limiting rule again** (runbook
+  E6): it has three more lines, two for the addresses that fetch a record (#399) and one for
+  Explore's first visit to a station (#469). The new rule also works with 0.3.0, so it can be
+  pasted first.
+- **Paste both cache rules again** (runbook E7): `deploy/cloudflare/cache-static.txt` and
+  `deploy/cloudflare/cache-bypass.txt` each have one more line, so that Cloudflare keeps the
+  stations of Explore's map (`/explore/stations.json`) for an hour. Change the two together.
+  Until then the site works, and every visitor's map asks the server for the list.
+- `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
+  `www.ncei.noaa.gov` and nothing else (#398). The deploy starts it. The worker downloads the
+  list of stations (48 MB) at its first start, so Explore's map is empty for the first minute
+  or so, and it keeps at most 1 GB of records.
+- No setting needs changing: the new ones in `.env.example` have defaults. The usage totals
+  (#379) stay off until `CLIMPACT_WEB_USAGE_COUNTS=true` is set (runbook, "Usage totals").
+- Workspaces and results are kept, and 0.3.0 works with the upgraded database if a deploy
+  rolls back (#457).
+
+### climpact
+
+- **Indices over a season of your own** (#405, #406), such as November to March or a crop's
+  growing season: what users of Climpact for R asked for most, and R does not have.
+  `climpact run --season nov mar` and `climpact batch --season nov mar` write a file per
+  index for the season (`sydney_txx_NDJFM.csv`) and their trends (`sydney_trend_NDJFM.csv`),
+  with plots and report pages, and change no other file. In Python,
+  `IndexParams(season=Season(11, 3))` and `Results.seasonal`; `Season` is a new public name.
+  A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. For gridded
+  data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
+  the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
+  `trends.nc` (not yet on the web app's map, #472).
+- **Trends that allow for one year resembling the next** (#410). Sen's slope and its 95%
+  interval, as in Climpact for R, find too many significant trends in a series where one year
+  resembles the next. `climpact run --trend-method zhang`, `climpact batch --trend-method
+  zhang` and `IndexParams(trend_method="zhang")` also write
+  `<station>_trend_prewhitened.csv`: each yearly trend with the lag-1 autocorrelation removed
+  first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
+  whether the series was pre-whitened, and the number of years the test used. The plots, the
+  PDF report and `Results.trends` then use these trends and say so. Off by default; the trend
+  file and every other table are unchanged.
+- **Figures ready for a journal** (#413). `climpact figure` draws the chosen indices at the
+  chosen stations as panels (a), (b), (c), one or two columns wide, as PDF, SVG or a 600 dpi
+  PNG: shared axes, Sen's slope and its interval, no text under 7 points, and a caption to
+  start from. Climpact for R's plots are a page each, for the screen.
+- **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
+  day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
+  and Rx5day of stations already run, and gives each level with its 95% profile likelihood
+  interval, never without. It refuses records of fewer than 30 years and return periods longer
+  than twice the record, and when the yearly values have a trend it also gives the levels in the
+  climate of the last year. Checked against R's extRemes. They describe one station's record and
+  are not a substitute for engineering design standards. Climpact for R has none.
+- **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
+  latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
+  methods text" and "How to cite it" give it instead of the repository's address.
+- `climpact stations` keeps its copy when a new download can't be read, and follows no
+  redirect to another server (#398).
+- **Python 3.15** is supported and tested (#451).
+- **A new install with uv works again** (#494). Since numpy 2.6.0 came out on 2026-12-28,
+  `uv pip install climpact` took it with a beta of numba from 2025, and `climpact` stopped at
+  "module 'numpy' has no attribute 'row_stack'". `numba>=0.64` is now a dependency, so numba
+  chooses a numpy it supports. `pip install` was not affected.
+
+### climpact-web
+
 - **Explore** (#469): a map of the world's weather stations, and a station's climate at a
   glance. The header's first link shows every station of NOAA's archive (GHCN-Daily) with at
   least 30 years of daily rain and temperature, coloured by the length of its record. Choosing
@@ -24,37 +103,31 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   start with are beside it. Below, "Do your own analysis" starts a workspace from public
   records, which need no data of your own, or from your own files. "Upload your data" is at
   the end of the header on every page. The page's first-run tour is gone.
-- **A hosted site can count how it is used, without tracking people** (#379). With
-  `CLIMPACT_WEB_USAGE_COUNTS=true` it keeps five totals a week: the workspaces with their first
-  calculated indices, the workspaces changed on two or more days, the stations added from
-  people's own files, the files that could not be read by kind of problem, and the workspaces
-  whose results were downloaded. Nothing in them says who, which station or where. The sample
-  data do not count. It is off by default, and the help says what is counted while it is on.
-  `climpact-web manage usage` prints the totals. A copy on your own computer counts nothing.
-- **Indices over a season of your own** (#405, #406), such as November to March or a crop's
-  growing season: what users of Climpact for R asked for most, and R does not have.
-  `climpact run --season nov mar` and `climpact batch --season nov mar` write a file per
-  index for the season (`sydney_txx_NDJFM.csv`) and their trends (`sydney_trend_NDJFM.csv`),
-  with plots and report pages, and change no other file. In Python,
-  `IndexParams(season=Season(11, 3))` and `Results.seasonal`; `Season` is a new public name.
-  A season is 2 to 11 whole months, named `2000/01` when it crosses the new year. For gridded
-  data (#409), `climpact gridded-indices --season nov mar` writes a netCDF file per index for
-  the season (`txx_NDJFM_...nc`, a step per season), and `--trends` adds their trends to
-  `trends.nc` (not yet on the web app's map, #472). In the web app (#408) it is "Season" in a
-  workspace's index settings. The Indices, the trends of all stations and "Overlay the series"
-  then have a choice between Annual and the season, and an index's page shows it beside Annual
-  and Monthly. The files of all stations have the season's rows too (`TXx_NDJFM`), with a new
-  last column, `season`. Without a season, every page and file is as before.
-- **Trends that allow for one year resembling the next** (#410). Sen's slope and its 95%
-  interval, as in Climpact for R, find too many significant trends in a series where one year
-  resembles the next. `climpact run --trend-method zhang`, `climpact batch --trend-method
-  zhang` and `IndexParams(trend_method="zhang")` also write
-  `<station>_trend_prewhitened.csv`: each yearly trend with the lag-1 autocorrelation removed
-  first (the `zhang` method of the R package zyp, matched bit for bit), with its p-value,
-  whether the series was pre-whitened, and the number of years the test used. The plots, the
-  PDF report and `Results.trends` then use these trends and say so. Off by default; the trend
-  file and every other table are unchanged. In the web app (#474) it is "Allow for
-  autocorrelation" in a workspace's index settings: every page that calls a trend significant
+- **Find a station** (#399, #398): the web app searches NOAA's archive of daily records
+  (GHCN-Daily) by town, station, coordinates or country, on a list and a map. It shows a
+  record's gaps against the base period before you choose it, and gets up to 10 stations at a
+  time into the review table. Their source and citation are on Quality, in the methods text,
+  in `climpact_run.json` and in the workspace file. A local install downloads the list of
+  stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
+- **Add stations reads spreadsheets and other files** (#396): Excel workbooks, CSV exports and
+  text files with the columns in any order, dates in one column, a row a month, several stations
+  in a file or a file for each variable. It shows the file beside how Climpact reads it, says why, and
+  asks what the file can't settle, such as whether 01/02/1961 is in January or February. Later
+  files with the same columns are read the same way. Files in Climpact's own format go
+  straight to the table, as before. `climpact_run.json` and the workspace file record how each
+  file was made (`converted_from`).
+- **Replace file takes a corrected spreadsheet or CSV export** (#465), when a file with the same
+  columns was added to the workspace before. It took only files in Climpact's own format.
+- **The review table's "12 of 30 base years"** counts only years with at most 15 days
+  missing, for the variable with the fewest (#396). It counted every year between the first and
+  the last.
+- **A season of your own** (#408): "Season" in a workspace's index settings, such as November
+  to March. The Indices, the trends of all stations and "Overlay the series" then have a choice
+  between Annual and the season, and an index's page shows it beside Annual and Monthly. The
+  files of all stations have the season's rows too (`TXx_NDJFM`), with a new last column,
+  `season`. Without a season, every page and file is as before.
+- **Allow for autocorrelation** (#474), in a workspace's index settings, uses the trends with
+  the lag-1 autocorrelation removed (#410, above). Every page that calls a trend significant
   names the method, and the trends of all stations have a new last column, `autocorrelation`.
 - **A methods text and its references** (#414), on the Files of a workspace and of each
   station: paragraphs for a paper that say what was calculated (the stations, their years and
@@ -64,11 +137,8 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   only what was done. It replaces the one sentence of "Copy methods text".
   `climpact_run.json` now also has each station's variables, its own index settings and
   whether it was tested for breaks.
-- **Figures ready for a journal** (#413). `climpact figure` and "Figure for a paper", under
-  Compare an index's interval plot, draw the chosen indices at the chosen stations as panels
-  (a), (b), (c), one or two columns wide, as PDF, SVG or a 600 dpi PNG: shared axes, Sen's
-  slope and its interval, no text under 7 points, and a caption to start from. The command
-  and the app make the same file. Climpact for R's plots are a page each, for the screen.
+- **Figure for a paper** (#413), under Compare an index's interval plot, makes the same file
+  as `climpact figure` (above) from the indices and stations you choose.
 - **A trend table for a paper** (#415). "Table for a paper", beside the trend grid's CSV,
   shows the grid as a paper prints it: a station a row, an index a column, Sen's slope per
   decade with its 95% interval and an asterisk when the interval excludes zero, and a caption
@@ -80,61 +150,28 @@ version number ([RELEASING.md](RELEASING.md)). Versions follow
   the map also reads in black and white. Stations close together are drawn apart, with a
   line to each one's place. Save it as a PNG or an SVG, with its title and key, for a paper
   or a report. It needs no internet connection.
-- **Return levels** (#416): how heavy the 1-in-50-year day of rain is, and how hot the hottest
-  day. `climpact return-levels --out outputs` fits a GEV distribution to the yearly TXx, Rx1day
-  and Rx5day of stations already run, and gives each level with its 95% profile likelihood
-  interval, never without. It refuses records of fewer than 30 years and return periods longer
-  than twice the record, and when the yearly values have a trend it also gives the levels in the
-  climate of the last year. Checked against R's extRemes. They describe one station's record and
-  are not a substitute for engineering design standards. Climpact for R has none.
 - **Compare an index opens at once with more than eight stations** (#489). Every page that
   compares stations calculated all their trends again: about 9 seconds a page with ten
   stations. Now only the first page does, in about 6 seconds.
-- **Sector comparisons leave out partial years, and detrend by year** (#428). A year with more than
-  15 days missing no longer has a mean temperature or a number of days above 30 °C in the
-  scatter plots: Climpact for R averages the days there are, so a year with only its summer
-  looks very hot. A sector file that skips a year is detrended by year instead of by row.
-  **Calculate again any comparison of a station or a sector file with such years.** The Sydney
-  sample's results are the same. `--r-compatible` gives R's numbers.
-- **Climpact for Python has a DOI** (#378): [10.5281/zenodo.25517932](https://doi.org/10.5281/zenodo.25517932) leads to the
-  latest version on Zenodo, and each version from 0.3.0 on has its own. "Copy citation", "Copy
-  methods text" and "How to cite it" give it instead of the repository's address.
-- **Add stations reads spreadsheets and other files** (#396): Excel workbooks, CSV exports and
-  text files with the columns in any order, dates in one column, a row a month, several stations
-  in a file or a file for each variable. It shows the file beside how Climpact reads it, says why, and
-  asks what the file can't settle, such as whether 01/02/1961 is in January or February. Later
-  files with the same columns are read the same way. Files in Climpact's own format go
-  straight to the table, as before. `climpact_run.json` and the workspace file record how each
-  file was made (`converted_from`).
-- **The review table's "12 of 30 base years"** counts only years with at most 15 days
-  missing, for the variable with the fewest (#396). It counted every year between the first and
-  the last.
-- **Find a station** (#399, #398): the web app searches NOAA's archive of daily records
-  (GHCN-Daily) by town, station, coordinates or country, on a list and a map. It shows a
-  record's gaps against the base period before you choose it, and gets up to 10 stations at a
-  time into the review table. Their source and citation are on Quality, in the methods text,
-  in `climpact_run.json` and in the workspace file. A local install downloads the list of
-  stations (48 MB) when you ask it to; the hosted site keeps its own up to date.
+- **Gridded runs without all three variables** (#447). A grid of precipitation alone, or of
+  temperatures alone, can now be calculated on the Gridded pages. On Set-up, choose "Not in my
+  data" for the variable you do not have; Climpact chooses it for you when nothing in the files
+  could be that variable. The page says which indices are left out and why, and offers only the
+  others. A thresholds file needs only the thresholds of the variables you have, and is now
+  checked before the run starts. `run.json` lists the indices left out (`indices_left_out`).
+- **Quality's "Large day-to-day change" shows every change** (#464). Only the first row had its
+  temperatures; the others said "missing". The daily chart and the CSV files were right.
+- **A hosted site can count how it is used, without tracking people** (#379). With
+  `CLIMPACT_WEB_USAGE_COUNTS=true` it keeps five totals a week: the workspaces with their first
+  calculated indices, the workspaces changed on two or more days, the stations added from
+  people's own files, the files that could not be read by kind of problem, and the workspaces
+  whose results were downloaded. Nothing in them says who, which station or where. The sample
+  data do not count. It is off by default, and the help says what is counted while it is on.
+  `climpact-web manage usage` prints the totals. A copy on your own computer counts nothing.
 - **A teaching pack** (#391): a half-day exercise from a station file to a trend you can defend,
   with two stations with planted problems, trainer's notes with the answers, and how to
   install Climpact on many computers without the internet. It is in
   [docs/teaching](docs/teaching/README.md).
-- **Quality's "Large day-to-day change" shows every change** (#464). Only the first row had its
-  temperatures; the others said "missing". The daily chart and the CSV files were right.
-- **Replace file takes a corrected spreadsheet or CSV export** (#465), when a file with the same
-  columns was added to the workspace before. It took only files in Climpact's own format.
-- `climpact stations` keeps its copy when a new download can't be read, and follows no
-  redirect to another server (#398).
-- **Python 3.15** is supported and tested (#451).
-
-### Upgrading the hosted site
-
-- **Paste `deploy/cloudflare/rate-limit.txt` into the rate-limiting rule again** (runbook
-  E6): it has two more lines, for the addresses that fetch a record (#399). The new rule also
-  works with 0.3.0, so it can be pasted first.
-- `compose.yaml` has a new service, `station-proxy`, which lets the worker reach
-  `www.ncei.noaa.gov` and nothing else (#398). The deploy starts it. The worker keeps at most
-  1 GB of records.
 
 ## 0.3.0 - 2026-12-22
 
@@ -202,12 +239,6 @@ at -0.25. **Calculate again any sector correlation of a station with missing yea
 
 ### climpact-web
 
-- **Gridded runs without all three variables** (#447). A grid of precipitation alone, or of
-  temperatures alone, can now be calculated on the Gridded pages. On Set-up, choose "Not in my
-  data" for the variable you do not have; Climpact chooses it for you when nothing in the files
-  could be that variable. The page says which indices are left out and why, and offers only the
-  others. A thresholds file needs only the thresholds of the variables you have, and is now
-  checked before the run starts. `run.json` lists the indices left out (`indices_left_out`).
 - **Security:** Django 6.0.11 is now the minimum (#430). It fixes seven advisories, one of
   them critical (CVE-2026-132092). Anyone hosting the app should upgrade.
 - Possible breaks (#365, #367): each station's checks also look for breaks in its series, and

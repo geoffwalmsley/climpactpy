@@ -149,12 +149,12 @@ def check_batch_base_period() -> None:
 
 # The latest release and its last migrations: what a failed deploy goes back to. The pull
 # request for a release sets both (test_workspace.py fails until it does).
-PREVIOUS_RELEASE = "0.3.0"
+PREVIOUS_RELEASE = "0.4.0"
 PREVIOUS_MIGRATIONS = {
     "batch": "0003_batch_fills_workspace",
     "gridded": "0003_gridded_run_next",
     "jobs": "0004_workspace_settings",
-    "stations": "0009_break_detection_db_default",
+    "stations": "0011_usage_counts",
 }
 
 
@@ -186,7 +186,13 @@ def check_previous_release_adds_rows() -> None:
 
 def add_row(model):
     """A row with only the values the model requires."""
-    from django.db.models import NOT_PROVIDED, CharField, DateTimeField, IntegerField
+    from django.db.models import (
+        NOT_PROVIDED,
+        CharField,
+        DateField,
+        DateTimeField,
+        IntegerField,
+    )
     from django.utils import timezone
 
     values = {}
@@ -198,6 +204,8 @@ def add_row(model):
             values[field.name] = add_row(field.related_model)
         elif isinstance(field, DateTimeField):
             values[field.name] = timezone.now()
+        elif isinstance(field, DateField):
+            values[field.name] = timezone.now().date()
         elif isinstance(field, IntegerField):
             values[field.name] = 1
         else:

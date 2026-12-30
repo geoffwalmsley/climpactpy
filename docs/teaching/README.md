@@ -21,8 +21,8 @@ real records, and must not be used as data for either place.
 ## What you need
 
 - A computer for each person or pair, with a browser.
-- Climpact for Python, **a version later than 0.3.0** (0.3.0 can't read these files as they
-  are in the web app). `climpact-web --version` gives the version.
+- Climpact for Python **0.4.0 or later** (0.3.0 can't read these files as they are in the
+  web app). `climpact-web --version` gives the version.
 - The three files of step 1 and step 5 on each computer: `station_a.csv`, `station_b.csv` and
   `station_b_history.csv`. Keep `station_a_corrected.csv` and
   `station_b_before_the_change.csv` back until the exercise asks for them.
